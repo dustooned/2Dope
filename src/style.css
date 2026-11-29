@@ -1227,6 +1227,21 @@ body.ui-hidden .dock {
   opacity: 0.45;
 }
 
+/* Auto-hide while drawing (ui/autohide.ts): everything keeps its place, so the page never moves */
+body.ui-auto-hidden :is(.topbar, .focusbar, #panel, #quickbar),
+body.ui-auto-hidden .stage-col > :not(.stage),
+body.ui-auto-hidden .stage > :not(canvas, .subtitle, .hold-loupe) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 0.2s, visibility 0s 0.2s;
+}
+body.ui-auto-hidden .dock { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) {
+  body.ui-auto-hidden :is(.topbar, .focusbar, #panel, #quickbar),
+  body.ui-auto-hidden .stage-col > :not(.stage),
+  body.ui-auto-hidden .stage > :not(canvas, .subtitle, .hold-loupe) { transition: none; }
+}
+
 /* Mouse and trackpad: tighter controls. Touch keeps the bigger targets. */
 @media (pointer: fine) {
   button,
