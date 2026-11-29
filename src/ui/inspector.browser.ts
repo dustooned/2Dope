@@ -91,7 +91,7 @@ await check('Tabs appear as they apply: Parenting, Path, Trail, Effects, Caption
   expect(panel().querySelector('[data-val="fx:e1:amount"]') && !panel().querySelector('[data-val="fx:e2:amount"]'), 'Trail shows the wrong effects');
   await openTab('Effects');
   await change(input('input[data-val="fx:e2:amount"]'), '30');
-  await change(input('input.mi-color'), '#ff0000');
+  await change(input('input.mi-color[aria-label="Colour"]'), '#ff0000'); // Drop shadow's: Echo's "Tint colour" is listed above it
   const l = layer();
   const sh = l.kind === 'drawings' ? l.effects?.[1] : undefined;
   expect(sh?.amount === 30 && sh.params?.color === '#ff0000', 'effect settings not set');
