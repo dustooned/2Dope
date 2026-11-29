@@ -70,7 +70,7 @@ function restore() {
   for (const k of [PASS_KEY, 'commandrow.saved', 'commandrow.results']) sessionStorage.removeItem(k);
 }
 
-const SHAPES = ['Freehand', 'Rectangle', 'Ellipse', 'Automatic', 'Colour', 'New', 'Add', 'Subtract'];
+const SHAPES = ['Freehand', 'Polygon', 'Rectangle', 'Ellipse', 'Automatic', 'Colour', 'New', 'Add', 'Subtract'];
 const WITH_SELECTION = ['Transform', 'Fill', 'Copy', 'Cut', 'Duplicate', 'Copy to layer', 'Cut to layer', 'Delete', 'Invert', 'Deselect'];
 const TRANSFORM_PRIMARY = ['Uniform', 'Freeform', 'Distort', 'Warp', 'Apply', 'Cancel', 'Transform options'];
 const TRANSFORM = [...TRANSFORM_PRIMARY, 'Snapping', 'Magnetics', '−', '+', '⟲45', '⟳45', 'Flip ↔', 'Flip ↕', 'Fit', 'Reset', 'Customize'];

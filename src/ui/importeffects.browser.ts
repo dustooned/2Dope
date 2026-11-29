@@ -216,8 +216,9 @@ await check('Effects card opens the selected group, filters effects and commits 
   expect(!panel.hidden && panel.textContent!.includes('Grouped artwork'), 'group card did not open');
   button('+ Add effect', panel).click();
   const search = panel.querySelector<HTMLInputElement>('.fx-search')!; search.value = 'posterize'; search.dispatchEvent(new Event('input'));
-  const visible = [...panel.querySelectorAll<HTMLButtonElement>('.fx-add button')].filter((b) => !b.hidden);
-  expect(visible.length === 1 && visible[0]!.textContent!.includes('Posterize'), 'effect search did not narrow choices'); visible[0]!.click();
+  // search hides whole tiles (Add button plus star); Recent or Favourites may repeat a match
+  const visible = [...panel.querySelectorAll<HTMLButtonElement>('.fx-tile:not([hidden]) > [data-effect]')];
+  expect(visible.length > 0 && visible.every((b) => b.dataset.effect === 'posterize'), 'effect search did not narrow choices'); visible[0]!.click();
   expect(app.editor.primary!.effects?.length === 2 && app.editor.primary!.effects![1]!.target === 'layer', 'effect targeted a different layer');
   expect(panel.querySelector('[role="tab"][aria-selected="true"]')?.textContent === '+ Add effect' && !!panel.querySelector('.fx-add-hint'), 'Add closed or inline hints are missing');
 });
@@ -249,7 +250,9 @@ await check('Effects Add enforces the saved stack limit and routes contextual he
   const p = fresh(), id = p.layer.id;
   p.layer.effects = Array.from({ length: 16 }, (_, i) => newEffect('blur', `limit${i}`, i)); effects.show(id);
   const panel = document.querySelector<HTMLElement>('.fxpanel')!; button('+ Add effect', panel).click();
-  expect([...panel.querySelectorAll<HTMLButtonElement>('.fx-add button')].every((b) => b.disabled), 'unsavable seventeenth effect allowed');
+  // the stars stay usable at the limit; only the Add buttons must be off
+  const adds = [...panel.querySelectorAll<HTMLButtonElement>('.fx-add [data-effect]')];
+  expect(adds.length > 0 && adds.every((b) => b.disabled), 'unsavable seventeenth effect allowed');
   let help = ''; app.onOpenManual = (section) => { help = section ?? ''; }; button('Effects help', panel).click(); expect(help === 'effects', 'wrong manual section');
   button('Motion help').click(); expect(help === 'motion', 'Motion help not routed');
   const box = panel.getBoundingClientRect();
