@@ -1,5 +1,6 @@
 import { switchRow } from './ui/controls';
 import { modeButtons } from './ui/modebar';
+import { AutoHider } from './ui/autohide';
 import { MODES } from './core/modes';
 import { GraphUI } from './ui/graph';
 import { setEffectCacheBudget, setOutlinePictureSource, setSoundPreload, setSoundSource } from './view/effects';
@@ -574,6 +575,7 @@ const applyWorkspace = () => {
   setTimeout(() => app.refit(), 60);
 };
 app.onWorkspaceChange = applyWorkspace;
+new AutoHider(app);
 for (const b of wsButtons)
   b.addEventListener('click', () => {
     // Quick Animate is a Draw view: picking another workspace leaves it

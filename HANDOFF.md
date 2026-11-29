@@ -2,6 +2,15 @@
 
 ## Current state (2026-11-29) — read this first
 
+### Auto-hide while drawing: step 4 of the UI brief (2026-11-29, committed and pushed)
+
+- Rules in `core/autohide.ts`, watcher in `ui/autohide.ts` (`AutoHider`, started in `main.ts`). App settings → Interface → **Auto-hide interface**: Off (default) / After 1, 2 or 3 s / While the pen is down. Device key `2dope.interface.autohide`; not in student profiles. `body.ui-auto-hidden` hides with `visibility`, so the page does not resize; Menu stays, dimmed. It never touches Hide interface (`ui-hidden`).
+- After a pause the first touch only reveals (no stroke); Escape reveals. Only in Draw and Animate; not while playing, in a panel or menu, in an edit with Apply, in Select, or with keyboard focus on a control.
+- Differs from the brief: one choice list instead of a switch plus a list.
+- Known cost of the pause choices (as specified): every pause longer than the delay costs one touch before drawing again. "While the pen is down" never does.
+- Checks: `npm test` 1002 passed, 1 skipped (6 new); build; `test:offline` 7 of 7; new `tests/autohide.html` 18 of 18; switches, settings-pages, studentprofiles, quickmenu, toolbars, paintingworkflow passed. In desktop Chromium at 800×600: only Menu left after 2 s, a canvas click brought everything back.
+- Not checked: iPad, a real pen (palm contact while hidden also only reveals), two-finger gestures while hidden, phone widths, light theme.
+
 ### App settings in pages: step 3 of the UI brief (2026-11-29, committed and pushed)
 
 - `ui/settings.ts`: eight pages (Profiles, Interface, Tools and controls, Drawing, QuickMenu, Gestures, Pen and tablet, Workspace layout) with a page list beside them, across the top at 600 px and below. Same draft, same Apply / Cancel, same storage; every control still exists from the start. Interface level moved from Drawing options to Interface.

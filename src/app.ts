@@ -39,6 +39,7 @@ import { beginTransformDrag, dragTransform, drawTransformHandles, fitParams, ins
 import { MAX_COMPS, MAX_DRAWINGS, MAX_FRAMES, MAX_LAYERS } from './io/schema';
 import type { SoundAsset } from './core/audio';
 import { playbackBounds, loopFrame, RANGE_GESTURE_KEY, readRangeGesture, type PlaybackRange } from './core/playback';
+import { AUTOHIDE_KEY, autoHideSentence, readAutoHide, type AutoHideChoice } from './core/autohide';
 import { FINGER_PAINT_KEY, STUDENT_UI_KEY, readStudentUI, type StudentUI, type InterfaceLevel } from './core/studentprefs';
 import { WORKSPACE_LAYOUT_KEY, readWorkspaceLayouts, type WorkspaceLayouts } from './core/workspacelayout';
 import { canvasCursorCss, ERASER_BUTTONS, mapPressure, PEN_PREFS_KEY, PenProbe, readPenPrefs, type PenPrefs, type PenSample } from './core/pen';
@@ -456,6 +457,19 @@ export class App {
     this.updateCursor();
   }
   uiHidden = false;
+  /** Set by ui/autohide.ts while the interface is hidden for drawing; separate from Hide interface. */
+  autoHidden = false;
+  /** This device's auto-hide choice. */
+  autoHide: AutoHideChoice = readAutoHide(loadJSON<unknown>(AUTOHIDE_KEY));
+  setAutoHide(choice: AutoHideChoice): void {
+    if (choice === this.autoHide) return;
+    this.autoHide = choice; saveJSON(AUTOHIDE_KEY, choice);
+    this.onNotice?.(autoHideSentence(choice));
+  }
+  /** A stroke is being drawn right now. */
+  get penDown(): boolean {
+    return this.live !== null || this.smudge !== null || this.waits.length > 0;
+  }
 
   readonly stats: InputStats = { pointerType: '-', pressure: 0, tilt: 0, hz: 0, coalesced: 1 };
   onStats: () => void = () => {};
