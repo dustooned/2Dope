@@ -639,6 +639,7 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-11-29', title: 'Less lag while drawing', items: ['Drawing stays smooth with many onion skins on, including painted frames with several layers.', 'Long lines with a pixel brush no longer slow down as they grow.'] },
   { date: '2026-11-29', title: 'Auto-hide while drawing', items: ['Menu → App settings → Interface has Auto-hide interface: Off (as before), after 1, 2 or 3 seconds, or while the pen is down. It works in Draw and Animate and is saved on this device.', 'After a pause, the first touch only brings the controls back; it does not draw.'] },
   { date: '2026-11-29', title: 'App settings in pages', items: ['App settings now has a list of pages: Profiles, Interface, Tools and controls, Drawing, QuickMenu, Gestures, Pen and tablet, and Workspace layout. It opens on the page you used last. Focus / Simple / Full moved to the Interface page. Apply and Cancel work as before, for all pages together.', 'Drawing and the ruler gesture have their own Restore defaults buttons.'] },
   { date: '2026-11-29', title: 'Same mode names everywhere', items: ['The mode buttons have the same names and descriptions in the toolbar, the Menu and the mode bubbles. The Full layout’s side line now says Story and Timing instead of Board and Time.'] },
