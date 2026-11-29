@@ -326,11 +326,51 @@ function paperPattern(g: CanvasRenderingContext2D, scale: number, image?: string
  */
 const ATLAS = 256;
 
+/**
+ * What a stroke changed, for Undo. For a brush stroke with no selection, `before` and `after` are
+ * read into memory when first asked for (or shortly after the stroke): see `PixelSnapshot`.
+ */
 export interface StrokeCommit {
-  rect: Rect;
-  before: ImageData;
-  after: ImageData;
+  readonly rect: Rect;
+  readonly before: ImageData;
+  readonly after: ImageData;
 }
+
+/**
+ * Part of a canvas as it was, kept for Undo. Copying it to a small canvas does not make anyone
+ * wait; reading it into memory does, until the graphics card has finished drawing. Reading at pen
+ * lift cost 20 to 50 ms a stroke on a desktop, so it is done afterwards.
+ */
+class PixelSnapshot {
+  private copy: HTMLCanvasElement | null;
+  private data: ImageData | null = null;
+
+  constructor(source: HTMLCanvasElement, r: Rect) {
+    this.copy = makeCanvas(r.w, r.h);
+    const g = ctx2d(this.copy);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(source, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  }
+
+  get pixels(): number {
+    return this.copy ? this.copy.width * this.copy.height : 0;
+  }
+
+  read(): ImageData {
+    if (!this.data) {
+      const c = this.copy!;
+      this.data = ctx2d(c).getImageData(0, 0, c.width, c.height);
+      // give the canvas memory back at once (iPad Safari keeps it until the size changes)
+      c.width = c.height = 0;
+      this.copy = null;
+    }
+    return this.data;
+  }
+}
+
+/** How long after a stroke its Undo pixels are read, and how many copies may wait. */
+const READ_AFTER_MS = 100;
+const MAX_UNREAD = 8;
 
 /**
  * Raster painting onto one bound canvas (the current drawing). A stroke renders its dabs into
@@ -387,6 +427,11 @@ export class RasterEngine {
   private shelfH = 0;
   /** `work` already holds the bound canvas outside the stroke's rectangle. */
   private workReady = false;
+  /** A pixel brush: where dabs landed since `grained` was last hardened. */
+  private unhardened: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  /** Undo pixels not read into memory yet, oldest first. */
+  private readonly unread: PixelSnapshot[] = [];
+  private readTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     public width: number,
@@ -406,6 +451,30 @@ export class RasterEngine {
     this.sctx = ctx2d(this.shadeBuffer);
     this.atlas = makeCanvas(ATLAS, ATLAS);
     this.actx = ctx2d(this.atlas);
+    // a hidden tab may lose its canvases (iPad): bring the Undo pixels into memory first
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.readSnapshots(); });
+  }
+
+  /** Read every waiting Undo copy into memory now. */
+  readSnapshots(): void {
+    for (const s of this.unread.splice(0)) s.read();
+  }
+
+  private readLater(...copies: PixelSnapshot[]): void {
+    this.unread.push(...copies);
+    // quick strokes keep coming: never let more than a few (or two pages' worth) pile up
+    while (this.unread.length > MAX_UNREAD || this.unread.reduce((n, s) => n + s.pixels, 0) > 2 * this.width * this.height) this.unread.shift()!.read();
+    this.scheduleRead();
+  }
+
+  /** One copy at a time, between strokes. */
+  private scheduleRead(): void {
+    if (this.readTimer !== null || !this.unread.length) return;
+    this.readTimer = setTimeout(() => {
+      this.readTimer = null;
+      if (!this.record) this.unread.shift()?.read();
+      this.scheduleRead();
+    }, READ_AFTER_MS);
   }
 
   /** Match another document size (a different project was opened). Only call between strokes. */
@@ -488,6 +557,13 @@ export class RasterEngine {
     this.bbox = null;
     this.bctx.clearRect(0, 0, this.width, this.height);
     this.sctx.clearRect(0, 0, this.width, this.height);
+    this.resetHard();
+  }
+
+  /** Forget the hardened picture (a new stroke, or the same one laid again). */
+  private resetHard(): void {
+    this.unhardened = null;
+    if (this.record?.brush.antiAlias === false) ctx2d(this.grained).clearRect(0, 0, this.width, this.height);
   }
 
   addDabs(dabs: Dab[]): void {
@@ -634,15 +710,8 @@ export class RasterEngine {
 
   private grow(d: Dab): void {
     const area = dabBounds(d);
-    const b = this.bbox;
-    if (!b) {
-      this.bbox = area;
-      return;
-    }
-    b.x0 = Math.min(b.x0, area.x0);
-    b.y0 = Math.min(b.y0, area.y0);
-    b.x1 = Math.max(b.x1, area.x1);
-    b.y1 = Math.max(b.y1, area.y1);
+    this.bbox = union(this.bbox, area);
+    if (this.record?.brush.antiAlias === false) this.unhardened = union(this.unhardened, area);
   }
 
   rect(): Rect | null {
@@ -658,16 +727,22 @@ export class RasterEngine {
     return { x, y, w: x1 - x, h: y1 - y };
   }
 
-  /** Combine the textured normal/shading buffers, hardening only for explicit pixel brushes. */
+  /**
+   * Combine the textured normal/shading buffers, hardening only for explicit pixel brushes.
+   * Hardening reads pixels back, so it covers only what changed since last time: `grained` keeps
+   * the rest of the stroke. (Redoing the whole stroke every frame made long pixel lines lag.)
+   */
   private strokeImage(r: Rect): HTMLCanvasElement {
-    const img = this.softImage(r);
-    if (this.record?.brush.antiAlias !== false) return img;
-    const g = ctx2d(this.grained);
-    if (img !== this.grained) {
-      g.clearRect(r.x, r.y, r.w, r.h);
-      g.drawImage(img, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+    if (this.record?.brush.antiAlias !== false) return this.softImage(r);
+    const d = this.unhardened && this.clip(this.unhardened);
+    if (d) {
+      const g = ctx2d(this.grained);
+      g.clearRect(d.x, d.y, d.w, d.h);
+      g.drawImage(this.buffer, d.x, d.y, d.w, d.h, d.x, d.y, d.w, d.h);
+      if (this.hasShade) g.drawImage(this.shadeBuffer, d.x, d.y, d.w, d.h, d.x, d.y, d.w, d.h);
+      hardenAlpha(g, d);
     }
-    hardenAlpha(g, r);
+    this.unhardened = null;
     return this.grained;
   }
 
@@ -726,7 +801,7 @@ export class RasterEngine {
   /**
    * Finish the stroke: re-render it from data (now the length is known, the end taper applies;
    * `rerender` also after post-correction moved the points), composite onto the bound canvas,
-   * and return before/after pixels for undo.
+   * and return before/after pixels for undo (null when there is nothing to undo).
    */
   commit(rerender = false): StrokeCommit | null {
     const rec = this.record;
@@ -737,17 +812,27 @@ export class RasterEngine {
       this.bbox = null;
       this.hasShade = false;
       this.dabIndex = 0;
+      this.resetHard();
       this.addDabs(dabsForStroke(rec.brush, rec.seed, rec.points, strokeLength(rec.points)));
     }
     const r = this.rect();
     let result: StrokeCommit | null = null;
     if (r) {
       const tctx = ctx2d(this.target);
-      const before = tctx.getImageData(r.x, r.y, r.w, r.h);
-      this.apply(tctx, r);
-      const after = tctx.getImageData(r.x, r.y, r.w, r.h);
-      // nothing changed (all of it outside the selection): no undo step
-      if (!samePixels(before.data, after.data)) result = { rect: r, before, after };
+      if (rec.tool === 'eraser' || this.clipMask) {
+        // an eraser over empty paper, or paint outside the selection, changes nothing and must
+        // leave no Undo step, so these two look at the pixels now
+        const before = tctx.getImageData(r.x, r.y, r.w, r.h);
+        this.apply(tctx, r);
+        const after = tctx.getImageData(r.x, r.y, r.w, r.h);
+        if (!samePixels(before.data, after.data)) result = { rect: r, before, after };
+      } else {
+        const before = new PixelSnapshot(this.target, r);
+        this.apply(tctx, r);
+        const after = new PixelSnapshot(this.target, r);
+        this.readLater(before, after);
+        result = { rect: r, get before() { return before.read(); }, get after() { return after.read(); } };
+      }
     }
     this.cancel();
     return result;
@@ -767,6 +852,18 @@ export class RasterEngine {
     this.bctx.clearRect(0, 0, this.width, this.height);
     this.sctx.clearRect(0, 0, this.width, this.height);
   }
+}
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** The box covering both (`a` is grown in place when there is one). */
+function union(a: Box | null, b: Box): Box {
+  if (!a) return { ...b };
+  a.x0 = Math.min(a.x0, b.x0);
+  a.y0 = Math.min(a.y0, b.y0);
+  a.x1 = Math.max(a.x1, b.x1);
+  a.y1 = Math.max(a.y1, b.y1);
+  return a;
 }
 
 function samePixels(a: Uint8ClampedArray, b: Uint8ClampedArray): boolean {

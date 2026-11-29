@@ -41,6 +41,9 @@ const MAX_CACHE = 6;
  */
 export class OnionCache {
   private readonly map = new Map<string, HTMLCanvasElement>();
+  /** Every ghost on show, already laid over each other: a redraw is one drawImage. */
+  private sheet: HTMLCanvasElement | null = null;
+  private sheetKey = '';
 
   constructor(
     private w: number,
@@ -57,6 +60,36 @@ export class OnionCache {
   clear(): void {
     for (const c of this.map.values()) free(c);
     this.map.clear();
+    if (this.sheet) free(this.sheet);
+    this.sheet = null;
+    this.sheetKey = '';
+  }
+
+  /**
+   * The ghosts, bottom first, as one picture, or null when none can be shown. It is rebuilt only
+   * when what is on show changes (not while you draw, pan or zoom), so the redraw costs the same
+   * for one ghost or twenty. Without this, more ghosts than `MAX_CACHE` were all re-tinted on
+   * every frame. Parked drawings are left out and join once their pixels are back.
+   */
+  composite(list: readonly { d: Drawing; color: string | null; alpha: number }[]): HTMLCanvasElement | null {
+    const shown = list.filter((x) => !x.d.parked);
+    if (!shown.length) return null;
+    const key = shown.map((x) => `${x.d.id}|${x.d.rev}|${x.color ?? '-'}|${x.alpha}`).join(',');
+    if (this.sheet && key === this.sheetKey) return this.sheet;
+    const sheet = (this.sheet ??= makeCanvas(this.w, this.h));
+    const g = sheet.getContext('2d');
+    if (!g) throw new Error('2D canvas unavailable');
+    g.globalAlpha = 1;
+    g.clearRect(0, 0, this.w, this.h);
+    for (const x of shown) {
+      const ghost = this.ghost(x.d, x.color);
+      if (!ghost) continue;
+      g.globalAlpha = x.alpha;
+      g.drawImage(ghost, 0, 0);
+    }
+    g.globalAlpha = 1;
+    this.sheetKey = key;
+    return sheet;
   }
 
   /** The tinted ghost of a drawing, or null while its pixels are parked. */

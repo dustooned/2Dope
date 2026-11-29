@@ -7998,21 +7998,21 @@ export class App {
       n.before = [{ drawing: cur, distance: 1 }, ...n.before.map((b) => ({ ...b, distance: b.distance + 1 }))].slice(0, Math.max(1, o.before));
       n.after = [];
     }
-    const draw = (list: typeof n.before, color: string) => {
+    const ghosts: { d: Drawing; color: string | null; alpha: number }[] = [];
+    const add = (list: typeof n.before, color: string) => {
       for (const nb of list) {
         // a painted frame ghosts every visible layer of the frame
-        for (const id of this.onionStack(nb.drawing)) {
-          const d = this.project.drawing(id);
-          const ghost = this.onionCache.ghost(d, o.tint ? color : null);
-          if (!ghost) continue; // still coming back; drawn on the next frame
-          g.globalAlpha = o.opacity * Math.pow(o.falloff, nb.distance - 1);
-          g.drawImage(ghost, 0, 0);
-        }
+        for (const id of this.onionStack(nb.drawing)) ghosts.push({ d: this.project.drawing(id), color: o.tint ? color : null, alpha: o.opacity * Math.pow(o.falloff, nb.distance - 1) });
       }
     };
     // Farther ghosts first so the nearest sits on top.
-    draw([...n.before].reverse(), o.beforeColor);
-    draw([...n.after].reverse(), o.afterColor);
+    add([...n.before].reverse(), o.beforeColor);
+    add([...n.after].reverse(), o.afterColor);
+    const sheet = this.onionCache.composite(ghosts);
+    if (sheet) {
+      g.globalAlpha = 1;
+      g.drawImage(sheet, 0, 0);
+    }
     if (o.enabled) this.drawTweenGhosts(g);
     g.globalAlpha = 1;
   }
