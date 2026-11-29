@@ -1375,7 +1375,7 @@ export class MotionPanel {
     const a = this.app, ed = this.ed;
     return [
       { title: 'Canvas' },
-      { label: 'Snapping', checked: a.editor.snap.on, run: () => a.editor.setSnap({ on: !a.editor.snap.on }) },
+      { label: 'Snapping', checked: a.editor.snap.on, run: () => { a.editor.setSnap({ on: !a.editor.snap.on }); a.onNotice?.(`Snapping ${a.editor.snap.on ? 'on' : 'off'}`); } },
       ...([['transparency', 'Transparency grid'], ['safeAreas', 'Title and action safe'], ['centre', 'Centre cross'], ['overscan', 'Overscan']] as const).map(([key, label]) => ({ label, checked: a.canvasView[key], run: () => a.setCanvasView({ [key]: !a.canvasView[key] }) })),
       { label: 'Fit canvas', run: () => a.fit() },
       ...(ed.hasCamera() ? [{ label: 'Through camera', checked: ed.throughCamera, run: () => { if (ed.pathEditing) ed.setPathEditing(false); ed.throughCamera = !ed.throughCamera; a.requestRender(); this.update(); } }] : []),

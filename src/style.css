@@ -4771,6 +4771,15 @@ body.painting-workspace.flipmode .painting-brush-handle { bottom: calc(var(--fli
 .app-settings .menu-note { line-height: 1.5; }
 .app-settings-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; }
 .app-settings-check input { width: 22px; height: 22px; }
+/* the one on/off row (ui/controls.ts): in Settings and in the menu */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 13px; cursor: pointer; }
+.switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.switch-help { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.switch-row .switch { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 52px; min-width: 52px; height: 44px; min-height: 44px; padding: 0; background: transparent; border: 0; }
+.switch[aria-checked='true'] .lc-switch-knob { background: var(--accent); }
+.switch[aria-checked='true'] .lc-switch-knob::after { transform: translateX(16px); }
+.menu-grid .switch-row { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: reduce) { .switch .lc-switch-knob, .switch .lc-switch-knob::after { transition: none; } }
 .app-settings-field { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 13px; }
 .app-settings-field span { flex: 1; }
 .app-settings-field select { flex: 0 1 65%; min-width: 0; max-width: 70%; }

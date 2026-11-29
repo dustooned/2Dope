@@ -136,13 +136,13 @@ function flipLabel(): number { return parseFloat(getComputedStyle(document.query
     check('Changing range pauses playback and stops already queued sound', !app.playing && stops>was); audio.stop();
   } finally { Object.defineProperty(window,'AudioContext',{value:OriginalContext,configurable:true}); }
   const settings = new AppSettingsUI(app,canvas,defaultQuickMenu,()=>{});
-  const setting = () => document.querySelector<HTMLInputElement>('[aria-label="Hold ruler to set playback range"]')!;
+  const setting = () => document.querySelector<HTMLButtonElement>('#set-rangehold')!;
   const settingsButton = (name:string) => click(name,document.querySelector('.app-settings')!);
   app.setPlaybackRange(null); const beforeSettings=changed, beforeSettingsHistory=app.history.peekUndo();
   check('Ruler gesture starts off', !app.rangeGestureEnabled);
-  settings.show(); setting().checked=true; settingsButton('Cancel');
+  settings.show(); setting().click(); settingsButton('Cancel');
   check('Cancelling settings discards the gesture preference', !app.rangeGestureEnabled && localStorage.getItem(RANGE_GESTURE_KEY)===null);
-  settings.show(); setting().checked=true; settingsButton('Apply settings');
+  settings.show(); setting().click(); settingsButton('Apply settings');
   check('Applying gesture settings saves device-only preferences without drawing History/autosave', app.rangeGestureEnabled && localStorage.getItem(RANGE_GESTURE_KEY)==='true' && changed===beforeSettings && app.history.peekUndo()===beforeSettingsHistory);
   app.project.comp.audio=[]; app.setWorkspace('animate'); flip.set(true); app.setFrame(0); refresh(); await settle();
   const ruler = () => document.querySelector<HTMLElement>('.flip-ruler')!;

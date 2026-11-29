@@ -3,6 +3,7 @@ import { defaultQuickMenu, QUICK_ACTIONS, type QuickMenuPrefs } from '../core/qu
 import { decorate } from './icons';
 import { penSettingsSection } from './pensettings';
 import { openGestureControls } from './gesturecontrols';
+import { switchRow } from './controls';
 import { workspaceSettings } from './workspacesettings';
 import { commandPrefs, controlInfo, setHidden } from './commands';
 import { PROFILE_LIMIT, STUDENT_CONTROLS, STUDENT_PROFILES_KEY, STUDENT_TOOLS, profileName, readStudentProfiles, readStudentSetup, readStudentUI, type StudentSetup } from '../core/studentprefs';
@@ -77,18 +78,17 @@ export class AppSettingsUI {
     const options=el('details','student-settings-section'); options.append(el('summary','','Drawing options'));
     const levelRow=el('label','app-settings-field'), level=el('select'); level.setAttribute('aria-label','Interface level');
     for(const [value,label] of [['clean','Focus'],['simple','Simple'],['full','Full']]){const o=el('option','',label);o.value=value!;level.append(o);} levelRow.append(el('span','','Interface'),level);
-    const inkPaint=checkbox('Enable Ink & Paint','Ink & Paint automatic fills'), quickShape=checkbox('Enable QuickShape','QuickShape (hold to make a shape)'), fingerPaint=checkbox('Enable finger painting','Draw with a finger');
+    const inkPaint=switchRow({id:'set-inkpaint',label:'Ink & Paint',ariaLabel:'Enable Ink & Paint',help:'Fills colour automatically under your ink'}), quickShape=switchRow({id:'set-quickshape',label:'QuickShape',ariaLabel:'Enable QuickShape',help:'Hold at the end of a stroke to make a shape'}), fingerPaint=switchRow({id:'set-fingerpaint',label:'Finger paints',ariaLabel:'Enable finger painting',help:'Draw with a finger as well as the pen'});
     options.append(levelRow,inkPaint.row,quickShape.row,fingerPaint.row,el('p','menu-note','These switches change drawing behavior. The tool visibility choices above only change which controls are shown. Auto Paint still respects this device’s canvas limits.'));
     body.append(toolsSection,options);
     section.setAttribute('aria-labelledby', 'quickmenu-settings-title');
     const h = el('summary', '', 'QuickMenu'); h.id = 'quickmenu-settings-title';
     section.append(h, el('p', 'menu-note', 'Choose six actions, clockwise from the top. Tap QuickMenu or press Q in Draw and Animate. Preferences apply to this browser/device.'));
-    const showRow = el('label', 'app-settings-check'), show = el('input'); show.type = 'checkbox';
-    show.setAttribute('aria-label', 'Show QuickMenu button'); showRow.append(show, document.createTextNode('Show QuickMenu button'));
+    const show = switchRow({ id: 'set-quickmenu-button', label: 'Show QuickMenu button' });
     const edgeRow = el('label', 'app-settings-field'), edge = el('select'); edge.setAttribute('aria-label', 'QuickMenu button edge');
     for (const [value, label] of [['left', 'Left edge'], ['right', 'Right edge']]) { const o = el('option', '', label); o.value = value!; edge.append(o); }
     edgeRow.append(el('span', '', 'Button position'), edge);
-    section.append(showRow, edgeRow, el('p', 'menu-note', 'Q still opens QuickMenu when its button is hidden. Empty slots are allowed.'));
+    section.append(show.row, edgeRow, el('p', 'menu-note', 'Q still opens QuickMenu when its button is hidden. Empty slots are allowed.'));
     const slots = el('div', 'app-settings-slots');
     const selects: HTMLSelectElement[] = [];
     for (let i = 0; i < 6; i++) {
@@ -101,10 +101,8 @@ export class AppSettingsUI {
     const reset = el('button', '', 'Restore QuickMenu defaults'); reset.type = 'button'; reset.addEventListener('click', () => fill(defaultQuickMenu())); section.append(reset);
     const gestures = el('details', 'student-settings-section'); gestures.setAttribute('aria-labelledby', 'gesture-settings-title');
     const gestureTitle = el('summary', '', 'Gestures'); gestureTitle.id = 'gesture-settings-title';
-    const rangeRow = el('label', 'app-settings-check'), rangeGesture = el('input'); rangeGesture.type = 'checkbox';
-    rangeGesture.checked = this.app.rangeGestureEnabled; rangeGesture.setAttribute('aria-label', 'Hold ruler to set playback range');
-    rangeRow.append(rangeGesture, document.createTextNode('Hold ruler to set playback range'));
-    gestures.append(gestureTitle, rangeRow, el('p', 'menu-note', 'In Flipbook or Clips, hold still on the frame-number ruler, then drag to the other end of your loop. Lift to apply. Quick drags still scrub; use Range → Whole animation to clear the loop. This option applies to this browser/device.'));
+    const rangeGesture = switchRow({ id: 'set-rangehold', label: 'Hold ruler to set playback range', ariaLabel: 'Hold ruler to set playback range', checked: this.app.rangeGestureEnabled });
+    gestures.append(gestureTitle, rangeGesture.row, el('p', 'menu-note', 'In Flipbook or Clips, hold still on the frame-number ruler, then drag to the other end of your loop. Lift to apply. Quick drags still scrub; use Range → Whole animation to clear the loop. This option applies to this browser/device.'));
     body.append(gestures);
     // device-only, like Hidden controls: not part of student profiles
     const pen = penSettingsSection(this.app); pen.section.open = focus === 'pen'; body.append(pen.section);
@@ -112,13 +110,13 @@ export class AppSettingsUI {
     const readDraft = (): StudentSetup => readStudentSetup({
       ui:{tools:Object.fromEntries([...toolChecks].map(([id,c])=>[id,c.checked])),controls:Object.fromEntries([...controlChecks].map(([id,c])=>[id,c.checked]))},
       level:level.value,quickMenu:{showButton:show.checked,edge:edge.value,actions:selects.map(s=>s.value)},
-      rangeGesture:rangeGesture.checked,inkPaint:inkPaint.input.checked,quickShape:quickShape.input.checked,fingerPaint:fingerPaint.input.checked,
+      rangeGesture:rangeGesture.checked,inkPaint:inkPaint.checked,quickShape:quickShape.checked,fingerPaint:fingerPaint.checked,
       workspaces: workspace.read(),
     });
     const fillSetup = (setup:StudentSetup) => {
       workspace.fill(setup.workspaces);
       fill(setup.quickMenu);level.value=setup.level;rangeGesture.checked=setup.rangeGesture;
-      inkPaint.input.checked=setup.inkPaint;quickShape.input.checked=setup.quickShape;fingerPaint.input.checked=setup.fingerPaint;
+      inkPaint.checked=setup.inkPaint;quickShape.checked=setup.quickShape;fingerPaint.checked=setup.fingerPaint;
       for(const [id,c] of toolChecks)c.checked=setup.ui.tools[id as keyof StudentSetup['ui']['tools']];
       for(const [id,c] of controlChecks)c.checked=setup.ui.controls[id as keyof StudentSetup['ui']['controls']];
     };
@@ -179,6 +177,6 @@ export class AppSettingsUI {
     close.addEventListener('click', done); cancel.addEventListener('click', done);
     d.addEventListener('cancel', e => { e.preventDefault(); done(); }); d.addEventListener('close', done);
     d.append(header, body, footer); document.body.append(d); d.showModal();
-    (focus === 'quickmenu' ? show : focus === 'workspace' ? workspace.section.querySelector<HTMLSelectElement>('select')! : chooser).focus();
+    (focus === 'quickmenu' ? show.button : focus === 'workspace' ? workspace.section.querySelector<HTMLSelectElement>('select')! : chooser).focus();
   }
 }

@@ -439,7 +439,9 @@ export class App {
   }
   setFingerPaint(enabled: boolean): void {
     if (this.strokeActive) return;
+    const changed = this.fingerPaint !== enabled;
     this.fingerPaint = enabled; saveJSON(FINGER_PAINT_KEY, enabled); this.onToolChange();
+    if (changed) this.onNotice?.(enabled ? 'Finger paints on' : 'Finger paints off');
   }
   /** This device's pen setup: pressure curve, tilt, eraser end and side button. */
   penPrefs: PenPrefs = readPenPrefs(loadJSON<unknown>(PEN_PREFS_KEY));
@@ -1975,6 +1977,7 @@ export class App {
     if (kind === 'snap') this.transformSnap = !this.transformSnap;
     else this.transformMagnetics = !this.transformMagnetics;
     this.onToolChange();
+    this.onNotice?.(kind === 'snap' ? `Snapping ${this.transformSnap ? 'on' : 'off'}` : `Magnetics ${this.transformMagnetics ? 'on' : 'off'}`);
   }
   /** Copied art (Copy / Cut): the selected pixels of Line and Fill, and the vector lines inside. */
   private artClip: ArtClip | null = null;
@@ -4018,7 +4021,7 @@ export class App {
     if (!groupOf(this.project.comp.layers, layerId).some((m) => m.id === this.project.activeLayer)) this.pickLayer(layerId);
     this.setFrame(frame);
     this.drawFlipbook?.set(false);
-    if (!this.onion.enabled) this.toggleOnion();
+    if (!this.onion.enabled) this.toggleOnion(false);
     this.paintingFrame = back;
     this.onToolChange();
     this.focusCanvas();
@@ -4030,7 +4033,7 @@ export class App {
     if (!back || this.strokeActive) return;
     this.paintingFrame = null;
     const frame = this.frame;
-    if (back.onion !== this.onion.enabled) this.toggleOnion();
+    if (back.onion !== this.onion.enabled) this.toggleOnion(false);
     if (back.workspace !== this.workspace) this.setWorkspace(back.workspace);
     if (back.workspace === 'draw' && back.flipbook) this.drawFlipbook?.set(true);
     this.setFrame(frame);
@@ -4944,9 +4947,11 @@ export class App {
     this.onFrameChange();
   }
 
-  toggleOnion(): void {
+  /** `say` is false when the app turns it on or back itself, so only a person's choice is announced. */
+  toggleOnion(say = true): void {
     this.onion.enabled = !this.onion.enabled;
     this.onionChanged();
+    if (say) this.onNotice?.(this.onion.enabled ? 'Onion skin on' : 'Onion skin off');
   }
 
   /** Set the home frame to the current frame, or clear it if it is already home. */
@@ -7102,6 +7107,7 @@ export class App {
   toggleUI(): void {
     this.uiHidden = !this.uiHidden;
     document.body.classList.toggle('ui-hidden', this.uiHidden);
+    this.onNotice?.(this.uiHidden ? 'Interface hidden: four-finger tap or Shift+Tab shows it' : 'Interface shown');
   }
 
   /**
