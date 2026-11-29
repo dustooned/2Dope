@@ -1,3 +1,6 @@
+import { switchRow } from './ui/controls';
+import { modeButtons } from './ui/modebar';
+import { MODES } from './core/modes';
 import { GraphUI } from './ui/graph';
 import { setEffectCacheBudget, setOutlinePictureSource, setSoundPreload, setSoundSource } from './view/effects';
 import { assetPicture, assetStamp, preloadShotSounds, shotSoundSource } from './ui/soundsource';
@@ -102,7 +105,7 @@ const syncTools = () => {
   }
   document.querySelector('.colorchip')?.classList.toggle('student-control-hidden', painting && !app.studentUI.tools.color);
   for (const b of planeButtons) b.classList.toggle('student-control-hidden', painting && !app.studentUI.controls.planes);
-  const fingerControl = document.querySelector<HTMLInputElement>('#finger'); if (fingerControl) fingerControl.checked = app.fingerPaint;
+  document.querySelector('#finger[role=switch]')?.setAttribute('aria-checked', String(app.fingerPaint));
   for (const b of toolButtons) b.setAttribute('aria-pressed', String(b.dataset.tool === app.tool && !(b.dataset.tool === 'brush' && app.smudging) && !(b.dataset.tool === 'fill' && selectOn) && !app.adjusting));
   for (const b of toolXButtons) {
     const k = b.dataset.toolX;
@@ -265,9 +268,8 @@ app.openLayers = (anchor) => layerCards.toggle(anchor);
 app.onToolChange = chain(app.onToolChange, () => layersPop.update());
 syncColor();
 
-const finger = $<HTMLInputElement>('#finger');
-finger.checked = app.fingerPaint;
-finger.addEventListener('change', () => app.setFingerPaint(finger.checked));
+// index.html only holds the switch's place in the menu
+$('#finger').replaceWith(switchRow({ id: 'finger', label: 'Finger paints', checked: app.fingerPaint, onChange: (on) => app.setFingerPaint(on) }).row);
 
 // Live input readout: useful while tuning pen feel on real devices.
 const statsEl = $('#stats');
@@ -497,6 +499,9 @@ const splitter = new Splitter($('#splitter'), $('.stage-col'), () =>
 );
 
 // Workspaces: Draw, Time, Motion. The same project, arranged differently.
+// the top bar's and the Menu's mode buttons, from the one list (core/modes.ts)
+$('#ws').append(...modeButtons({ icons: true }).map((m) => m.button));
+$('#menu-ws').append(...modeButtons().map((m) => m.button));
 const wsButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-ws]')];
 const WS_KEY = '2dope.m3.ws';
 let lastTab: 'brush' | 'xsheet' = 'brush';
@@ -509,7 +514,8 @@ function syncFocus(): void {
   document.body.classList.toggle('timeline-folded', prefs.timeline === false && !TracksSheet.WORKSPACES.has(app.workspace));
   $('#focus-tools').setAttribute('aria-expanded', String(prefs.tools !== false && !document.body.classList.contains('bar-collapsed')));
   $('#focus-timeline').setAttribute('aria-expanded', String(prefs.timeline !== false));
-  $('#focus-context').textContent = { animate: 'Animate · draw and arrange frames', draw: 'Draw · paint and create assets', time: 'Time · adjust exposure', motion: 'Motion · composite and animate', board: 'Board · plan the story' }[app.workspace];
+  const mode = MODES.find((m) => m.id === app.workspace)!;
+  $('#focus-context').textContent = `${mode.label} · ${mode.short}`;
 }
 for (const part of ['tools', 'timeline'] as const) {
   $(`#focus-${part}`).addEventListener('click', () => {
@@ -633,7 +639,8 @@ document.addEventListener('keydown', (e) => {
 });
 menu.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button');
-  if (b) setMenu(false);
+  // a switch stays in view so its new state can be read
+  if (b && b.getAttribute('role') !== 'switch') setMenu(false);
 });
 const BAR_KEY = '2dope.m1.bar';
 const setBar = (collapsed: boolean) => {

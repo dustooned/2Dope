@@ -25,7 +25,7 @@ const dialog=()=>document.querySelector<HTMLDialogElement>('.app-settings');
 const input=(label:string)=>dialog()!.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;
 const select=(label:string)=>dialog()!.querySelector<HTMLSelectElement>(`[aria-label="${label}"]`)!;
 const click=(label:string)=>{const b=[...dialog()!.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent===label);if(!b)throw new Error(`Missing ${label}`);b.click();};
-const toggle=(label:string,on:boolean)=>{input(label).checked=on;};
+const toggle=(label:string,on:boolean)=>{const e=input(label);if(e.getAttribute('role')==='switch')e.setAttribute('aria-checked',String(on));else e.checked=on;};
 const profiles=()=>readStudentProfiles(JSON.parse(localStorage.getItem(STUDENT_PROFILES_KEY)??'null'));
 const choose=(id:string)=>{select('Student profile').value=id;select('Student profile').dispatchEvent(new Event('change',{bubbles:true}));};
 const tool=(label:string)=>document.querySelector(`.bub-tools [aria-label="${label}"]`);

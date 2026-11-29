@@ -39,7 +39,8 @@ const slot = (i: number) => settings().querySelector<HTMLSelectElement>(`[aria-l
 function customize(actions: string[], edge = 'right', show = true) {
   quick.settings.show(quick.trigger); actions.forEach((id, i) => { slot(i + 1).value = id; });
   settings().querySelector<HTMLSelectElement>('[aria-label="QuickMenu button edge"]')!.value = edge;
-  settings().querySelector<HTMLInputElement>('[aria-label="Show QuickMenu button"]')!.checked = show;
+  const showSwitch = settings().querySelector<HTMLButtonElement>('#set-quickmenu-button')!;
+  if (showSwitch.getAttribute('aria-checked') !== String(show)) showSwitch.click();
   click('Apply settings');
 }
 const state = () => JSON.stringify({ view: app.view, frame: app.frame, comp: app.project.activeComp, layer: app.project.activeLayer, plane: app.plane, tool: app.tool });

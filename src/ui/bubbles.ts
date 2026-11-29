@@ -5,6 +5,7 @@ import { EASINGS } from '../core/anim';
 import type { App, Workspace } from '../app';
 import type { Tool } from '../core/stroke';
 import { decorate } from './icons';
+import { modeButtons } from './modebar';
 import { STUDENT_TOOLS, type StudentTool } from '../core/studentprefs';
 import { isPaintingWorkspace, optionsRow, toolChoice, type OptionsState } from '../core/workspace';
 import { isCommandHidden, orderCommands } from '../core/commandprefs';
@@ -110,20 +111,10 @@ export class Bubbles {
   private lastWorkspace: Workspace | null = null;
 
   constructor(private readonly app: App, private readonly stage: HTMLElement, private readonly hooks: BubbleHooks) {
-    // the order of a shot: plan it (Story), draw it (frame by frame, in the flipbook), time it, move it
-    const modes: [Workspace, string, string, string][] = [
-      ['board', 'Story', 'board', 'Story: panels, captions and the animatic'],
-      ['draw', 'Draw', 'draw', 'Draw: painting, backgrounds and assets'],
-      ['animate', 'Animate', 'flipbook', 'Animate: draw frames and arrange clips'],
-      ['time', 'Timing', 'time', 'Timing: holds, marks and the exposure sheet'],
-      ['motion', 'Motion', 'motion', 'Motion: move layers, keyframes and the camera'],
-    ];
     // Share comes last: watch the movie, then make it
-    for (const [ws, label, icon, title] of modes) {
-      const b = this.bubble(label, icon, title);
-      b.dataset.ws = ws;
+    for (const { mode, button: b } of modeButtons({ icons: true, className: 'bub' })) {
       b.addEventListener('click', () => {
-        app.setWorkspace(ws);
+        app.setWorkspace(mode.id);
         this.sig = '';
         this.update();
       });

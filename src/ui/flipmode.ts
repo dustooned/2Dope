@@ -216,7 +216,7 @@ export class FlipMode {
     this.views[ws] = on;
     try { localStorage.setItem(ws === 'draw' ? KEY : '2dope.animate.view', on ? 'flipbook' : ws === 'draw' ? 'still' : 'clips'); } catch { /* optional */ }
     // seeing the last drawing faintly is what makes drawing the next one easy
-    if (on && !this.app.onion.enabled) this.app.toggleOnion();
+    if (on && !this.app.onion.enabled) this.app.toggleOnion(false);
     this.sig = '';
     this.update();
     this.onChange();

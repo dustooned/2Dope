@@ -2,6 +2,24 @@
 
 ## Current state (2026-11-29) — read this first
 
+### One mode list: step 2 of the UI brief (2026-11-29, committed and pushed)
+
+- `core/modes.ts` `MODES` (id, label, help, short, icon) is the only list; `ui/modebar.ts` `modeButtons` makes the buttons for the top bar, the Menu and the mode bubbles. `index.html` holds only `#ws` and `#menu-ws`. Click wiring and `aria-pressed` stay where they were.
+- Visible changes: the top bar's tooltips for Draw, Animate and Motion now use the bubbles' wording, and the Full layout's side line says Story / Timing instead of Board / Time.
+- Differs from the brief: no separate `aria-describedby` line (the `title` already describes each button); top-bar grouping by mode not done (see below); no digit shortcuts added.
+- Checks: `npm test` 996 passed, 1 skipped (new `core/modes.test.ts`); build passed; fixtures workspacecontrols, motionassets, workspacelayout, workspacefixes, paintingworkflow, storyui, toolbars, switches all passed. In desktop Chromium: all three places list the five modes, switching from the Menu and the bubbles works, bubbles are 44 px, no console errors; the Full layout was looked at by swapping the body class.
+- Not checked: iPad / touch, phone widths beyond the fixtures, `npm run test:offline` after this step. Top-bar buttons measured 30 px high with a mouse pointer (existing compact styling, not changed).
+
+### On/off switches and state messages: step 1 of the UI brief (2026-11-29, committed and pushed)
+
+- New `ui/controls.ts` `switchRow`: a real `role="switch"` button in a 44 px row. Used for Ink & Paint, QuickShape, Finger paints, Show QuickMenu button and Hold ruler to set playback range in App settings, and for **Menu → Finger paints** (the menu now stays open when a switch is tapped; `index.html` holds only its place). Settings still waits for Apply.
+- Messages now said for Finger paints, Onion skin, Snapping, Magnetics, Motion's canvas Snapping and Hide / show interface (Ripple already had one). `toggleOnion(false)` is silent where the app turns onion skin on or back itself.
+- Tests: new `tests/switches.html` (16 of 16). `studentprofiles`, `quickmenu`, `playbackrange` updated to work the switches. Manual line and `UPDATES` entry added.
+- Checks, on a tree that also held other uncommitted drawing-lag work: `npm test` 994 passed, 1 skipped; build passed; `npm run test:offline` 7 of 7; fixtures switches, studentprofiles (and responsive), quickmenu (and responsive), playbackrange, toolbars, motionfinish passed. In desktop Chromium: Space and Enter toggle the menu switch; the five Settings switches render at 44 px rows.
+- Fail the same on a clean export of `2a7f7df`: `commandrow` 4 checks (its expected Select chips lack Polygon) and `playbackrange-responsive` 14 of 50. Not fixed.
+- Reshape of the brief, from reading the code (agreed order: switches, one mode list, Settings pages, auto-hide, Ask pointing): the top bar is hidden at Focus / Simple and in Story, Draw and Animate, so Phase 1's top-bar grouping is mostly moot. The real work left there is that the mode list is written three times (`index.html` twice, `ui/bubbles.ts`).
+- Not done: checkboxes in Pen settings, Gesture controls, Workspace layout and the visibility lists are unchanged. Not checked: iPad / touch, screen reader, light theme, the full fixture suite. Quick repeated toggling stacks messages.
+
 ### Inspector fixture failures: out-of-date test, not an app bug (2026-11-29, committed and pushed with Parallax)
 
 - This settles the "`tests/inspector.html` has 2 failures" line in the Parallax entry below.
