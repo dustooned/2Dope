@@ -69,7 +69,7 @@ try {
   check('Tools and brush controls on the same edge dock beside each other', !overlap(document.querySelector('.sidebar')!, document.querySelector('.bub-tools')!));
   click('Edit workspace'); click('Restore Draw class defaults'); click('Apply settings'); await settle();
   check('Restore recovers Draw defaults without changing Animate', JSON.stringify(app.workspaceLayouts.draw) === JSON.stringify(defaultWorkspaceLayout('draw')) && app.workspaceLayouts.animate.toolDock === 'top');
-  click('Edit workspace'); toggle('Pin Vector'); const name = dialog().querySelector<HTMLInputElement>('[aria-label="Profile name"]')!; name.value = 'Workspace test'; click('Save as new profile'); click('Apply settings');
+  click('Edit workspace'); toggle('Pin Vector'); click('Profiles'); const name = dialog().querySelector<HTMLInputElement>('[aria-label="Profile name"]')!; name.value = 'Workspace test'; click('Save as new profile'); click('Apply settings');
   const profiles = JSON.parse(localStorage.getItem(STUDENT_PROFILES_KEY)!);
   check('Named profiles capture independent per-mode workspace arrangements', profiles.profiles[0].setup.workspaces.draw.tools.includes('pen') && !profiles.profiles[0].setup.workspaces.animate.tools.includes('pen'));
   click('Edit workspace'); toggle('Pin Reference');

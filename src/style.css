@@ -4759,14 +4759,27 @@ body.painting-workspace.flipmode .painting-brush-handle { bottom: calc(var(--fli
 .quick-menu-ring [data-slot='5'] { left: 17%; top: 31%; }
 .quick-menu-ring .quick-menu-customize { left: 50%; top: 50%; width: 78px; height: 60px; background: transparent; color: var(--muted); }
 .quick-menu-ring [aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
-.app-settings { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border-radius: var(--radius-lg); overflow: hidden; }
+.app-settings { width: min(680px, calc(100vw - 24px)); height: min(660px, calc(100dvh - 24px)); max-height: calc(100dvh - 24px); padding: 0; border-radius: var(--radius-lg); overflow: hidden; }
 .app-settings[open] { display: flex; flex-direction: column; }
 .app-settings-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
 .app-settings-head h2 { flex: 1; font-size: 16px; margin: 0; }
 .app-settings button, .app-settings select { min-height: 44px; }
 .app-settings-head .icon-only { width: 44px; padding: 0; justify-content: center; }
 .app-settings-head .icon-only .lbl { display: none; }
-.app-settings-body { overflow-y: auto; padding: 4px 16px 16px; min-height: 0; overscroll-behavior: contain; }
+.app-settings-body { flex: 1 1 auto; min-width: 0; overflow-y: auto; padding: 4px 16px 16px; min-height: 0; overscroll-behavior: contain; }
+/* a page list beside the open page; across the top on a narrow screen */
+.app-settings-main { display: flex; flex: 1 1 auto; min-height: 0; }
+.settings-nav { display: flex; flex-direction: column; gap: 2px; flex: 0 0 168px; overflow: auto; padding: 8px; border-right: 1px solid var(--line); overscroll-behavior: contain; }
+.settings-nav button { flex: 0 0 auto; justify-content: flex-start; text-align: left; background: transparent; border-color: transparent; font-size: 13px; }
+.settings-nav button[aria-current='page'] { background: var(--panel-2); border-color: var(--accent); }
+.settings-page > .student-settings-section, .settings-page > .student-profiles { border-bottom: 0; }
+.settings-page summary { cursor: default; }
+.settings-page .student-settings-section[open] > summary::before { content: none; }
+@media (max-width: 600px) {
+  .app-settings-main { flex-direction: column; }
+  .settings-nav { flex: 0 0 auto; flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); }
+  .settings-nav button { white-space: nowrap; }
+}
 .app-settings-body h3 { margin: 12px 0; font-size: 15px; }
 .app-settings .menu-note { line-height: 1.5; }
 .app-settings-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; }
