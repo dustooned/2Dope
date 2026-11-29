@@ -2,6 +2,14 @@
 
 ## Current state (2026-11-29) — read this first
 
+### App settings in pages: step 3 of the UI brief (2026-11-29, committed and pushed)
+
+- `ui/settings.ts`: eight pages (Profiles, Interface, Tools and controls, Drawing, QuickMenu, Gestures, Pen and tablet, Workspace layout) with a page list beside them, across the top at 600 px and below. Same draft, same Apply / Cancel, same storage; every control still exists from the start. Interface level moved from Drawing options to Interface.
+- Opens on the last page used (new device key `2dope.settings.page`); QuickMenu's Customize and Edit workspace still open their own page. New Restore buttons for Drawing and the ruler gesture (QuickMenu and Pen already had one). Rows carry `data-pref="page.name"` for step 5.
+- Choice made without asking: the old section titles stay as page headings, and "Pen and tablet" / "Workspace layout" keep their names (the brief said Pen / Workspaces).
+- Tests: new `tests/settings-pages.html` 14 of 14; `workspacelayout` now opens Profiles before saving a profile. Passed: studentprofiles and quickmenu (both sizes), playbackrange, switches, workspacelayout (both), toolbars; `npm test` 996 passed, 1 skipped; build; `test:offline` 7 of 7 (offline run before a one-line CSS selector fix). `commandrow` keeps its 4 older failures.
+- Looked at in desktop Chromium and a 375×812 emulation. Not checked: iPad / touch, screen reader, light theme, short landscape by eye, per-row `data-pref` on the Pen page (not added).
+
 ### One mode list: step 2 of the UI brief (2026-11-29, committed and pushed)
 
 - `core/modes.ts` `MODES` (id, label, help, short, icon) is the only list; `ui/modebar.ts` `modeButtons` makes the buttons for the top bar, the Menu and the mode bubbles. `index.html` holds only `#ws` and `#menu-ws`. Click wiring and `aria-pressed` stay where they were.

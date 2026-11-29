@@ -12,11 +12,32 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
   const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e;
 };
 
+/** The pages, in the order of the list. Titles inside the pages keep their old wording. */
+export const SETTINGS_PAGES = [
+  ['profiles', 'Profiles'], ['interface', 'Interface'], ['tools', 'Tools and controls'], ['drawing', 'Drawing'],
+  ['quickmenu', 'QuickMenu'], ['gestures', 'Gestures'], ['pen', 'Pen and tablet'], ['workspaces', 'Workspace layout'],
+] as const;
+export type SettingsPage = (typeof SETTINGS_PAGES)[number][0];
+/** This device's last opened page: view only, never part of a profile. */
+export const SETTINGS_PAGE_KEY = '2dope.settings.page';
+const FOCUS_PAGE = { profiles: 'profiles', quickmenu: 'quickmenu', pen: 'pen', workspace: 'workspaces' } as const;
+const lastPage = (): SettingsPage => {
+  try { const v = localStorage.getItem(SETTINGS_PAGE_KEY); return SETTINGS_PAGES.find(([id]) => id === v)?.[0] ?? 'profiles'; } catch { return 'profiles'; }
+};
+/** A section that was a fold is now a whole page: always open, its summary just the title. */
+const asPage = (section: HTMLDetailsElement) => {
+  const head = section.querySelector('summary')!;
+  head.tabIndex = -1; head.addEventListener('click', e => e.preventDefault());
+  section.open = true;
+};
+/** A stable name for one setting, for tests and for Ask to point at. */
+const pref = <T extends HTMLElement>(node: T, id: string): T => { node.dataset.pref = id; return node; };
+
 /** Preferences are drafted locally and applied together, outside document History. */
 export class AppSettingsUI {
   private dialog: HTMLDialogElement | null = null;
   constructor(private app: App, private canvas: HTMLCanvasElement, private prefs: () => QuickMenuPrefs, private apply: (prefs: QuickMenuPrefs) => void) {}
-  show(anchor?: HTMLElement, focus: 'profiles' | 'quickmenu' | 'pen' | 'workspace' = 'profiles'): void {
+  show(anchor?: HTMLElement, focus?: keyof typeof FOCUS_PAGE): void {
     if (this.dialog || this.app.strokeActive || document.querySelector('dialog[open]')) return;
     if (this.app.adjusting || this.app.gradEditing) { this.app.onNotice?.('Finish or cancel the current adjustment before opening App settings.'); return; }
     if (this.app.playing) this.app.togglePlay();
@@ -25,7 +46,6 @@ export class AppSettingsUI {
     const close = el('button', 'icon-only', 'Close'); close.type = 'button'; close.setAttribute('aria-label', 'Close app settings'); decorate(close, 'close');
     header.append(title, close);
     const body = el('div', 'app-settings-body'), section = el('details', 'student-settings-section');
-    section.open = focus === 'quickmenu';
     const liveSetup = (): StudentSetup => readStudentSetup({ ui: this.app.studentUI, level: this.app.interfaceLevel,
       quickMenu: this.prefs(), rangeGesture: this.app.rangeGestureEnabled, inkPaint: this.app.inkPaint.enabled,
       quickShape: this.app.quickShape, fingerPaint: this.app.fingerPaint, workspaces: this.app.workspaceLayouts });
@@ -42,9 +62,9 @@ export class AppSettingsUI {
     profileActions.append(save,rename,remove);
     const message = el('p', 'student-profile-message'); message.setAttribute('role', 'status');
     profileSection.append(profileTitle, el('p', 'menu-note', 'Choose a profile to preview it. Apply settings updates that profile; Save as new profile keeps a separate setup. Changes and deletion stay in draft until Apply. Profiles save on this browser/device.'), chooser, name, profileActions);
-    body.append(profileSection);
-    const workspace = workspaceSettings(initial.workspaces, this.app.workspace); workspace.section.open = focus === 'workspace';
-    body.append(workspace.section);
+    const workspace = workspaceSettings(initial.workspaces, this.app.workspace);
+    pref(workspace.section.querySelector('select')!.closest('label')!, 'workspaces.mode');
+    pref(chooser, 'profiles.profile');
     const toolsSection = el('details', 'student-settings-section');
     toolsSection.append(el('summary', '', 'Visible tools and controls'), el('p', 'menu-note', 'Choose what appears in Draw and Animate at your interface level. Shortcuts and QuickMenu remain available. The current tool stays visible until you switch. Brush always stays available.'));
     const toolGrid = el('div', 'student-tools-grid'), toolChecks = new Map<string,HTMLInputElement>(), controlChecks = new Map<string,HTMLInputElement>();
@@ -54,10 +74,10 @@ export class AppSettingsUI {
     };
     for (const [id,label] of STUDENT_TOOLS) {
       const {row,input}=checkbox(`Show ${label} tool`,id==='brush'?'Brush (always available)':label);
-      if(id==='brush')input.disabled=true; toolChecks.set(id,input); toolGrid.append(row);
+      if(id==='brush')input.disabled=true; toolChecks.set(id,input); toolGrid.append(pref(row,`tools.tool.${id}`));
     }
     toolsSection.append(toolGrid);
-    for (const [id,label] of STUDENT_CONTROLS) { const {row,input}=checkbox(`Show ${label}`,label); controlChecks.set(id,input); toolsSection.append(row); }
+    for (const [id,label] of STUDENT_CONTROLS) { const {row,input}=checkbox(`Show ${label}`,label); controlChecks.set(id,input); toolsSection.append(pref(row,`tools.control.${id}`)); }
     const allTools=el('button','','Show all tools and controls'); allTools.type='button';
     allTools.addEventListener('click',()=>{for(const c of [...toolChecks.values(),...controlChecks.values()])c.checked=true;}); toolsSection.append(allTools);
     // option-row actions hidden on this device (from a row's Customize or a hold); Show applies with Apply
@@ -79,8 +99,16 @@ export class AppSettingsUI {
     const levelRow=el('label','app-settings-field'), level=el('select'); level.setAttribute('aria-label','Interface level');
     for(const [value,label] of [['clean','Focus'],['simple','Simple'],['full','Full']]){const o=el('option','',label);o.value=value!;level.append(o);} levelRow.append(el('span','','Interface'),level);
     const inkPaint=switchRow({id:'set-inkpaint',label:'Ink & Paint',ariaLabel:'Enable Ink & Paint',help:'Fills colour automatically under your ink'}), quickShape=switchRow({id:'set-quickshape',label:'QuickShape',ariaLabel:'Enable QuickShape',help:'Hold at the end of a stroke to make a shape'}), fingerPaint=switchRow({id:'set-fingerpaint',label:'Finger paints',ariaLabel:'Enable finger painting',help:'Draw with a finger as well as the pen'});
-    options.append(levelRow,inkPaint.row,quickShape.row,fingerPaint.row,el('p','menu-note','These switches change drawing behavior. The tool visibility choices above only change which controls are shown. Auto Paint still respects this device’s canvas limits.'));
-    body.append(toolsSection,options);
+    const restore = (text: string, run: () => void) => {
+      const b = el('button', '', text); b.type = 'button';
+      b.addEventListener('click', () => { run(); message.textContent = 'Defaults are in the draft. Apply settings to keep them.'; });
+      return b;
+    };
+    const defaults = readStudentSetup({});
+    options.append(pref(inkPaint.row,'drawing.inkPaint'),pref(quickShape.row,'drawing.quickShape'),pref(fingerPaint.row,'drawing.fingerPaint'),el('p','menu-note','These switches change drawing behavior. The Tools and controls page only changes which controls are shown. Auto Paint still respects this device’s canvas limits.'),
+      restore('Restore drawing defaults',()=>{inkPaint.checked=defaults.inkPaint;quickShape.checked=defaults.quickShape;fingerPaint.checked=defaults.fingerPaint;}));
+    const levelSection = el('section', 'settings-interface');
+    levelSection.append(el('h3','','Interface'),pref(levelRow,'interface.level'),el('p','menu-note','Focus shows just the canvas and your tools, Simple adds the modes and timeline, and Full is the classic layout.'));
     section.setAttribute('aria-labelledby', 'quickmenu-settings-title');
     const h = el('summary', '', 'QuickMenu'); h.id = 'quickmenu-settings-title';
     section.append(h, el('p', 'menu-note', 'Choose six actions, clockwise from the top. Tap QuickMenu or press Q in Draw and Animate. Preferences apply to this browser/device.'));
@@ -88,25 +116,49 @@ export class AppSettingsUI {
     const edgeRow = el('label', 'app-settings-field'), edge = el('select'); edge.setAttribute('aria-label', 'QuickMenu button edge');
     for (const [value, label] of [['left', 'Left edge'], ['right', 'Right edge']]) { const o = el('option', '', label); o.value = value!; edge.append(o); }
     edgeRow.append(el('span', '', 'Button position'), edge);
-    section.append(show.row, edgeRow, el('p', 'menu-note', 'Q still opens QuickMenu when its button is hidden. Empty slots are allowed.'));
+    section.append(pref(show.row, 'quickmenu.show'), pref(edgeRow, 'quickmenu.edge'), el('p', 'menu-note', 'Q still opens QuickMenu when its button is hidden. Empty slots are allowed.'));
     const slots = el('div', 'app-settings-slots');
     const selects: HTMLSelectElement[] = [];
     for (let i = 0; i < 6; i++) {
       const row = el('label', 'app-settings-field'), select = el('select'); select.setAttribute('aria-label', `QuickMenu action ${i + 1}`);
       for (const a of QUICK_ACTIONS) { const o = el('option', '', a.label); o.value = a.id; select.append(o); }
-      row.append(el('span', '', `Action ${i + 1}`), select); selects.push(select); slots.append(row);
+      row.append(el('span', '', `Action ${i + 1}`), select); selects.push(select); slots.append(pref(row, `quickmenu.action${i + 1}`));
     }
     const fill = (prefs: QuickMenuPrefs) => { show.checked = prefs.showButton; edge.value = prefs.edge; selects.forEach((s, i) => { s.value = prefs.actions[i]!; }); };
-    fill(this.prefs()); section.append(slots); body.append(section);
+    fill(this.prefs()); section.append(slots);
     const reset = el('button', '', 'Restore QuickMenu defaults'); reset.type = 'button'; reset.addEventListener('click', () => fill(defaultQuickMenu())); section.append(reset);
     const gestures = el('details', 'student-settings-section'); gestures.setAttribute('aria-labelledby', 'gesture-settings-title');
     const gestureTitle = el('summary', '', 'Gestures'); gestureTitle.id = 'gesture-settings-title';
     const rangeGesture = switchRow({ id: 'set-rangehold', label: 'Hold ruler to set playback range', ariaLabel: 'Hold ruler to set playback range', checked: this.app.rangeGestureEnabled });
-    gestures.append(gestureTitle, rangeGesture.row, el('p', 'menu-note', 'In Flipbook or Clips, hold still on the frame-number ruler, then drag to the other end of your loop. Lift to apply. Quick drags still scrub; use Range → Whole animation to clear the loop. This option applies to this browser/device.'));
-    body.append(gestures);
+    gestures.append(gestureTitle, pref(rangeGesture.row, 'gestures.rangeHold'), el('p', 'menu-note', 'In Flipbook or Clips, hold still on the frame-number ruler, then drag to the other end of your loop. Lift to apply. Quick drags still scrub; use Range → Whole animation to clear the loop. This option applies to this browser/device.'));
     // device-only, like Hidden controls: not part of student profiles
-    const pen = penSettingsSection(this.app); pen.section.open = focus === 'pen'; body.append(pen.section);
-    const gestureBtn = el('button', '', 'Gesture controls…'); gestureBtn.type = 'button'; gestureBtn.addEventListener('click', () => openGestureControls()); body.append(gestureBtn);
+    const pen = penSettingsSection(this.app);
+    const gestureBtn = el('button', '', 'Gesture controls…'); gestureBtn.type = 'button'; gestureBtn.addEventListener('click', () => openGestureControls());
+    gestures.append(pref(gestureBtn, 'gestures.controls'), restore('Restore ruler gesture default', () => { rangeGesture.checked = defaults.rangeGesture; }));
+    // one page each; every control exists from the start, so the draft and Apply see all of them
+    const content: Record<SettingsPage, HTMLElement> = {
+      profiles: profileSection, interface: levelSection, tools: toolsSection, drawing: options,
+      quickmenu: section, gestures, pen: pen.section, workspaces: workspace.section,
+    };
+    for (const s of [toolsSection, options, section, gestures, workspace.section]) asPage(s);
+    const nav = el('nav', 'settings-nav'); nav.setAttribute('aria-label', 'Settings pages');
+    const main = el('div', 'app-settings-main'), pages = new Map<SettingsPage, { tab: HTMLButtonElement; page: HTMLElement }>();
+    let current = focus ? FOCUS_PAGE[focus] : lastPage();
+    const showPage = (id: SettingsPage) => {
+      current = id;
+      for (const [key, p] of pages) { p.page.hidden = key !== id; if (key === id) p.tab.setAttribute('aria-current', 'page'); else p.tab.removeAttribute('aria-current'); }
+      // the pen page sizes its test pad when it opens, so it opens only once it is on screen
+      if (id === 'pen') asPage(pen.section);
+      body.scrollTop = 0;
+      pages.get(id)!.tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    for (const [id, label] of SETTINGS_PAGES) {
+      const tab = el('button', '', label); tab.type = 'button'; tab.dataset.page = id;
+      const page = el('div', 'settings-page'); page.dataset.page = id; page.append(content[id]);
+      tab.addEventListener('click', () => { showPage(id); try { localStorage.setItem(SETTINGS_PAGE_KEY, id); } catch { /* session only */ } });
+      pages.set(id, { tab, page }); nav.append(tab); body.append(page);
+    }
+    main.append(nav, body);
     const readDraft = (): StudentSetup => readStudentSetup({
       ui:{tools:Object.fromEntries([...toolChecks].map(([id,c])=>[id,c.checked])),controls:Object.fromEntries([...controlChecks].map(([id,c])=>[id,c.checked]))},
       level:level.value,quickMenu:{showButton:show.checked,edge:edge.value,actions:selects.map(s=>s.value)},
@@ -176,7 +228,8 @@ export class AppSettingsUI {
     });
     close.addEventListener('click', done); cancel.addEventListener('click', done);
     d.addEventListener('cancel', e => { e.preventDefault(); done(); }); d.addEventListener('close', done);
-    d.append(header, body, footer); document.body.append(d); d.showModal();
-    (focus === 'quickmenu' ? show.button : focus === 'workspace' ? workspace.section.querySelector<HTMLSelectElement>('select')! : chooser).focus();
+    d.append(header, main, footer); document.body.append(d); d.showModal();
+    showPage(current);
+    (current === 'profiles' ? chooser : focus === 'quickmenu' ? show.button : focus === 'workspace' ? workspace.section.querySelector<HTMLSelectElement>('select')! : pages.get(current)!.tab).focus();
   }
 }
