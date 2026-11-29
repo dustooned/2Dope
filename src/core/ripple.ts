@@ -72,6 +72,7 @@ function rippleLayerKeys(l: Layer, at: number, delta: number): void {
   t.rotation = rippleProp(t.rotation, at, delta);
   t.opacity = rippleProp(t.opacity, at, delta);
   if (l.kind === 'camera') l.zoom = rippleProp(l.zoom, at, delta);
+  if (l.kind === 'null' && l.parallax) l.parallax = { panX: rippleProp(l.parallax.panX, at, delta), strength: rippleProp(l.parallax.strength, at, delta) };
   if (l.kind === 'comp') l.overrides = Object.fromEntries(Object.entries(l.overrides).map(([k, p]) => [k, rippleProp(p, at, delta)]));
   if (l.kind === 'drawings' && l.parts) {
     for (const n of PART_NAMES) {

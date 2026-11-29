@@ -7,6 +7,7 @@ import { videoFrame, videoFrameReady } from './videoframes';
 import { makeCanvas } from '../brush/raster';
 import { drawVectorStroke } from '../brush/vector';
 import { valueAt } from '../core/anim';
+import { parallaxMoves } from '../core/parallax';
 import {
   IDENTITY,
   invert,
@@ -57,6 +58,8 @@ export interface CompositeOptions {
   camera?: boolean;
   /** A layer of the top comp to leave out (the precomp being edited, when its context is shown). */
   skip?: string;
+  /** false: leave out Parallax shifts (the temporary compare view; never set for exports). */
+  parallax?: boolean;
   /** Multiply the top comp's layers' opacity (context drawn faintly). */
   alpha?: number;
   /** A final render: guide layers (the storyboard) are left out unless set to export. */
@@ -456,10 +459,11 @@ function applyAdjustment(page: HTMLCanvasElement, l: DrawingsLayer, frame: numbe
 }
 
 function drawTimedLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, l: Layer, frame: number, base: DOMMatrix, alpha: number, planes: Planes, opt: CompositeOptions, depth: number, view: Mat = IDENTITY): void {
-  const now = worldMatrix(c, l, frame);
+  const shift = opt.parallax !== false;
+  const now = worldMatrix(c, l, frame, shift);
   if (!l.adjust && opt.temporal !== false && (opt.export || fxPreview !== 'off')) {
     const { echoes, poses, trails } = temporalSamples(l, frame);
-    const motion = poses.map(at => worldMatrix(c, l, at));
+    const motion = poses.map(at => worldMatrix(c, l, at, shift));
     const blur = motion.some(pose => pose.some((n, i) => Math.abs(n - now[i]!) > 1e-7));
     if (echoes.length || blur || trails.length) {
       const scale = opt.export ? 1 : fxPreviewScale();
@@ -469,11 +473,11 @@ function drawTimedLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, 
       const layer = plain(l), previous: CompositeOptions = { ...opt, temporal: false };
       // Outline Trail: each earlier frame as its outline alone (no art), oldest first
       for (const t of trails) {
-        const pose = plateBase.multiply(toDom(worldMatrix(c, l, t.frame)));
+        const pose = plateBase.multiply(toDom(worldMatrix(c, l, t.frame, shift)));
         drawLayer(plate, project, c, { ...layer, effects: [t.effect] } as Layer, t.frame, pose, t.alpha, planes, previous, depth);
       }
       for (const sample of echoes) {
-        const pose = plateBase.multiply(toDom(worldMatrix(c, l, sample.frame)));
+        const pose = plateBase.multiply(toDom(worldMatrix(c, l, sample.frame, shift)));
         // a tinted echo copy gets a Fill on top of the layer's own effects, in the echo's colour
         const copy = sample.tint ? ({ ...layer, effects: [...(layer.effects ?? []), { id: 'echo-tint', type: 'fill', on: true, target: 'layer', amount: sample.tint.amount * 100, size: 0, hold: 1, seed: 0, params: { color: sample.tint.color, mode: 'replace' } }] } as Layer) : layer;
         drawLayer(plate, project, c, copy, sample.frame, pose, sample.alpha, planes, previous, depth);
@@ -559,7 +563,8 @@ function drawLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, l: La
     if (!n || nf === null) return;
     const sg = fresh(`c${depth}`, n.width, n.height);
     source = sg.canvas;
-    drawComp(sg, project, instanceComp(n, l), nf, opt, depth + 1);
+    // a group Parallax moves is one piece: Parallax inside it would shift its layers twice
+    drawComp(sg, project, instanceComp(n, l), nf, parallaxMoves(c, l) ? { ...opt, parallax: false } : opt, depth + 1);
     if (activeEffects(l).length && (opt.export || fxPreview !== 'off')) {
       const fx = drawEffected(l, layerFrame(l, frame), n.width, n.height, planes, depth,
         (t) => t.drawImage(source!, 0, 0), undefined, c.fps, opt.export ? 1 : fxPreviewScale(), true);

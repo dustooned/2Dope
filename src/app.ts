@@ -303,6 +303,7 @@ export class App {
 
   /** Called by the editor after it opened another comp. */
   onCompChange(): void {
+    this.editor.parallaxCompare = false;
     this.selection = [];
     this.lockFrame = null;
     this.onionCache.clear();
@@ -321,6 +322,7 @@ export class App {
     if (this.editor.anchorEditing) this.editor.setAnchorEditing(false);
     if (this.editor.pathEditing) this.editor.setPathEditing(false);
     if (this.playing) this.togglePlay();
+    this.editor.parallaxCompare = false;
     if (w === 'motion') this.leaveBlankPage();
     this.editor.gestureEnd(true);
     const arranged = this.arrangingAssets;
@@ -4914,6 +4916,8 @@ export class App {
     if (this.strokeActive) return;
     this.leaveBlankPage();
     this.playing = !this.playing;
+    // playback always shows the saved shot
+    if (this.playing) this.editor.parallaxCompare = false;
     const range = this.playbackRange;
     if (this.playing && (this.frame < range.start || this.frame >= range.end)) {
       this.frame = range.start; this.requestRender();
@@ -7640,12 +7644,12 @@ export class App {
       const ctx = this.editor.showContext ? this.editor.context() : null;
       if (ctx) {
         g.save();
-        const m = invert(worldMatrix(ctx.parent, ctx.layer, ctx.frame));
+        const m = invert(worldMatrix(ctx.parent, ctx.layer, ctx.frame, !this.editor.parallaxCompare));
         g.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
-        drawComp(g, this.project, ctx.parent, ctx.frame, { camera: false, skip: ctx.layer.id, alpha: 0.28 });
+        drawComp(g, this.project, ctx.parent, ctx.frame, { camera: false, skip: ctx.layer.id, alpha: 0.28, parallax: !this.editor.parallaxCompare });
         g.restore();
       }
-      drawComp(g, this.project, this.project.comp.id, this.frame, { camera: this.editor.throughCamera });
+      drawComp(g, this.project, this.project.comp.id, this.frame, { camera: this.editor.throughCamera, parallax: !this.editor.parallaxCompare });
       // title / action safe, the centre cross and Overscan's pasteboard, as in Draw
       this.drawCanvasView(g, true);
       drawMotionOverlay(g, this.editor, this.view, this.dpr);

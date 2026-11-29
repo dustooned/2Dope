@@ -1,3 +1,4 @@
+import { parallaxMoves } from '../core/parallax';
 import { blenderHandles, LINEAR, staticProp, valueAt, type Prop, type Value, type Vec2 } from '../core/anim';
 import { activeEffects, temporalEffect } from '../core/effects';
 import { cameraPose, compLength, exportComp, layerEnd, drawingOf, frameContent, instanceComp, nestedFrame, type CameraLayer, type Comp, type CompLayer, type DrawingsLayer, type Layer, partsActive, rotationAt, skippedInExport, type Transform } from '../core/comp';
@@ -149,6 +150,7 @@ export function clipComp(c: Comp, l: Layer): Comp {
   let base = clips(l) ? at + 1 : c.layers.length;
   while (base < c.layers.length && clips(c.layers[base]!)) base++;
   const layers = c.layers.filter((x) => x.kind !== 'camera').map((x): Layer => {
+    if (x.kind === 'null' && x.parallax) return x; // keeps shifting the layer being rendered
     if (x === l) return { ...x, blend: 'normal', transform: { ...x.transform, opacity: staticProp(100) } } as Layer;
     if (x === c.layers[base]) return { ...x, transform: { ...x.transform, opacity: staticProp(0) } } as Layer;
     return { ...x, visible: false } as Layer;
@@ -279,6 +281,8 @@ export function planBlender(project: { name: string; main: string; activeComp?: 
       if (l.kind === 'drawings' && l.title) notes.add(`“${l.name}”: Title exported as an image.`);
       const t = l.transform;
       const temporal = activeEffects(l).some(e => temporalEffect(e.type));
+      // Parallax shifts are in shot space: Blender gets these layers as rendered shot-sized frames
+      const panned = (l.kind === 'drawings' || l.kind === 'comp') && parallaxMoves(c, l);
       const anchorValue = t.anchor.keys.length ? t.anchor.keys[0]!.v : t.anchor.value;
       if (t.position.keys.some(k => k.spatial) || t.position.even || t.scale.keys.some(k => k.spatial)) notes.add(`“${l.name}”: curved or even-speed motion is baked to per-frame transform keys.`);
       if (t.orient) notes.add(`“${l.name}”: Orient along path is baked to per-frame rotation keys.`);
@@ -312,12 +316,12 @@ export function planBlender(project: { name: string; main: string; activeComp?: 
         bc.layers.push({ ...base, kind: 'camera', parent: null, channels: cameraChannels });
       } else if (l.kind === 'drawings' && l.adjust) {
         notes.add(`“${l.name}” is an adjustment layer: its effects change everything below it, so it stays in 2Dope (Blender gets the layers without them).`);
-      } else if (temporal || l.kind === 'drawings' && (clips(l) || l.mask || l.tweenVectors || activeEffects(l).length > 0 || partsActive(l))) {
+      } else if (temporal || panned || l.kind === 'drawings' && (clips(l) || l.mask || l.tweenVectors || activeEffects(l).length > 0 || partsActive(l))) {
         // what Blender cannot do with an image plane: 2Dope renders the layer as it draws it.
         // Clipped: in the comp's space (it depends on the layer below); otherwise on its own page
         // with no transform, so the plane keeps the layer's moves
         const clipped = clips(l);
-        const compSpace = temporal || clipped || l.kind !== 'drawings';
+        const compSpace = temporal || panned || clipped || l.kind !== 'drawings';
         const solo = compSpace ? clipComp(c, l) : soloComp(c, l, anchorValue, project.width, project.height);
         const keys = new Map<string, string>();
         const per: (string | null)[] = [];
@@ -339,7 +343,7 @@ export function planBlender(project: { name: string; main: string; activeComp?: 
         if (compSpace) {
           const centre = staticProp<Vec2>([c.width / 2, c.height / 2]);
           bc.layers.push({ ...base, kind: 'drawings', parent: null, anchor: [c.width / 2, c.height / 2], size: [c.width, c.height], channels: { ...channels(centre, ['position.x', 'position.y'], 0), ...channels(t.opacity, ['opacity'], l.start) }, frames: runs(per) });
-          notes.add(temporal ? `“${l.name}”: Echo or motion blur is baked into comp-sized frames with its moves.` : `“${l.name}” is clipped to the layer below, so Blender gets it as rendered frames with its moves in them.`);
+          notes.add(panned ? `“${l.name}” moves with Parallax, so Blender gets rendered shot-sized frames with its moves in them.` : temporal ? `“${l.name}”: Echo or motion blur is baked into comp-sized frames with its moves.` : `“${l.name}” is clipped to the layer below, so Blender gets it as rendered frames with its moves in them.`);
         } else if (l.kind === 'drawings') {
           bc.layers.push({ ...base, kind: 'drawings', size: [project.width, project.height], frames: runs(per) });
           const what = [l.mask ? 'mask' : '', activeEffects(l).length ? 'effects' : '', partsActive(l) ? 'Ink / Colour settings' : '', l.tweenVectors ? 'vector tweens' : ''].filter(Boolean);

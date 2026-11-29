@@ -1,6 +1,25 @@
 # 2Dope maintenance handoff
 
-## Current state (2026-11-20) — read this first
+## Current state (2026-11-29) — read this first
+
+### Inspector fixture failures: out-of-date test, not an app bug (2026-11-29, committed and pushed with Parallax)
+
+- This settles the "`tests/inspector.html` has 2 failures" line in the Parallax entry below.
+- Cause: the first failing check set a colour with the first `input.mi-color` on the Effects tab, meaning Drop shadow's. `688ec43` gave Echo (listed above it in that test) a **Tint colour** picker, so the test set Echo's tint and Drop shadow's colour stayed unset ("effect settings not set"). The check stopped there, before adding the caption, so the next check found "No Caption tab".
+- Fix: one line in `src/ui/inspector.browser.ts`, selecting Drop shadow's picker by its label (`Colour`). No change to `src/ui/inspector.ts` or other app code, so nothing to merge with Parallax there.
+- Checks, on the working tree with the uncommitted Parallax changes: `node scripts/fixtures.mjs inspector` reproduced 6 passed, 2 failed before and gave 8 passed, 0 failed after; `npm test` 994 passed, 1 skipped; `npm run build` passed.
+- Not run: the fixture on a clean checkout of `4400524` without the Parallax changes; other browser fixtures.
+
+### Parallax control in Motion (2026-11-29, committed and pushed)
+
+- Motion toolbar → **Parallax**: panel on the right (shares the Inspector's dock) with each artwork layer, a tick and Near / Middle / Far (1.0 / 0.5 / 0.2), Pan X and Strength (0–200%) with ◆, slider and typed value, **Preview without parallax**, and Remove Parallax. With layers selected and no control yet, they join at once (top Near, bottom Far, rest Middle; one layer starts Middle).
+- Model: `core/parallax.ts`. The control is an anchor layer with `parallax`; depth is `parallaxDepth` on each artwork layer. Its Pan X / Strength are ordinary timeline rows (`par:panX`, `par:strength`), so keys, easing, drag, Undo and autosave are the existing ones. Positive Pan X slides art left. Offset is added in `worldMatrix`, never written into a layer's keys.
+- Choices made without asking: one control per timeline (the topmost is used); an unticked layer follows its parent / clip base / linked art; a panned group is one piece and Parallax inside it is ignored in the shot; grouping layers that share a depth gives the group that depth, mixed depths leave the group out with a notice; Ungroup hands the group's depth to layers without their own; compare view turns off on Play, close, workspace or comp change.
+- File format: `SCHEMA` 16 → 17 (migrate step; `minimumDrawingSchema` returns 17 only for files that use it).
+- Other files: `compedit.ts` (`setParallax`, `removeParallax`, rows, grouping), `core/comp.ts`, `view/composite.ts`, `view/overlay.ts`, `io/blender.ts` (moved layers baked to shot-sized frames), `core/ripple.ts`, `ui/motion.ts`, `ui/inspector.ts`, `ui/parallax.ts`, `style.css`, manual section and `UPDATES`.
+- Checks: tsc clean; `npm test` (src) passed (17 new in `core/parallax.test.ts`); build passed; `npm run test:offline` 7 of 7. New fixture `tests/parallax.html` 13 of 13 (pixel positions for 180 / 90 / 36 on top of own motion, undo, compare view, playback vs scrub, remove a layer, save and reload through `captureProject` / `loadProjectFile` reusing the in-memory drawings, GIF and MP4 export, panned group, 44 px targets). Related fixtures passed: motionfinish, precision, motionassets, rendering, playbackrange, assetlayers, creationtools. In the real app (desktop Chromium, 1194×834 and 834×1194): drew three layers, set depths, keyed 180 px, compared, reloaded the page and got the same depths, keys and picture. `tests/inspector.html` has 2 failures (Caption tab / effect settings) that happen identically on the previous commit.
+- Not checked: a real iPad or touch (viewport size only), PNG sequence and APNG export by test (same `drawComp` path), a Blender import of a panned shot, a narrow phone, light theme, speed on a long shot with many layers.
+- Limits: horizontal pan only; depths cannot be keyed; no automatic edge fill (art stops at the page edge, so a pan can show blank); layers inside a group cannot differ from outside it; Align and snapping use the panned positions even while comparing; captions' follow-tails use panned positions while comparing.
 
 ### Motion presets and the smaller effect additions (2026-11-24, uncommitted, with Halftone / Starglow / Spot blur below)
 

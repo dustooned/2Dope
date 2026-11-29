@@ -5,6 +5,7 @@ import { effectsKey, temporalSamples, type EffectStyleOrigin, type LayerEffect }
 import { easingSides, progress, staticProp, travelAngle, valueAt, type Prop, type Vec2 } from './anim';
 import { drawingAt, locate, totalFrames, type Exposure } from './timeline';
 import { soundStart, type SoundClip } from './audio';
+import { parallaxOffset, type ParallaxControl, type ParallaxDepth } from './parallax';
 
 /**
  * Comps and layers (design doc 11 §2). One project holds several comps: the shot and any
@@ -104,6 +105,8 @@ interface LayerBase {
   /** Effects (line boil...), in order; see core/effects.ts. */
   effects?: LayerEffect[];
   styleOrigin?: EffectStyleOrigin;
+  /** This artwork's depth under the comp's Parallax control (core/parallax.ts). Format 17. */
+  parallaxDepth?: ParallaxDepth;
 }
 
 /** Is this layer left out of a final render? */
@@ -241,6 +244,8 @@ export interface CameraLayer extends LayerBase {
 /** An invisible handle to parent other layers to. */
 export interface NullLayer extends LayerBase {
   kind: 'null';
+  /** Set on the comp's Parallax control: the shared pan and strength. Format 17. */
+  parallax?: ParallaxControl;
 }
 
 export type Layer = DrawingsLayer | CompLayer | CameraLayer | NullLayer;
@@ -575,7 +580,11 @@ export function captionAtFrame(c: Comp, l: DrawingsLayer, compFrame: number): Ca
   };
 }
 
-export function worldMatrix(c: Comp, l: Layer, compFrame: number): Mat {
+/**
+ * Layer space → comp space as it shows: transform, parents, then the Parallax shift (added once,
+ * for this layer alone). `parallax: false` gives the authored motion (compare view, re-parenting).
+ */
+export function worldMatrix(c: Comp, l: Layer, compFrame: number, parallax = true): Mat {
   let m = localMatrix(l, compFrame);
   const seen = new Set([l.id]);
   let p = l.parent;
@@ -586,7 +595,19 @@ export function worldMatrix(c: Comp, l: Layer, compFrame: number): Mat {
     m = mul(localMatrix(pl, compFrame), m);
     p = pl.parent;
   }
-  return m;
+  return parallax ? shifted(c, l, compFrame, m) : m;
+}
+
+function shifted(c: Comp, l: Layer, compFrame: number, m: Mat): Mat {
+  const [dx, dy] = parallaxOffset(c, l, compFrame);
+  return dx || dy ? [m[0], m[1], m[2], m[3], m[4] + dx, m[5] + dy] : m;
+}
+
+/** The space a layer's Position is measured in, as it shows: its parent's, plus its own Parallax shift. */
+export function positionSpace(c: Comp, l: Layer, compFrame: number, parallax = true): Mat {
+  const parent = l.parent ? c.layers.find((x) => x.id === l.parent) : undefined;
+  const m: Mat = parent ? worldMatrix(c, parent, compFrame, false) : [...IDENTITY];
+  return parallax ? shifted(c, l, compFrame, m) : m;
 }
 
 /** Opacity 0..1 at a comp frame (not inherited from parents, as in After Effects). */
@@ -681,7 +702,7 @@ export function setParent(c: Comp, l: Layer, parentId: string | null, compFrame:
   const parentWorld = (id: string | null): Mat => {
     if (!id) return [...IDENTITY];
     const p = c.layers.find((x) => x.id === id);
-    return p ? worldMatrix(c, p, compFrame) : [...IDENTITY];
+    return p ? worldMatrix(c, p, compFrame, false) : [...IDENTITY];
   };
   const oldP = parentWorld(l.parent);
   const newP = parentWorld(parentId);
