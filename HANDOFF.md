@@ -2,6 +2,19 @@
 
 ## Current state (2026-11-29) — read this first
 
+### Five failing browser fixtures: all out-of-date tests (2026-11-29, committed, not pushed)
+
+- This settles the `clipboardassets`, `commandrow`, `importeffects`, `importeffects-responsive` and `playbackrange-responsive` failures listed in the entries below. No app code changed and no app bug was found; only test files were edited.
+- `clipboardassets` (0 of 10): on an origin with no project, closing the first-run welcome opens **New project**. The test closed dialogs once, so that one stayed open and the app correctly ignored Paste (cancelling it would also create a project over the test's). It now closes dialogs until the first project exists. Not a headless clipboard limit: the test sends its own paste events and stubs `clipboard.write`, so the real system clipboard is still not covered.
+- `commandrow` (4 checks): Select gained a **Polygon** chip (`a24a2c4`); added it to the expected list.
+- `importeffects` and `-responsive` (3 checks each): since the favourite stars (`bb3fd0f`), `.fx-add button` also matches them, and search hides the tile, not the button. The checks now use the Add buttons (`[data-effect]`) and visible tiles. The 16-effect limit still disables every Add button. The middle failure only followed from the first.
+- `playbackrange-responsive` (14 checks): the Flipbook now first opens zoomed to fit the whole shot (`142605b`), so cells are narrower than 44 px on small screens (12.2 phone, 36.6 tablet, 26.25 landscape). The test reads `--flip-cell`.
+- Checks: `npm test` 1002 passed, 1 skipped; `npm run build` passed; `commandrow` 65 of 65, `clipboardassets` 10 of 10, `importeffects` and `-responsive` 25 of 25, `playbackrange` and `-responsive` (phone, `?size=tablet`, `?size=landscape`) 50 of 50.
+- Full browser suite without `drawperf`, with these changes: 94 of 95 files passed.
+- Open, not fixed: `shareexport` is intermittent. It failed 1 check in the full run and 3 in one of three runs on its own (the shot, `c1` at 480×270, was found where the open asset's square timeline was expected); it passed the other times. Its file and the app code are unchanged here. Cause not looked into.
+- Note: `npm run test:browser` opens each responsive page at its default (phone) size only.
+- Not checked: iPad or Safari.
+
 ### Drawing and brush lag: onion skin, pixel brush, pen lift (2026-11-29, committed and pushed)
 
 - New measurement fixture `tests/drawperf.html` (`src/ui/drawperf.browser.ts`): boots the real app and times strokes (redraw, frame gap, pen down, pen up and its parts) over several project shapes and every preset brush. `GPU=1 node scripts/fixtures.mjs drawperf` keeps the graphics card on (new switch in `scripts/fixtures.mjs`; the default is still `--disable-gpu`). It only reports; it does not set limits.

@@ -75,6 +75,12 @@
 
   await check('External PNG becomes an asset and a selected placement at the playhead with alpha', async () => {
     expect(app, 'App did not start');
+    // On an empty origin, closing the welcome screen opens New project: close each in turn until
+    // the first project exists, or the open dialog blocks Paste and its project replaces ours.
+    await until(() => {
+      doc.querySelectorAll('dialog[open]').forEach(d => d.close());
+      return win.__files?.current && !doc.querySelector('dialog[open]');
+    });
     await wait(1200);
     doc.querySelectorAll('dialog[open]').forEach(d => d.close());
     doc.body.classList.remove('gallery-open');
