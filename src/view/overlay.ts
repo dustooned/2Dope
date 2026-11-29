@@ -53,6 +53,7 @@ export function drawMotionOverlay(g: CanvasRenderingContext2D, ed: CompEditor, v
     if (!l || !l.visible) continue;
     if (simple && ed.contentFrame(l) === null) continue;
     if (l.kind === 'camera' && ed.throughCamera) continue;
+    if (l.kind === 'null' && l.parallax) continue;
     const c = ed.corners(l).map(scr);
     g.setLineDash(l.kind === 'camera' ? [6, 4] : []);
     g.beginPath();

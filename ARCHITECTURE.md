@@ -1,5 +1,14 @@
 # Architecture
 
+Parallax (2026-11-29): `core/parallax.ts` holds the model. A null layer with `parallax`
+(Pan X, Strength) is a comp's control; artwork carries `parallaxDepth`, so no ids are stored.
+`depthSource` resolves own, linked-art, clip-base, then parent depth. The shift is applied only in
+`core/comp.ts:worldMatrix` (comp space, once per layer); `positionSpace` is the matching space for
+Position edits, and re-parenting passes `parallax: false`. `view/composite.ts` leaves out Parallax
+inside a group that is itself moved, and honours `CompositeOptions.parallax: false` for the
+temporary compare view. `ui/parallax.ts` is the panel (Inspector's dock); rows are `par:` PropKeys.
+Blender export bakes moved layers to shot-sized frames. Schema 17.
+
 Whole Story desk (2026-11-05): the Story-specific wide breakpoint in `style.css` lays out the
 existing stage and Board side by side, retaining the same canvas/clock/models. Responsive and
 Focus/presentation/hidden/share exclusions restore the existing stacked geometry. Board's header

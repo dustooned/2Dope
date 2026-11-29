@@ -8,6 +8,7 @@ import { loopKeys, smoothKeys, staggerOffsets, wiggle, type LoopMode, type Stagg
 import { effectDef, keyableSettings, newEffect, plainName, stillSetting, temporalEffect } from './core/effects';
 import { presetKeys, presetOf, withPresetKeys, type MotionPresetId } from './core/motionpresets';
 import { newSeed } from './core/rng';
+import { defaultDepths, depthSource, PARALLAX_STRENGTH_MAX, parallaxController, parallaxEligible, type ParallaxDepth, type ParallaxKey } from './core/parallax';
 import { CAPTION_KEYS, captionValue, type CaptionKey, type CaptionTrack } from './lettering/spec';
 import {
   apply,
@@ -30,7 +31,7 @@ import {
   type Layer,
   type Mat,
 } from './core/comp';
-import { defaultPart, drawingOf, localMatrix, nestedFrame, partOf, PART_LABEL, type PartGrad, type PartName } from './core/comp';
+import { defaultPart, drawingOf, localMatrix, positionSpace, nestedFrame, partOf, PART_LABEL, type PartGrad, type PartName } from './core/comp';
 import { rippleExposures, shiftLater } from './core/ripple';
 import { contentFrameAt, type PinProp, type PlayMode } from './core/comp';
 import { paintedNear, paintedRoute } from './paintedroute';
@@ -95,7 +96,7 @@ function setPropOn(l: Layer, n: PropName, p: Prop): void {
 }
 
 /** A property row: a layer's own property, or `pin:<layerId>:<prop>` on a precomp layer (a pinned property of its comp). */
-export type PropKey = PropName | `pin:${string}` | `fx:${string}` | `cap:${string}`;
+export type PropKey = PropName | `pin:${string}` | `fx:${string}` | `cap:${string}` | `par:${ParallaxKey}`;
 
 /** A caption setting row: `cap:<setting>` (Reveal, Balloon, opacities...), keyed in layer time. */
 export const isCap = (k: string): k is `cap:${string}` => k.startsWith('cap:');
@@ -104,6 +105,8 @@ export const isCap = (k: string): k is `cap:${string}` => k.startsWith('cap:');
 export const isFx = (k: string): k is `fx:${string}` => k.startsWith('fx:');
 const fxParts = (k: `fx:${string}`) => { const [, id, key] = k.split(':'); return { id: id!, key: key! }; };
 
+/** A Parallax control row: `par:panX` or `par:strength`, keyed in the control layer's time. */
+export const isPar = (k: string): k is `par:${ParallaxKey}` => k.startsWith('par:');
 export const isPin = (k: string): k is `pin:${string}` => k.startsWith('pin:');
 
 export interface KeyRef {
@@ -196,6 +199,8 @@ export class CompEditor {
   lastEase: Easing = 'linear';
   /** Taps add to the layer selection instead of replacing it (grouping by touch). */
   multiSelect = false;
+  /** Temporary "Preview without parallax": the Motion canvas only; never saved or exported. */
+  parallaxCompare = false;
   /** Look through the topmost camera (off = see the whole comp and the camera's frame). */
   throughCamera = true;
   onChange: () => void = () => {};
@@ -238,7 +243,7 @@ export class CompEditor {
    */
   applyMotionPreset(ids: string[], id: MotionPresetId): boolean {
     const c = this.comp, size = { width: c.width, height: c.height };
-    const targets = ids.map((i) => this.layer(i)).filter((l): l is Layer => !!l && !l.locked && l.kind !== 'camera');
+    const targets = ids.map((i) => this.layer(i)).filter((l): l is Layer => !!l && !l.locked && l.kind !== 'camera' && !(l.kind === 'null' && l.parallax));
     if (!targets.length) return false;
     return this.edit(`Motion preset: ${presetOf(id).label}`, (comp) => {
       for (const t of targets) {
@@ -322,6 +327,7 @@ export class CompEditor {
 
   /** A property of a layer, including pinned properties of a precomp (this instance's value). */
   getProp(l: Layer, n: PropKey): Prop {
+    if (isPar(n)) return (l.kind === 'null' && l.parallax?.[n.slice(4) as ParallaxKey]) || staticProp(0);
     if (isCap(n)) {
       const key = n.slice(4) as CaptionKey, c = l.kind === 'drawings' ? l.caption : undefined;
       return c ? ((c.keys?.[key] as unknown as Prop | undefined) ?? staticProp(captionValue(c, key))) : staticProp(0);
@@ -344,6 +350,14 @@ export class CompEditor {
   }
 
   private setProp(l: Layer, n: PropKey, p: Prop): void {
+    if (isPar(n)) {
+      if (l.kind !== 'null' || !l.parallax) return;
+      const key = n.slice(4) as ParallaxKey, q = p as Prop<number>;
+      const [min, max] = key === 'strength' ? [0, PARALLAX_STRENGTH_MAX] : [-100000, 100000];
+      const clamp = (v: number) => Math.max(min, Math.min(max, v));
+      l.parallax = { ...l.parallax, [key]: { ...q, value: clamp(q.value), keys: q.keys.map((k) => ({ ...k, v: clamp(k.v) })) } };
+      return;
+    }
     if (isCap(n)) {
       if (l.kind !== 'drawings' || !l.caption) return;
       const key = n.slice(4) as CaptionKey, q = p as Prop<number>, c = { ...l.caption, keys: { ...l.caption.keys }, values: { ...l.caption.values } };
@@ -372,6 +386,8 @@ export class CompEditor {
 
   /** The rows a layer shows: its own properties, then a precomp's pinned ones. */
   rowsOf(l: Layer): PropKey[] {
+    // the Parallax control moves other layers; its own transform would do nothing
+    if (l.kind === 'null' && l.parallax) return ['par:panX', 'par:strength'];
     const rows: PropKey[] = [...propsOf(l)];
     // a caption shows its own settings, ready to key
     if (l.kind === 'drawings' && l.caption) for (const k of CAPTION_KEYS) rows.push(`cap:${k.key}`);
@@ -386,6 +402,7 @@ export class CompEditor {
 
   /** "★ Ball Position" for a pin row, "Position" otherwise. */
   rowLabel(l: Layer, n: PropKey): string {
+    if (isPar(n)) return n === 'par:panX' ? 'Pan X' : 'Strength';
     if (isCap(n)) return `\u{1F4AC} ${CAPTION_KEYS.find(k => k.key === n.slice(4))?.label ?? n.slice(4)}`;
     if (isFx(n)) {
       const { id, key } = fxParts(n), e = l.kind === 'drawings' || l.kind === 'comp' ? l.effects?.find((x) => x.id === id) : undefined;
@@ -400,7 +417,7 @@ export class CompEditor {
   /** The value kind of a row (for formatting and the value editor). */
   rowProp(n: PropKey): PropName {
     // an effect setting is a plain number (it scrubs and formats like rotation; Motion shows its own unit)
-    if (isFx(n) || isCap(n)) return 'rotation';
+    if (isFx(n) || isCap(n) || isPar(n)) return 'rotation';
     const name = isPin(n) ? (n.split(':')[2] as PropName) : n;
     // part rows format like the layer's own opacity / position
     if (isPartProp(name)) return name.endsWith('opacity') ? 'opacity' : 'position';
@@ -467,6 +484,7 @@ export class CompEditor {
   reset(): void {
     this.gesture = null; this.clipGesture = null; this.pathDrag = null; this.anchorDrag = null; this.anchorEditing = false; this.drawingPath = false; this.pathStroke = null;
     if (this.pathEditing) { this.pathEditing = false; if (this.pathView !== null) this.throughCamera = this.pathView; this.pathView = null; this.pathFrame = null; }
+    this.parallaxCompare = false;
     this.selected = [];
     this.keys.clear();
     this.open.clear();
@@ -515,6 +533,11 @@ export class CompEditor {
     if (!picked.length) return null;
     const nid = p.newId('c');
     let made: string | null = null;
+    // Parallax stays with this comp: the group takes its layers' depth when they all share one
+    const art = picked.some((l) => l.kind === 'null' && l.parallax) || !parallaxController(c) ? [] : picked.filter(parallaxEligible);
+    const depths = art.map((l) => depthSource(c, l)?.depth);
+    const shared = depths.length && depths.every((d) => d === depths[0]) ? depths[0] : undefined;
+    const lost = !shared && depths.some(Boolean);
     this.editProject(asset ? 'Create asset from selection' : 'Group into comp', () => {
       const set = new Set(ids);
       for (const l of c.layers) if (!set.has(l.id) && l.parent && set.has(l.parent)) setParent(c, l, null, this.app.frame);
@@ -530,11 +553,13 @@ export class CompEditor {
       p.comps.set(nid, nested);
       const at = c.layers.findIndex((l) => set.has(l.id));
       const layer = compLayer(p.newId('L'), nested.name, nested, c);
+      if (shared) layer.parallaxDepth = shared;
       c.layers = c.layers.filter((l) => !set.has(l.id));
       c.layers.splice(Math.max(0, at), 0, layer);
       made = layer.id;
     });
     if (made) this.select(made);
+    if (made && lost) this.app.onNotice?.('The new group is not in Parallax yet (its layers had different depths). A group moves as one piece: open Parallax to choose its depth.');
     return made;
   }
 
@@ -584,6 +609,8 @@ export class CompEditor {
         x.start += l.start;
         x.in += l.start;
         if (x.out !== null) x.out += l.start;
+        // a layer without its own depth keeps moving as the group did
+        if (l.parallaxDepth && !x.parallaxDepth && parallaxEligible(x)) x.parallaxDepth = l.parallaxDepth;
         out.push(x);
       }
       const at = c.layers.findIndex((x) => x.id === id);
@@ -884,6 +911,46 @@ export class CompEditor {
     // Story keeps sketching on its board: only Motion selects the new layer
     if (select) this.select(id);
     this.app.openEffects?.(id);
+  }
+
+  /**
+   * Put artwork layers under the comp's Parallax control at `depth`, or take them out (null). With
+   * no depth given, joining layers are spread Near to Far by stack order. The control is made on
+   * top when the comp has none. Linked art layers change together; locked layers are left alone.
+   * One undo step; false when nothing changed.
+   */
+  setParallax(ids: string[], depth?: ParallaxDepth | null): boolean {
+    const c = this.comp, p = this.app.project;
+    const picked = c.layers.filter((l) => ids.includes(l.id) && parallaxEligible(l) && !l.locked);
+    if (!picked.length) return false;
+    const make = depth !== null && !parallaxController(c);
+    if (make && c.layers.length >= MAX_LAYERS) { this.app.onNotice?.('This timeline has too many layers to add a Parallax control.'); return false; }
+    const spread = defaultDepths(picked.length);
+    const id = make ? p.newId('L') : '';
+    const label = depth === null ? 'Remove from Parallax' : make ? 'Add Parallax' : 'Parallax depth';
+    return this.edit(label, (cc) => {
+      picked.forEach((from, i) => {
+        const next = depth === undefined ? from.parallaxDepth ?? spread[i]! : depth;
+        for (const l of cc.layers) {
+          if (l.locked || !parallaxEligible(l) || !(l.id === from.id || (from.cel && l.cel === from.cel))) continue;
+          if (next) l.parallaxDepth = next; else delete l.parallaxDepth;
+        }
+      });
+      if (make) cc.layers.unshift({ ...nullLayer(id, 'Parallax', cc), parallax: { panX: staticProp(0), strength: staticProp(100) } });
+    });
+  }
+
+  /** Take the Parallax control and every depth choice out of this timeline. One undo step. */
+  removeParallax(): boolean {
+    this.parallaxCompare = false;
+    const done = this.edit('Remove Parallax', (c) => {
+      const gone = new Set(c.layers.filter((l) => l.kind === 'null' && l.parallax).map((l) => l.id));
+      c.layers = c.layers.filter((l) => !gone.has(l.id));
+      for (const l of c.layers) { delete l.parallaxDepth; if (l.parent && gone.has(l.parent)) l.parent = null; }
+    });
+    this.tidy();
+    this.onChange();
+    return done;
   }
 
   addLayer(kind: 'drawings' | 'null' | 'camera' | 'adjustment', above?: string): void {
@@ -1945,7 +2012,7 @@ export class CompEditor {
 
   /** Layer space → stage space at the playhead. */
   matrixOf(l: Layer): Mat {
-    return mul(this.view(), worldMatrix(this.comp, l, this.app.frame));
+    return mul(this.view(), worldMatrix(this.comp, l, this.app.frame, !this.parallaxCompare));
   }
 
   /** The four corners of a layer in stage space. */
@@ -1960,6 +2027,7 @@ export class CompEditor {
     for (const l of this.comp.layers) {
       if (!l.visible || (l.locked && !options.allowLocked) || (options.accept && !options.accept(l))) continue;
       if (l.kind === 'camera' && this.throughCamera) continue;
+      if (l.kind === 'null' && l.parallax) continue;
       const end = layerEnd(l, this.app.project.comps, this.comp.fps);
       if (this.app.frame < l.in || this.app.frame >= end) continue;
       const q = apply(invert(this.matrixOf(l)), p);
@@ -2021,7 +2089,7 @@ export class CompEditor {
     const sel = this.primary;
     let kind: GestureKind = 'move';
     let target: Layer | null = null;
-    if (sel && sel.visible && (!sel.locked || options.allowLocked) && (!options.accept || options.accept(sel)) && this.app.frame >= sel.in && this.app.frame < layerEnd(sel, this.app.project.comps, this.comp.fps)) {
+    if (sel && !(sel.kind === 'null' && sel.parallax) && sel.visible && (!sel.locked || options.allowLocked) && (!options.accept || options.accept(sel)) && this.app.frame >= sel.in && this.app.frame < layerEnd(sel, this.app.project.comps, this.comp.fps)) {
       if (!options.simple && near(this.rotateHandle(sel, zoom), pt)) [kind, target] = ['rotate', sel];
       else if (sel.kind !== 'null' && this.corners(sel).some((c) => near(c, pt))) [kind, target] = ['scale', sel];
     }
@@ -2150,7 +2218,7 @@ export class CompEditor {
     const c = { ...this.comp, layers: source }, result = structuredClone(source);
     for (const l of source) {
       const delta = deltas.get(l.id); if (!delta) continue;
-      const parent = l.parent ? source.find(x => x.id === l.parent) : null, matrix = parent ? worldMatrix(c, parent, this.app.frame) : [1, 0, 0, 1, 0, 0] as Mat;
+      const parent = l.parent ? source.find(x => x.id === l.parent) : null, matrix = positionSpace(c, l, this.app.frame);
       const seen = new Set<string>(); let ancestor = parent;
       while (ancestor && !seen.has(ancestor.id)) { seen.add(ancestor.id); const d = deltas.get(ancestor.id); if (d) { matrix[4] += d[0]; matrix[5] += d[1]; break; } ancestor = ancestor.parent ? source.find(x => x.id === ancestor!.parent) : null; }
       if (Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2]) < 1e-10) throw new Error('A parent has zero scale. Restore its scale before positioning this layer.');
@@ -2185,8 +2253,7 @@ export class CompEditor {
   }
 
   private parentMatrix(l: Layer): Mat {
-    const c = this.comp;
-    return l.parent ? worldMatrix(c, c.layers.find((x) => x.id === l.parent) ?? l, this.app.frame) : [1, 0, 0, 1, 0, 0];
+    return positionSpace(this.comp, l, this.app.frame, !this.parallaxCompare);
   }
 
   private changedLive(): void {

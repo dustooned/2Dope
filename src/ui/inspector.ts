@@ -90,7 +90,7 @@ export class MotionInspector {
   /** What kind of layer this is, in words. */
   private kindOf(l: Layer): string {
     if (l.kind === 'camera') return 'Camera';
-    if (l.kind === 'null') return 'Anchor (moves the layers linked to it)';
+    if (l.kind === 'null') return l.parallax ? 'Parallax control' : 'Anchor (moves the layers linked to it)';
     if (l.kind === 'comp') {
       const n = this.app.project.comps.get(l.comp);
       return `${n?.asset ? 'Asset' : 'Clip'} · ${n?.name ?? '?'}`;
@@ -104,7 +104,7 @@ export class MotionInspector {
 
   /** The tabs this layer has, in order. */
   private tabsOf(l: Layer): Tab[] {
-    const tabs: Tab[] = ['layer', 'timing', 'transform'];
+    const tabs: Tab[] = l.kind === 'null' && l.parallax ? ['layer', 'timing'] : ['layer', 'timing', 'transform'];
     if (l.kind === 'drawings') {
       if (l.caption) tabs.push('caption');
       else if (l.video) tabs.push('movie');
@@ -138,7 +138,7 @@ export class MotionInspector {
       return;
     }
     const tabs = this.tabsOf(l);
-    const tab = tabs.includes(this.tab) ? this.tab : 'transform';
+    const tab = tabs.includes(this.tab) ? this.tab : tabs.includes('transform') ? 'transform' : 'layer';
     const shape = `${l.id}|${this.ed.comp.id}|${this.ed.rev}|${tab}|${tabs.join(',')}|${this.ed.throughCamera}|${this.ed.pathEditing}`;
     if (shape !== this.shape && !this.scrubbing) {
       this.shape = shape;

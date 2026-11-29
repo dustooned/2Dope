@@ -10,7 +10,7 @@ import { newEffect } from '../core/effects';
 import { MOTION_PRESETS, presetOf, type MotionPresetId } from '../core/motionpresets';
 import { newSeed } from '../core/rng';
 import { WIGGLE_DEFAULTS, type LoopMode, type StaggerOrder, type WiggleDims, type WiggleOptions } from '../core/keytools';
-import { isCap, isFx, isPartProp, isPin, keyId, PROP_LABEL, type KeyRef, type PropKey, type PropName } from '../compedit';
+import { isCap, isFx, isPar, isPartProp, isPin, keyId, PROP_LABEL, type KeyRef, type PropKey, type PropName } from '../compedit';
 import { askNumbers, askPathOptions, askText, confirmBox, pickBox } from './dialogs';
 import { reactToAudio } from './audioreactdialog';
 import type { SoundBank } from '../io/sound';
@@ -18,6 +18,7 @@ import { attachContextMenu, lastMenuPoint, showContextMenu, type CtxItem } from 
 import { rulerStep } from '../core/timecode';
 import { startWhip } from './pickwhip';
 import { el } from './dom';
+import { ParallaxPanel } from './parallax';
 import { MotionInspector } from './inspector';
 
 const ZOOM_KEY = '2dope.m3.mcell';
@@ -66,6 +67,9 @@ function show(n: PropName, v: number | Vec2): string {
   if (n === 'rotation') return `${fmt(v)}°`;
   return `${fmt(v)} %`;
 }
+
+/** Pan X reads in pixels, Strength in percent. */
+const parText = (n: string, v: number | Vec2) => `${Math.round((v as number) * 10) / 10} ${n === 'par:panX' ? 'px' : '%'}`;
 
 type Drag =
   | { kind: 'scrub' }
@@ -137,6 +141,8 @@ export class MotionPanel {
   /** Every setting of the selected layer, on the right (toggled by the Inspector button). */
   readonly inspector: MotionInspector;
   private readonly inspectorBtn: HTMLButtonElement;
+  private readonly parallax: ParallaxPanel;
+  private readonly parallaxBtn: HTMLButtonElement;
 
   constructor(
     private readonly app: App,
@@ -224,10 +230,23 @@ export class MotionPanel {
     this.inspectorBtn = btn('Inspector', 'Show or hide the Inspector: every setting of the selected layer, on the right', () => this.inspector.toggle());
     this.inspectorBtn.setAttribute('aria-pressed', String(this.inspector.isOpen));
     decorate(this.inspectorBtn, 'panel');
-    this.inspector.onToggle = () => this.inspectorBtn.setAttribute('aria-pressed', String(this.inspector.isOpen));
+    // Parallax and the Inspector share the right-hand dock: opening one closes the other
+    this.parallax = new ParallaxPanel(app, root.closest<HTMLElement>('.workspace') ?? document.body);
+    this.parallaxBtn = btn('Parallax', 'One shared pan for several artwork layers at Near, Middle and Far depths', () => {
+      if (this.parallax.isOpen) { this.parallax.close(); return; }
+      if (this.inspector.isOpen) this.inspector.toggle(false);
+      this.parallax.open();
+    });
+    this.parallaxBtn.setAttribute('aria-pressed', 'false');
+    decorate(this.parallaxBtn, 'layers');
+    this.parallax.onToggle = () => this.parallaxBtn.setAttribute('aria-pressed', String(this.parallax.isOpen));
+    this.inspector.onToggle = () => {
+      this.inspectorBtn.setAttribute('aria-pressed', String(this.inspector.isOpen));
+      if (this.inspector.isOpen) this.parallax.close();
+    };
     const menus = row(
       group(addLayer, importMedia, assets),
-      group(graph, layer, this.anchors.button, this.effectsBtn, presets),
+      group(graph, layer, this.anchors.button, this.effectsBtn, presets, this.parallaxBtn),
       group(tools, view, this.inspectorBtn),
     );
     menus.classList.add('motion-menus'); menus.setAttribute('role', 'group'); menus.setAttribute('aria-label', 'Motion commands');
@@ -407,7 +426,7 @@ export class MotionPanel {
     this.playhead.style.transform = `translateX(${this.leftW + app.frame * this.cell}px)`;
     for (const v of this.grid.querySelectorAll<HTMLElement>('[data-val]')) {
       const l = ed.layer(v.dataset.layer ?? '');
-      if (l) v.textContent = isFx(v.dataset.val!) || isCap(v.dataset.val!) ? fxText(ed.valueNow(l, v.dataset.val as PropKey)) : show(ed.rowProp(v.dataset.val as PropKey), ed.valueNow(l, v.dataset.val as PropKey));
+      if (l) v.textContent = isPar(v.dataset.val!) ? parText(v.dataset.val!, ed.valueNow(l, v.dataset.val as PropKey)) : isFx(v.dataset.val!) || isCap(v.dataset.val!) ? fxText(ed.valueNow(l, v.dataset.val as PropKey)) : show(ed.rowProp(v.dataset.val as PropKey), ed.valueNow(l, v.dataset.val as PropKey));
     }
     for (const k of this.grid.querySelectorAll<HTMLElement>('[data-diamond]')) {
       const l = ed.layer(k.dataset.layer ?? '');
@@ -421,6 +440,7 @@ export class MotionPanel {
     this.drawKeySpan();
     this.keepVisible();
     this.inspector.update();
+    this.parallax.update();
   }
 
   /** "Shot › Walk cycle": tap a step to go back out to it. Hidden at the top level. */
@@ -616,7 +636,7 @@ export class MotionPanel {
     const simple = !document.body.classList.contains('ui-full');
     const picked = new Set(ed.selected);
     const cels = new Set(c.layers.filter((l) => picked.has(l.id) && l.kind === 'drawings' && l.cel).map((l) => (l.kind === 'drawings' ? l.cel : '')));
-    const keep = (l: (typeof c.layers)[number]) => picked.has(l.id) || l.kind === 'camera' || (l.kind === 'drawings' && !!l.cel && cels.has(l.cel));
+    const keep = (l: (typeof c.layers)[number]) => picked.has(l.id) || l.kind === 'camera' || (l.kind === 'null' && !!l.parallax) || (l.kind === 'drawings' && !!l.cel && cels.has(l.cel));
     const folding = simple && c.layers.length > 4 && picked.size > 0;
     const hidden = folding ? c.layers.filter((l) => !keep(l)).length : 0;
     const shown = this.filter ? c.layers.filter((l) => l.name.toLowerCase().includes(this.filter)) : folding && !this.allRows ? c.layers.filter(keep) : c.layers;
@@ -820,7 +840,7 @@ export class MotionPanel {
     const row = el('div', { class: `mrow prop${ed.selected.includes(l.id) ? ' selected' : ''}`, 'data-layer': l.id, 'data-prop': n });
     const left = el('div', { class: 'mleft' });
     left.append(
-      el('span', { class: `pname${isPin(n) ? ' pin' : ''}${isFx(n) || isCap(n) ? ' fx' : ''}`, title: ed.rowLabel(l, n) }, isPin(n) || isFx(n) || isCap(n) ? ed.rowLabel(l, n) : PROP_LABEL[kind]),
+      el('span', { class: `pname${isPin(n) ? ' pin' : ''}${isFx(n) || isCap(n) ? ' fx' : ''}`, title: ed.rowLabel(l, n) }, isPin(n) || isFx(n) || isCap(n) || isPar(n) ? ed.rowLabel(l, n) : PROP_LABEL[kind]),
       el(
         'button',
         {
@@ -831,12 +851,12 @@ export class MotionPanel {
           'data-act': 'value',
           title: isPin(n) ? "This instance's value. Tap to type one." : 'Tap to type a value',
         },
-        isFx(n) || isCap(n) ? fxText(ed.valueNow(l, n)) : show(kind, ed.valueNow(l, n)),
+        isPar(n) ? parText(n, ed.valueNow(l, n)) : isFx(n) || isCap(n) ? fxText(ed.valueNow(l, n)) : show(kind, ed.valueNow(l, n)),
       ),
     );
     (left.lastElementChild as HTMLElement).title = 'Drag left / right to change (Shift ×10, Alt fine). Tap to type a value.';
     if (isPin(n) && ed.isOverridden(l, n)) left.append(el('button', { type: 'button', class: 'pstar', 'data-act': 'reset', 'data-row': n, title: "Back to the comp's own value" }, '↺'));
-    else if (!isPin(n) && n !== 'remap' && !isPartProp(n) && inside) {
+    else if (!isPin(n) && !isPar(n) && n !== 'remap' && !isPartProp(n) && inside) {
       const on = ed.isPinned(l.id, n as PropName);
       left.append(
         el(
@@ -971,7 +991,7 @@ export class MotionPanel {
       s.el.classList.add('scrubbing');
     }
     const kind = this.ed.rowProp(s.prop);
-    const per = kind === 'position' || kind === 'anchor' ? 1 : kind === 'remap' ? 1 / 8 : 0.5;
+    const per = kind === 'position' || kind === 'anchor' || s.prop === 'par:panX' ? 1 : kind === 'remap' ? 1 / 8 : 0.5;
     const mod = e.shiftKey ? 10 : e.altKey || e.ctrlKey || e.metaKey ? 0.1 : 1;
     const d = dx * per * mod;
     let v: number | Vec2;
@@ -1125,6 +1145,9 @@ export class MotionPanel {
         { label: 'Y', value: v[1], unit },
       ]);
       if (r) this.ed.setValue(l.id, n, [r[0]!, r[1]!], `Change ${PROP_LABEL[kind].toLowerCase()}`);
+    } else if (isPar(n)) {
+      const r = await askNumbers(title, [{ label: this.ed.rowLabel(l, n), value: v, unit: n === 'par:panX' ? 'px' : '%' }]);
+      if (r) this.ed.setValue(l.id, n, r[0]!, `Change ${this.ed.rowLabel(l, n)}`);
     } else if (isFx(n) || isCap(n)) {
       const r = await askNumbers(title, [{ label: 'Value', value: v, unit: '' }]);
       if (r) this.ed.setValue(l.id, n, r[0]!, `Change ${this.ed.rowLabel(l, n).replace(/^\S+ /, '').toLowerCase()}`);

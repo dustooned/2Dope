@@ -459,6 +459,19 @@ export const MANUAL: ManualSection[] = [
       'While you drag an edge or type a new length, a yellow line marks the frame you are changing. Tap any time readout to switch between frames, seconds + frames and timecode.',
     ],
   },
+  { id: 'parallax', title: 'Parallax: one pan, three depths', blocks: [
+    'Parallax moves several artwork layers with one shared pan: nearer layers travel further than far ones, so a flat shot gets depth.',
+    { steps: [
+      'In Motion, select the artwork layers (turn on Select to tap several) and choose Parallax.',
+      'Give each layer Near, Middle or Far. Tick or untick layers to change which ones take part.',
+      'At the first frame of the move, tap \u25c6 beside Pan X. Move the playhead to the end and set Pan X, for example 180.',
+      'Press Play. Turn on Preview without parallax to compare the same frame, then turn it off.',
+    ] },
+    'A positive Pan X slides artwork left. At 100% Strength, a 180 px pan moves Near by 180 px, Middle by 90 and Far by 36. At 0% each layer shows only its own animation. Parallax is added on top of that animation and never rewrites your keys.',
+    'Pan X and Strength are ordinary properties on the Parallax row of the timeline: key them, drag the keys and ease them like any others. Depths stay the same for the whole shot.',
+    'Drawings and groups can join. A group moves as one piece, and Parallax inside it is not added again. A layer you have not ticked still travels with its parent, the layer it is clipped to, or its linked art; the panel says when. Cameras, anchors, adjustment, board and notes layers cannot join.',
+    'Parallax does not make artwork larger: paint past the page edge you want to reveal, or scale a background up a little. Hiding the Parallax layer switches the effect off. Remove Parallax deletes it, and Undo brings it back. Projects that use it need file format 17.',
+  ] },
   {
     id: 'motion',
     title: 'Motion: putting the shot together',
@@ -624,6 +637,7 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-11-29', title: 'Parallax in Motion', items: ['Select artwork layers and choose Parallax: give each one Near, Middle or Far, then key one Pan X and Strength for all of them. Preview without parallax compares the same frame. Projects that use it need file format 17.'] },
   { date: '2026-11-23', title: 'Draw on for vector lines', items: ['Motion has Presets: one tap to Pop in, Bounce, Pulse, Float, Spin, Wobble, Shake, Slide in or fade a layer, as ordinary keyframes you can edit.', 'New Gradient background effect; Wipe can close in as a star, heart, diamond or square; RGB split has a lens mode; Gaussian blur can go one way and be mixed in part; Posterize can be mixed in part.', 'Three more effects: Halftone (comic dots), Starglow (light streaks) and Spot blur (a lens blur with bright discs).', 'Draw on has a Repeater: echoing copies of the line, each offset, turned, resized, faded and delayed, with a Depth setting.', 'The Add effect list has Favourites (tap the star) and Recent. The default Draw and Animate tool bars now start with Brush, Eraser, Bucket fill, Colour, Select, Transform, Layers, Onion skin and Play.', 'Every effect slider has a number you can tap and type, with Enter to set it.', 'New effect Draw on (Shape and movement): vector lines draw themselves along their path, or a tapered piece of each line travels along it. Start, End, Offset, Travel per second, Tapered ends, All at once or One after another, and Loop are all there; Start, End, Offset, Travel and Tapered ends can be keyframed.', 'Six more simple effects: Glitch, RGB split, Camera shake, Long shadow, Duotone and Wipe. Every effect now has its own icon.', 'Older effects have more options: a coloured Glow, two-colour Threshold with a soft edge, line colour, width and lines-only for Find edges, a coloured Vignette, speckle Film grain, tinted and evenly fading Echo, and one-way Line boil and Ripple.', 'Layer cards have a drag grip, Flip is always visible, and To Colour, To Ink and Swap fix paint drawn on the wrong plane. Select has a Polygon shape, and Shift or Alt adds or subtracts.'] },
   { date: '2026-11-21', title: 'Adjust a snapped brush shape by its points', items: ['After QuickShape snaps a Brush line, arc, polygon, circle, oval or box, its points stay on the canvas. Drag them to move an end, stretch a side, bend an arc or turn the shape; Shift gives 15° steps and keeps corners in proportion. One Undo step per shape, as before. Switch it off under Edit shape → Shape handles or in the Assist settings.'] },
   { date: '2026-11-18', title: 'Frame overview: + and − and page arrows', items: ['View → Frame overview now has + (new drawing after this one) and − (delete this drawing) right next to the thumbnails, for quick frame-by-frame drawing. It shows five drawings at a time; the arrows either side page back and forward, and changing frame brings the current drawing back into view.'] },

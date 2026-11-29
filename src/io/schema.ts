@@ -3,6 +3,7 @@ import { FORMAT10_EFFECTS, FORMAT12_EFFECTS, FORMAT14_EFFECTS, FORMAT15_EFFECTS,
 import { readTitle, type TitleSpec } from '../core/title';
 import { readCaption, type CaptionSpec } from '../lettering/spec';
 import { MAX_PROJECT_FONTS } from '../lettering/fonts';
+import { isDepth, type ParallaxDepth } from '../core/parallax';
 import { readEffects, type LayerEffect } from '../core/effects';
 import type { Interp, Key, Prop, Side, Value, Vec2 } from '../core/anim';
 import { PRESETS, sanitizeBrushExtras, type BrushSettings } from '../core/brush';
@@ -41,7 +42,7 @@ import { readVectorStyle, readVectorClips, readVectorControls, MAX_STAMPS, MAX_S
  * - Anything else bumps SCHEMA and adds a step to `migrate`, which upgrades older files on open.
  * - Files from a NEWER schema are refused with a clear message, never half-read.
  */
-export const SCHEMA = 16;
+export const SCHEMA = 17;
 export const FORMAT = '2dope';
 
 export interface ExposureFile {
@@ -155,6 +156,10 @@ export interface LayerFile {
   parts?: Partial<Record<PartName, PartFile>>;
   /** comp: the nested comp's id. */
   comp?: string;
+  /** drawings / comp: depth under the Parallax control (format 17). */
+  parallaxDepth?: ParallaxDepth;
+  /** null: this layer is the Parallax control (format 17). */
+  parallax?: { panX: PropFile<number>; strength: PropFile<number> };
   /** camera: 100 = the comp as is. */
   zoom?: PropFile<number>;
   /** comp: this instance's values for the comp's pinned properties, by "layerId:prop". */
@@ -193,6 +198,7 @@ export interface DrawingFile {
 /** Keep ordinary archives readable by older builds; imported path paint requires format 5. */
 export function minimumDrawingSchema(drawings: Record<string, DrawingFile>, comps?: Record<string, CompFile>): number {
   const uses = (test: (effect: LayerEffect) => boolean) => !!comps && Object.values(comps).some(c => c.layers.some(l => l.effects?.some(test) || l.styleOrigin?.effects.some(test)));
+  if (comps && Object.values(comps).some(c => c.layers.some(l => l.parallax || l.parallaxDepth))) return 17;
   if (uses((e) => FORMAT16_EFFECTS.includes(e.type))) return 16;
   if (uses((e) => FORMAT15_EFFECTS.includes(e.type))) return 15;
   if (uses((e) => FORMAT14_EFFECTS.includes(e.type))) return 14;
@@ -577,6 +583,14 @@ function layer(v: unknown, what: string, drawings: Record<string, DrawingFile>, 
   } else if (kind === 'camera') {
     out.zoom = v.zoom === undefined ? still(100) : prop<number>(v.zoom, `${what} zoom`, 1);
   }
+  if (v.parallaxDepth !== undefined) {
+    if (!isDepth(v.parallaxDepth) || (kind !== 'drawings' && kind !== 'comp')) throw new SchemaError(`${what}: invalid parallax depth`);
+    out.parallaxDepth = v.parallaxDepth;
+  }
+  if (v.parallax !== undefined) {
+    if (kind !== 'null' || !isObj(v.parallax)) throw new SchemaError(`${what}: invalid parallax control`);
+    out.parallax = { panX: prop<number>(v.parallax.panX, `${what} parallax pan`, 1), strength: prop<number>(v.parallax.strength, `${what} parallax strength`, 1) };
+  }
   return out;
 }
 
@@ -611,6 +625,7 @@ export function migrate(input: unknown): Record<string, unknown> {
   if ((raw.schema as number) < 15) raw = { ...raw, schema: 15 };
   // Gradient background is additive; only files using it need 16.
   if ((raw.schema as number) < 16) raw = { ...raw, schema: 16 };
+  if ((raw.schema as number) < 17) raw = { ...raw, schema: 17 };
   return raw;
 }
 
@@ -870,6 +885,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
         ...(l.mask ? { mask: l.mask } : {}),
         ...(l.effects?.length ? { effects: structuredClone(l.effects) } : {}),
         ...(l.styleOrigin ? { styleOrigin: structuredClone(l.styleOrigin) } : {}),
+        ...(l.parallaxDepth ? { parallaxDepth: l.parallaxDepth } : {}),
       };
       const timed = { play: l.play ?? (l.loop ? 'loop' : 'once'), speed: l.speed ?? 1, single: l.single ?? 0, timeRemap: l.timeRemap ? propOf(l.timeRemap) : null } as const;
       if (l.kind === 'drawings') {
@@ -891,7 +907,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
       }
       if (l.kind === 'comp') return { ...base, kind: 'comp', comp: l.comp!, ...timed, overrides: Object.fromEntries(Object.entries(l.overrides ?? {}).map(([k, p]) => [k, propOf(p)])) };
       if (l.kind === 'camera') return { ...base, kind: 'camera', zoom: propOf(l.zoom ?? still(100)) };
-      return { ...base, kind: 'null' };
+      return { ...base, kind: 'null', ...(l.parallax ? { parallax: { panX: propOf(l.parallax.panX), strength: propOf(l.parallax.strength) } } : {}) };
     });
     out.set(id, {
       id,
@@ -954,6 +970,8 @@ export function compFile(c: Comp): CompFile {
       if (l.mask) base.mask = l.mask;
       if (l.effects?.length) base.effects = readEffects(l.effects);
       if (l.styleOrigin) base.styleOrigin = readEffectStyleOrigin(l.styleOrigin);
+      if (l.parallaxDepth) base.parallaxDepth = l.parallaxDepth;
+      if (l.kind === 'null' && l.parallax) base.parallax = { panX: propFile(l.parallax.panX), strength: propFile(l.parallax.strength) };
       const timed: Partial<LayerFile> = {};
       if (l.kind === 'drawings' || l.kind === 'comp') {
         if (l.play !== 'once') timed.play = l.play;
