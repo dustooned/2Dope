@@ -2,7 +2,7 @@
 
 ## Current state (2026-11-30) — read this first
 
-### Audit and clean-up (2026-11-30, not committed)
+### Audit and clean-up (2026-11-30, `9a75fb3`, pushed)
 
 User asked for a deep audit and clean-up. Baseline before any change: `npm test` 1036 passed, 1 skipped; `npm run build` passed.
 
