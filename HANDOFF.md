@@ -2,11 +2,40 @@
 
 ## Current state (2026-11-29) — read this first
 
+### Mode switching: fit check of the contract and its prompt (2026-11-29, nothing implemented)
+
+- Checked `docs/MODE-SWITCHING-SPEC-2026-11-29.md` and `../2Dope-Mode-Switching-Claude-Prompt.md` against the source. Item 1 (per-mode view) is sound; the rest needs these corrections before it is run.
+- Alt+← → already moves the selected frames outside Motion (`app.ts` `onKey`, manual). `1`–`4` set the hold, not zoom, and the digit cases do not check Alt, so Alt+1…4 would also set a hold today.
+- Effects is a floating card (bottom sheet on small screens), not a side panel with a canvas inset. Inspector and Parallax are 300px columns; animating their width would resize the canvas every frame (`ResizeObserver` on the stage). Dimming the canvas under Effects would alter the picture being judged.
+- Draw, Animate and Timing share one view and one tool today; a record per mode would make them diverge. `Project` has no id and comp ids repeat, so the record should stay in memory, not `localStorage`.
+- `setWorkspace` is also called by assets, Share, Inspector, symbols and the flipbook: notices and focus moves need to apply to user switches only. A switch can register several undo steps. There is no "animation assist" state to settle (`assist` is the drawing-guide setting). Escape has no defined mode to leave to.
+- Checks: source read; `npm test` 1025 passed, 1 skipped; `npm run build` passed. No browser run, so the Story → Motion → Draw leak is read from code, not reproduced.
+
+### Mode switching: study and contract (2026-11-29, docs only)
+
+- New contract for what a mode change should do: `docs/MODE-SWITCHING-SPEC-2026-11-29.md` (nine
+  rules, timings, files, acceptance). The shipped-package study it came from is outside the
+  repository, per the "2Dope only" policy: `../reference/2dope-research/docs/MODE-SWITCHING-STUDY-2026-11-29.md`.
+  The audit in the same folder gained section 9 with the status of each item.
+- Today, read from source (not run): `setWorkspace` (`app.ts:316`) settles gradient, transform,
+  adjust and point edits, clears lasso/anchor/path/parallax/gesture state, pauses playback and ends
+  gestures; one `paintingView` slot is saved when entering Motion and restored on the way back;
+  otherwise `fit()`. `core/modes.ts` is the single mode list and `ui/modebar.ts` renders it in the
+  top bar, menu and bubbles; auto-hide treats a workspace change as busy.
+- Missing, and in the contract: one record per mode (today Story → Motion → Draw restores the story
+  viewport into Draw), any transition on bar/panel/strip, a status chip and an announcement, an
+  App-level generation guard for late async work, and a "Switched to X — Undo" notice after a
+  committed switch. Sub-mode rows exist but their slot moves between modes.
+- Checks: source read only (`app.ts`, `main.ts`, `core/modes.ts`, `ui/modebar.ts`,
+  `core/autohide.ts`, `style.css` transitions). No tests, build or app run: this session's shell
+  still cannot write inside the workspace, so nothing could be executed or captured.
+- Not checked: any real mode switch on a device; the proposed 120–180 ms timings and the stage dim.
+
 ### Readability: 12px text floor, phone bottom bar, scroll fades (2026-11-29)
 
 - UI review P1-4 and P1-5. `style.css`: new `--text-xs: 12px` replaces every 9, 10 and 11px size; at 480px and below the Canvas/Flipbook/Clips labels sit under their icons, View is icon only, and mode buttons widen to their names; Motion menu labels do not wrap.
 - `core/scrollcue.ts` (+ test) and `ui/scrollcue.ts`: sideways-scrolling rows fade at the end that has more. Rows with a pinned button are left out.
-- Checks: `npm test`, `npm run build`; desktop Chromium at 390x844 and 1194x834. Contrast not measured; no iPad, Safari or light theme.
+- Checks: `npm test`, `npm run build`; desktop Chromium at 390x844 and 1194x834. Full browser suite without `drawperf`: 95 of 96; the failure (`workspacecontrols`, mode names on a 375px phone) was fixed in a second commit and 7 related fixtures then passed; the full suite was not rerun. Pushed. Contrast not measured; no iPad, Safari or light theme.
 - Still open from the user's request: preview play once / forwards and back, onion skin colour pickers (settings already exist, no control), timeline markers.
 
 ### Audit of planned work against the app (2026-11-29)
