@@ -643,6 +643,7 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-11-30', title: 'Small fixes', items: ['Pressing Enter in a name or number box no longer opens the same box again.', 'In Projects, Enter on a card’s ⋯ button opens its menu instead of opening the project or folder. Space now opens a card too.', 'Alt with 1–4 no longer changes the hold of the selected drawings.', 'Opening another project frees the memory its movies used.'] },
   { date: '2026-11-29', title: 'Timeline markers', items: ['Marker, beside Range, names the frame you are on (“jump starts here”) and lists every marker so you can jump to one. Markers show as yellow flags on the timeline rulers, never in the picture or exports, and move along when ripple adds or removes frames.'] },
   { date: '2026-11-29', title: 'Play your way, and your own onion colours', items: ['Tap Range beside Play and choose what happens at the end: start again, stop, or play backwards then forwards. Backwards and forwards has no sound. Exports do not change.', 'Hold the Onion button to choose the colour of the drawings before and after.'] },
   { date: '2026-11-29', title: 'Easier to read, nothing cut off', items: ['Small labels are bigger everywhere.', 'On a phone the bottom bar fits, and longer mode names no longer run into each other.', 'A row that has more buttons to the side now fades at that end.'] },

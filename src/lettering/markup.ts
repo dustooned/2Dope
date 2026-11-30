@@ -14,9 +14,6 @@ export const freshState = (): MarkupState => ({ bold: false, italic: false, colo
 /** The words without markup (what is measured, counted and read aloud). */
 export function stripMarkup(t: string): string { return t.replace(TOKEN, ''); }
 
-/** Does this text use any markup? */
-export function hasMarkup(t: string): boolean { TOKEN.lastIndex = 0; const r = TOKEN.test(t); TOKEN.lastIndex = 0; return r; }
-
 /** Does it make any words bold (so measuring allows for the wider bold letters)? */
 export function hasBold(t: string): boolean { return t.includes('*'); }
 

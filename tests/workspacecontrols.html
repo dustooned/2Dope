@@ -26,6 +26,7 @@
   };
   for (let i = 0; i < 100 && !win.__2dope; i++) await wait();
   const app = win.__2dope, doc = win.document;
+  let startLevel = 'simple';
   const button = (label, root = doc) => {
     const found = [...root.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === label || b.textContent.trim() === label);
     expect(found, `Missing ${label}`);
@@ -36,8 +37,18 @@
 
   await check('Real entry point opens the graph next to the live canvas and timeline', async () => {
     expect(app, 'App did not start');
-    await wait(1200);
+    // Start-up ends when a project is open. Closing the welcome can open New project, and closing that
+    // makes a default project after the click, which would replace one loaded too early.
+    for (let i = 0; i < 300; i++) {
+      doc.querySelectorAll('dialog[open]').forEach(d => d.close());
+      if (win.__files?.current && !doc.querySelector('dialog[open]')) break;
+      await wait();
+    }
+    await wait(500);
     doc.querySelectorAll('dialog[open]').forEach(d => d.close());
+    // The interface level is a saved device setting (the last check changes it): start from the default.
+    startLevel = app.interfaceLevel;
+    app.setInterfaceLevel('simple');
     doc.body.classList.remove('gallery-open');
     const project = new Project(320, 180);
     project.comp.duration = 30;
@@ -137,6 +148,7 @@
     transformTool().click();
     expect(!app.transforming, 'Tapping the Full Transform tool again did not close it');
   });
+  app.setInterfaceLevel(startLevel);
   document.querySelector('#summary').textContent = `${passed} passed, ${failed} failed`;
 </script>
 </html>

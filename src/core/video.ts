@@ -37,8 +37,7 @@ export interface VideoSpec {
 export const VIDEO_MAX_SECONDS = 600;
 /** Largest movie file, in bytes. */
 export const VIDEO_MAX_BYTES = 500 * 1024 * 1024;
-/** Movie files 2Dope stores, by extension. */
-export const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm'] as const;
+/** Where a stored movie file lives in a project (mp4, m4v, mov or webm). */
 export const VIDEO_PATH = /^assets\/[A-Za-z0-9_-]{8,80}\.(mp4|m4v|mov|webm)$/;
 
 /** A movie spec from a file, checked (throws a short reason). */
@@ -51,15 +50,3 @@ export function readVideo(input: unknown): VideoSpec {
   const sound = v.sound === null || v.sound === undefined ? null : typeof v.sound === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v.sound) ? v.sound : null;
   return { v: 1, asset: v.asset, offset: num(v.offset, 0, VIDEO_MAX_SECONDS, 0), sound, volume: num(v.volume, 0, 2, 1), muted: v.muted === true };
 }
-
-/**
- * The movie time (seconds) a movie layer shows at one of its content frames, or null past the
- * movie's end. `fps` is the shot's frame rate (a content frame lasts one shot frame).
- */
-export function videoTime(spec: VideoSpec, contentFrame: number, fps: number, duration: number): number | null {
-  const t = spec.offset + contentFrame / fps;
-  return t < 0 || t >= duration ? null : t;
-}
-
-/** The movie frame index for a time (frames of the shot's rate), used as a cache and frame key. */
-export const videoFrameIndex = (t: number, fps: number) => Math.floor(t * fps + 1e-6);
