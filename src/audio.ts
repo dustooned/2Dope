@@ -44,12 +44,15 @@ export class AudioPlayback {
       return;
     }
     const range = app.playbackRange;
-    const key = `${c.id}:${c.fps}:${range.start}:${range.end}`;
-    const expected = this.context ? this.origin.start + ((this.origin.f - this.origin.start + (this.context.currentTime - this.origin.t) * this.origin.fps) % this.origin.len + this.origin.len) % this.origin.len : -10;
+    const key = `${c.id}:${c.fps}:${range.start}:${range.end}:${app.previewMode}`;
+    const run = this.context ? this.origin.f - this.origin.start + (this.context.currentTime - this.origin.t) * this.origin.fps : 0;
+    // play once stops at the end instead of coming round, so this clock must not come round either
+    const expected = !this.context ? -10 : this.origin.start + (app.previewMode === 'once' ? Math.min(run, this.origin.len - 1) : (run % this.origin.len + this.origin.len) % this.origin.len);
     const restart = this.project !== p || this.key !== key || (!this.starting && Math.abs(expected - app.frame) > 1.5);
     if (restart) {
       this.stop(); this.project = p; this.key = key; this.starting = true;
-      this.voices = soundVoices(p, c.id);
+      // sound has no sensible backwards half, so back-and-forth previews are silent
+      this.voices = app.previewMode === 'bounce' ? [] : soundVoices(p, c.id);
       if (!this.voices.length) { this.starting = false; return; }
       const ctx = this.context ??= new AudioContext();
       const generation = this.generation;
@@ -88,8 +91,10 @@ export class AudioPlayback {
   }
   private fillQueue(): void {
     const ctx = this.context!;
-    while (this.origin.t + this.queued < ctx.currentTime + 0.4) {
-      const data = mixSound(this.voices, this.bank, this.origin.f / this.origin.fps + this.queued, Math.round(SOUND_RATE / 4), SOUND_RATE, this.origin.len / this.origin.fps, this.origin.start / this.origin.fps);
+    // play once queues no sound past the end of the range
+    const limit = this.app.previewMode === 'once' ? (this.origin.start + this.origin.len - this.origin.f) / this.origin.fps : Infinity;
+    while (this.origin.t + this.queued < ctx.currentTime + 0.4 && limit - this.queued > 1 / SOUND_RATE) {
+      const data = mixSound(this.voices, this.bank, this.origin.f / this.origin.fps + this.queued, Math.max(1, Math.round(Math.min(SOUND_RATE / 4, (limit - this.queued) * SOUND_RATE))), SOUND_RATE, this.origin.len / this.origin.fps, this.origin.start / this.origin.fps);
       const buffer = ctx.createBuffer(2, data[0].length, SOUND_RATE);
       buffer.copyToChannel(data[0], 0); buffer.copyToChannel(data[1], 1);
       const source = ctx.createBufferSource(); source.buffer = buffer; source.connect(ctx.destination);

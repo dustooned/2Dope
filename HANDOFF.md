@@ -2,6 +2,14 @@
 
 ## Current state (2026-11-29) — read this first
 
+### Preview play once / back and forth, onion colour pickers (2026-11-29, pushed)
+
+- Range dialog (now titled Playback) has **At the end**: loop, play once, or backwards then forwards. Device key `2dope.playback.mode`; no document edit, no export change. `core/playback.ts` `playFrame`, `app.ts`, `audio.ts`, `ui/playbackrange.ts`. Back and forth is silent; play once queues no sound past the end; pressing Play on the last frame starts over. Changing only this choice writes no range into the project.
+- Onion settings: Before / After colour pickers and **Usual colours** (`ui/onionpop.ts`; the settings already existed). Fixed on the way: the selected Style button had pink text on pink.
+- Manual and `UPDATES` updated.
+- Checks: `npm test` 1029 passed, 1 skipped; `npm run build`; fixtures playbackrange (both), motionfinish, quickmenu, switches, brushperformance, paintedframes, storydock, studentprofiles, autohide 10 of 10 (full suite not run). Desktop Chromium: play once stops on frame 240 and restarts; back and forth turns round; colour change and reset work at 390x844. Not checked: sound by ear, the native colour picker on iPad, Present in play-once mode.
+- Not started: timeline markers (needs a file format change).
+
 ### Mode switching: fit check of the contract and its prompt (2026-11-29, nothing implemented)
 
 - Checked `docs/MODE-SWITCHING-SPEC-2026-11-29.md` and `../2Dope-Mode-Switching-Claude-Prompt.md` against the source. Item 1 (per-mode view) is sound; the rest needs these corrections before it is run.

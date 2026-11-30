@@ -6148,3 +6148,12 @@ body.ws-motion .minspector:not([hidden]) { display: flex; }
   body:is(.painting-workspace,.ws-board,.ws-motion,.ws-time) .bub-modes .bub .lbl { letter-spacing: -0.4px; }
 }
 .bub-hint.bub-hold { flex-shrink: 0; }
+
+.onion-pop { max-height: calc(100dvh - 16px); overflow-y: auto; }
+.onion-pop > * { flex-shrink: 0; }
+.onion-pop > button[data-onion=usual-colours] { min-height: 44px; }
+.onion-pop input[type=color] { width: 64px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2); }
+.onion-pop input[type=color]:disabled { opacity: 0.4; }
+.playback-range-field select { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; }
+.playback-range-dialog { max-height: calc(100dvh - 16px); overflow-y: auto; }
+.onion-pop-style button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
