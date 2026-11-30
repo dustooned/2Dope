@@ -3,17 +3,25 @@
 <body><iframe id="app" src="../index.html" title="2Dope"></iframe>
 <aside id="report"><strong id="summary">Running…</strong><ol id="results"></ol></aside>
 <script type="module">
-  // The real app (in a same-origin frame, its own empty storage per run): Share renders and exports
-  // the timeline Motion shows. An asset opened on its own stays open and is what the GIF contains;
-  // a group inside the shot still exports the whole shot.
+  // The real app in a same-origin frame: Share renders and exports the timeline Motion shows. An asset
+  // opened on its own stays open and is what the GIF contains; in the shot, the shot is exported.
+  // Storage may hold earlier runs' projects (one Chrome profile per runner call), so the checks run in
+  // a new project of their own, made only once start-up is over.
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (ok, what, ms = 30000) => { for (let t = 0; t < ms; t += 100) { const v = ok(); if (v) return v; await wait(100); } throw new Error(`Timed out: ${what}`); };
   let passed = 0, failed = 0;
   const check = (name, ok, info) => { const li = document.createElement('li'); li.textContent = `${ok ? 'PASS' : 'FAIL'}: ${name}${ok || info === undefined ? '' : ' ' + JSON.stringify(info)}`; document.querySelector('#results').append(li); ok ? passed++ : failed++; };
   try {
     const win = document.querySelector('#app').contentWindow;
-    for (let i = 0; i < 150 && !win.__2dope; i++) await wait(100);
+    // Start-up ends when a project is open: a stored one, or the one made after the welcome and New
+    // project dialogs close (that happens after the click, so it would replace anything set up early).
+    await until(() => {
+      win.document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+      return win.__files?.current && !win.document.querySelector('dialog[open]');
+    }, 'the app did not open a project');
     const app = win.__2dope, doc = win.document;
-    await wait(1500);
+    await wait(500);
+    await win.__files.newProject({ name: 'Share export check', width: 1920, height: 1080 });
     doc.querySelectorAll('dialog[open]').forEach((d) => d.close());
     doc.body.classList.remove('gallery-open');
     const frames = [];
@@ -26,25 +34,26 @@
     await wait(400);
     const undoBefore = app.history.peekUndo();
     const exportGif = async () => {
-      doc.querySelector('.bub-modes [data-mode="share"]').click(); await wait(800);
+      doc.querySelector('.bub-modes [data-mode="share"]').click();
+      // Share's code loads on first use, which can be slow on a cold dev server
+      await until(() => doc.querySelector('.share:not([hidden]) .share-kinds button'), 'Share did not open'); await wait(500);
       const open = app.project.activeComp;
-      [...doc.querySelectorAll('.share-kinds button')].find((b) => /GIF/.test(b.textContent)).click(); await wait(300);
-      doc.querySelector('.share-go').click();
-      let save = null;
-      for (let i = 0; i < 300 && !save; i++) { await wait(200); save = doc.querySelector('.share-save'); }
-      const b = save ? new Uint8Array(await (await fetch(save.href)).arrayBuffer()) : null;
+      [...doc.querySelectorAll('.share-kinds button')].find((b) => /GIF/.test(b.textContent)).click();
+      (await until(() => doc.querySelector('.share-go:not([disabled])'), 'GIF could not be made: ' + doc.querySelector('.share-status')?.textContent)).click();
+      const save = await until(() => doc.querySelector('.share-save'), 'no GIF to save', 60000);
+      const b = new Uint8Array(await (await fetch(save.href)).arrayBuffer());
       doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(600);
-      return { open, size: b ? [b[6] | (b[7] << 8), b[8] | (b[9] << 8)] : null, green: b ? b.length : 0 };
+      return { open, size: [b[6] | (b[7] << 8), b[8] | (b[9] << 8)] };
     };
     const solo = await exportGif();
     check('Share keeps an asset that is open on its own open', solo.open === 'sq', solo.open);
-    check('The GIF is that timeline (square), not the shot', !!solo.size && solo.size[0] === solo.size[1], solo.size);
+    check('The GIF is that timeline (square), not the shot', solo.size[0] === solo.size[1], solo.size);
     check('After Share the same timeline is open, with its footage, and no undo step was added', app.project.activeComp === 'sq' && sq.layers.some((l) => l.name === 'Footage') && app.history.peekUndo() === undoBefore, app.project.activeComp);
     // back in the shot: the shot is exported
     app.project.activeComp = app.project.main; app.editor.reset(); app.onCompChange(); await wait(300);
     const shot = await exportGif();
     const main = app.project.comps.get(app.project.main);
-    check('In the shot the GIF is the shot', !!shot.size && Math.abs(shot.size[0] / shot.size[1] - main.width / main.height) < 0.02, shot.size);
+    check('In the shot the GIF is the shot', Math.abs(shot.size[0] / shot.size[1] - main.width / main.height) < 0.02, shot.size);
   } catch (e) { check(String(e), false); }
   document.querySelector('#summary').textContent = `${passed} passed, ${failed} failed`;
 </script></body></html>
