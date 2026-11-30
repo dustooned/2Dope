@@ -1,5 +1,5 @@
 /**
- * Adjustments (Procreate's Adjustments menu): Hue / Saturation / Brightness and Gaussian Blur on
+ * Adjustments: Hue / Saturation / Brightness and Gaussian Blur on
  * RGBA pixels. Pure functions over ImageData-shaped buffers, so they can be previewed live from a
  * kept copy and committed as one undo step.
  */
@@ -37,7 +37,7 @@ export function adjustRGB(r: number, g: number, b: number, a: HSB): [number, num
   h = (((h + a.hue) % 360) + 360) % 360;
   s = Math.min(1, Math.max(0, s * (1 + a.sat / 100)));
   v = a.bright >= 0 ? v + (1 - v) * (a.bright / 100) : v * (1 + a.bright / 100);
-  // brightening also lifts colour towards white, like Procreate
+  // brightening also lifts colour towards white
   if (a.bright > 0) s *= 1 - a.bright / 100;
   // back to RGB
   const c = v * s;
@@ -167,7 +167,7 @@ export function keepOutside(out: Uint8ClampedArray, before: Uint8ClampedArray, m
     }
 }
 
-// ---- Symmetry (Procreate's Drawing Guide > Symmetry) ----
+// ---- Symmetry ----
 
 export type SymmetryMode = 'off' | 'vertical' | 'horizontal' | 'quadrant' | 'radial';
 

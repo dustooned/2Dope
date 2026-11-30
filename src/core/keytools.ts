@@ -1,5 +1,5 @@
 /**
- * Keyframe helpers (EffectCraft's Wiggler and Smoother, and the mograph key tools): pure
+ * Keyframe helpers: pure
  * transforms of one property's keys, so every one is a single undo step and plays the same in
  * every export. Frames are layer time, as on `Key.f`.
  */

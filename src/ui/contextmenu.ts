@@ -115,7 +115,7 @@ export function showContextMenu(x: number, y: number, all: CtxItem[]): void {
   const outside = (e: PointerEvent) => {
     if (!root.contains(e.target as Node)) {
       close();
-      // the tap that closes the menu does nothing else (like Procreate Dreams)
+      // the tap that closes the menu does nothing else
       e.stopPropagation();
       e.preventDefault();
     }

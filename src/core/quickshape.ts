@@ -1,5 +1,5 @@
 /**
- * QuickShape (doc 14): hold at the end of a stroke and it snaps to the shape it looks like (a
+ * QuickShape: hold at the end of a stroke and it snaps to the shape it looks like (a
  * line, an arc, a polyline, an ellipse, a rectangle or a polygon). While still held, moving the
  * pen resizes and turns it; "constrain" (a second finger, or Shift) makes it perfect: a circle, a
  * square, a regular polygon, a line at a 15° step. Pure geometry, no DOM.

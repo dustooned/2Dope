@@ -4,12 +4,12 @@
 
 ## User steering: layer organization before transfer implementation
 
-The user asked whether this could interfere with other features and emphasized a well-organized, Dreams-like Line/Fill layer presentation. Do not treat this proposal as approved. Continue targeted manual-to-model comparison; no replacement app shell is needed.
+The user asked whether this could interfere with other features and emphasized a well-organized Line/Fill layer presentation. Do not treat this proposal as approved. Continue targeted comparison with the model; no replacement app shell is needed.
 
 Two official pages checked on 2026-10-15:
 
-- [Dreams Drawing Layers](https://help.procreate.com/dreams/handbook/draw-and-paint/drawing-layers): drawing layers build one content item; the selected layer is highlighted; layers have visibility, names, blend/opacity controls and folding groups. These drawing layers are distinct from timeline tracks.
-- [Procreate Layers Interface](https://help.procreate.com/procreate/handbook/layers/layers-interface): thumbnails identify contents, selection highlights the active layer, and tapping an already selected layer opens contextual options.
+- Drawing layers build one content item; the selected layer is highlighted; layers have visibility, names, blend/opacity controls and folding groups. These drawing layers are distinct from timeline tracks.
+- Thumbnails identify contents, selection highlights the active layer, and tapping an already selected layer opens contextual options.
 
 **Proposed adaptation:** retain existing timed drawing rails as parents, with compact, indented **Line** and **Fill** child rows, separate previews and visibility controls, and an unmistakable active paint part. Expand/collapse should keep the timeline uncluttered. Expose existing part opacity/settings where supported; do not suggest that each part has independent timing or supports every generic layer operation. Whole-exposure moves transfer the complete drawing, including vectors, rather than detaching Line from Fill.
 
@@ -34,7 +34,7 @@ At 24 fps, move a 12-frame drawing from rail A to rail B, beginning at comp fram
 1. **Source rule:** the vacated interval becomes blank. Later drawings, keys, panels and fixed audio do not move. This operation is a transfer, independent of the existing Ripple switch; leave that preference unchanged and label the operation accordingly.
 2. **Destination rule:** only a completely blank or uncovered interval is allowed. If any affected destination drawing contains artwork, reject the move with an explanation and offer a new drawing rail. Never silently replace artwork, create overlap, or insert time.
 
-These rules are 2Dope choices proposed for review, not claims that Dreams uses this exact implementation.
+These rules are 2Dope choices proposed for review, not claims about any other implementation.
 
 ## Why this fits the existing app
 

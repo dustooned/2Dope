@@ -7,7 +7,7 @@ import type { StrokePoint } from '../core/stroke';
  * On pen-up, `finish` catches up to the final pointer position so the line ends where the pen did.
  * Incremental and deterministic: the same input sequence gives the same output.
  */
-/** Procreate-style input filters that run before the stabilizer. All 0..1, 0 = off. */
+/** Input filters that run before the stabilizer. All 0..1, 0 = off. */
 export interface PreFilter {
   /** Stabilisation: averages the pen over a short time window, so fast strokes come out steady. */
   stabilize?: number;
@@ -18,7 +18,7 @@ export interface PreFilter {
 }
 
 /**
- * Stabilisation and motion filtering (Procreate's terms). Motion filtering averages the last few
+ * Stabilisation and motion filtering. Motion filtering averages the last few
  * pen samples, which cancels shake; Expression mixes some of the raw pen back in. Stabilisation
  * then averages over the last `stabilize × 160` ms, weighted toward the newest sample: the faster
  * you draw, the more distance that window covers, so fast strokes are steadied most (StreamLine,
@@ -142,7 +142,7 @@ export class Smoother {
 
 /**
  * Post-correction: smooth a finished stroke (after the pen lifts) so wobbly hand-drawn lines come
- * out clean, like Clip Studio's post-correction. Points are averaged with Gaussian weights over
+ * out clean, as a post-correction. Points are averaged with Gaussian weights over
  * arc length; the window shrinks near both ends so the stroke starts and ends where the pen did.
  * `strength` 0 (off) .. 1 (strong, about a 12 px window). Pressure, tilt and time are kept.
  */

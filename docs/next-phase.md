@@ -108,10 +108,10 @@ background sublayers, the layer stack and the toolbars all live in Draw and crow
 Layers overlap and some stop responding. Layer, Line and Fill opacity don't respond while drawing.
 
 Goals:
-1. Draw is a complete, simple painting/drawing system with a Procreate-inspired, original interface and an optional flipbook. It is where students make backgrounds and reusable assets.
-2. Animate keeps its canvas and drawing tools in a simplified, Dreams-inspired interface. Toggle between Flipbook and Clips views of the same animation; Draw's assets are available locally without a manual export/import round trip.
+1. Draw is a complete, simple painting/drawing system with a original interface and an optional flipbook. It is where students make backgrounds and reusable assets.
+2. Animate keeps its canvas and drawing tools in a simplified, interface. Toggle between Flipbook and Clips views of the same animation; Draw's assets are available locally without a manual export/import round trip.
 3. Every mode uses the same balanced layout.
-4. Two interfaces, as in Clip Studio Paint: Simple (fixed, for tablets and phones) and
+4. Two interfaces: Simple (fixed, for tablets and phones) and
    Advanced (dockable panels). Focus becomes a hide-everything view. It must be easy to
    adjust your view and how you work.
 5. Lite is a minimalist version of the same layout.
@@ -123,7 +123,7 @@ Create a new background, prop, character drawing or other asset, ink/paint it in
 optionally open a flipbook to animate it. The full drawing workflow stays here; the flipbook
 is an addition that can be hidden, not a reason to move drawing capability out of this mode.
 
-**Animate:** a canvas with drawing tools and a simpler Dreams-inspired arrangement. Students
+**Animate:** a canvas with drawing tools and a simpler arrangement. Students
 can draw/paint animation frames directly, place assets made in Draw, and switch the bottom
 editor between **Flipbook / Clips**. Both are views of the same content, selection and clock;
 switching does not copy drawings or convert the document. Motion remains available for deeper
@@ -145,7 +145,7 @@ canvas drawing or navigation. Keep one home per action, remember the arrangement
 provide Reset layout. Simple uses restrained edge trays; Advanced may additionally dock/float
 panels. Opening or collapsing a tray preserves the canvas zoom, rotation and current artwork.
 
-Borrow familiar workflow principles from Procreate/Dreams while making 2Dope's interface,
+Use familiar workflow principles while making 2Dope's interface,
 icons and visual design original. These are requested design requirements, not implemented
 features in full yet. The workspace shell and first local asset loop now exist. Auto Paint is
 noted for later.
@@ -187,7 +187,7 @@ uses the shared layer compositor and removes the 25% floor; see HANDOFF.md for f
 |---|---|---|
 | Purpose | Complete painting/drawing workspace for backgrounds and assets, with optional animation | Draw/paint frames and arrange assets in a simpler animation workspace |
 | Bottom | Optional flipbook; hidden while painting a still asset | Toggle Flipbook / Clips; either can collapse to an edge handle |
-| Layers | Procreate panel: groups, opacity, blend, clip, mask, alpha lock, merge | one row per track in the flipbook; the layers panel for the current frame |
+| Layers | A panel: groups, opacity, blend, clip, mask, alpha lock, merge | one row per track in the flipbook; the layers panel for the current frame |
 | Time | The asset's frames when its optional flipbook is open | The shot's shared clock |
 | Tools | Full painting, ink/colour, layers, selection, transform and adjustments | Canvas and simplified drawing tools, onion, + Frame and timing; extra options in edge trays |
 
@@ -224,10 +224,10 @@ Every mode puts each kind of control in the same zone:
 - **Top left:** where you are and what you do to the document. Gallery, the mode button, Actions (share, canvas, settings, help),
   Adjustments, Selection, Transform.
 - **Top right:** what you draw with. Brush, Smudge, Eraser, Layers, Colour. Fill and Pen go
-  into the brush tool's options, the way Procreate keeps them out of the main row. In Animate,
+  into the brush tool's options, keeping them out of the main row. In Animate,
   Onion joins this row.
 - **Left edge:** a thin sidebar with size, eyedropper, opacity and undo/redo. It can move to the
-  right edge for left-handed students, as in Procreate.
+  right edge for left-handed students.
 - **Bottom:** time-based UI only: optional flipbook in Draw, Flipbook/Clips in Animate, the ruler
   in Timing and timeline in Motion. Each editor can tuck to its edge without changing content.
 - **Popovers, not bars.** Tool options, layers, colour and adjustments open as popovers from
@@ -236,9 +236,9 @@ Every mode puts each kind of control in the same zone:
 - **One source of truth.** A single per-mode list (button, zone, levels it shows at) drives the
   bubbles, the Advanced toolbar and Lite, so the layouts can't drift apart again.
 
-## Simple and Advanced (like Clip Studio Paint), with Focus as a view
+## Simple and Advanced, with Focus as a view
 
-Clip Studio Paint has two interfaces: **Simple mode** for tablets and phones (a fixed, big-button
+Plan two interfaces: **Simple mode** for tablets and phones (a fixed, big-button
 layout with only what you need) and the **standard, advanced** layout (panels you dock, resize and
 rearrange). 2Dope does the same, so it fits portable pads without losing power on a desk.
 
@@ -290,7 +290,7 @@ better default. Ideas, roughly in order of payoff:
    and the last eight colours under the colour dot. Most work uses three brushes.
 3. **Colour drop.** Drag the colour dot onto the canvas to fill (hold to adjust the threshold),
    so Fill needs no tool switch.
-4. **Touch and hold the canvas to pick the layer under your finger** (Procreate's layer select),
+4. **Touch and hold the canvas to pick the layer under your finger**,
    instead of opening Layers to find it.
 5. **Undo instead of "Are you sure?".** Deleting shows "Deleted · Undo" for a few seconds, with no
    confirm dialogs. Nothing modal sits over the canvas.
@@ -311,16 +311,16 @@ better default. Ideas, roughly in order of payoff:
 12. **Feedback without interruptions.** Notices are small toasts at the bottom that never cover
     tools, and they stack and fade.
 
-## Animate: closer to Procreate Dreams
+## Animate: a touch-first timeline
 
 Already there: flipbook tracks, holds with a trim handle, free trim, ripple, pinch-to-zoom time,
-mini flipbook, onion skin, masks and clipping per track, Dreams-style hotkeys, audio waveforms,
+mini flipbook, onion skin, masks and clipping per track, hotkeys, audio waveforms,
 keyframes (in Motion).
 
 Missing, in order of value for students:
 
 1. **Performance recording.** Press Record, then drag, scale or turn a drawing while it plays:
-   the movement is recorded as keyframes in real time (Dreams' signature feature). It turns
+   the movement is recorded as keyframes in real time. It turns
    Motion's keyframes into something students can just act out. It's built on the existing
    keyframe model, with a smoothing pass so a shaky finger gives a clean curve.
 2. **Keyframes in Animate.** A small ◆ row under a track shows its Motion keys. Tap one to jump,
@@ -347,46 +347,13 @@ Missing, in order of value for students:
     while recording (item 1). Full camera control stays in Motion.
 
 First up, small and high-value: 3, 5, 7. Bigger: 1 and 2, which are what make it feel like
-Dreams. Then 6, 4, 8, 9, 10, 11.
+Then 6, 4, 8, 9, 10, 11.
 
-### What Dreams' own app package confirms (checked 2026-10-21)
-
-From the English UI text and file names in a local Dreams 1.0.11 package (read with REA and a
-script; reference only, nothing copied into 2Dope):
-
-- **Rail gestures:** pinch to zoom the timeline, a **three-finger swipe to stretch time or
-  track height**, a quick pinch to fit the whole movie, a **double-tap to focus in**, and a
-  **flick to send the timeline away** for more drawing room. Two- and three-finger taps undo
-  and redo. → Add the three-finger stretch and the flick-away to the rail design; 2Dope's mini
-  flipbook handle is our flick-away.
-- **Settings students can change:** whether a finger can edit the timeline (vs pencil only),
-  whether pinch also rotates the stage, and whether the undo/redo gestures are on. → Add
-  these three to Preferences → Gestures.
-- **Tracks:** add, duplicate, cut/copy/paste tracks, **solo and mute**, show/hide, groups,
-  "convert layers to tracks", and timeline **content** blocks (split, group, lock, rename).
-  → It matches our track plan; add **Convert layers to tracks** for the Draw → Animate handoff.
-- **Timing:** Trim start, Trim end, **Free Trim**, Fill duration, hold frame length,
-  **Snapping** (a toggle), Loop and **Bounce** playback. → Add Bounce (ping-pong) to the play
-  range.
-- **Flipbook is a mode you open on a piece of content** (not on text, video, audio, a group
-  or an empty spot), with a Close Flipbook. → It matches our "double-tap to edit" model.
-- **Keyframes:** ease in, out, in-and-out, with "set all easings" at once, plus warp and
-  distort keyframes. → Add "set all easings" to Motion.
-- **Performing** records move, scale, rotate, opacity, hue, saturation, brightness, blur,
-  sharpen, noise, warp, distort and volume live. → Performance recording should cover more
-  than transforms: start with move, scale, rotate and opacity.
-- **Onion skin:** number of frames, opacity, separate forward and backward colours, and a
-  "blend primary frame" option. → It matches the onion popover plan.
-- **Stage and Backstage:** the area outside the frame can be shown or hidden. → Add a
-  Backstage toggle to the View panel (useful for pans that start off-screen).
-- **Onboarding** is five short videos: welcome, draw, gestures, keyframe, perform. → Our
-  first-run tips can follow the same five topics.
-
-## Procreate tools in both Draw and Animate
+## Painting tools in both Draw and Animate
 
 Draw and Animate share **one tool engine**: the same brushes, smudge, eraser, selection,
 transform, adjustments and colour, in the same places (top-left and top-right zones). Animate
-only adds the rail and its buttons. Procreate's toolset, as the checklist to audit against
+only adds the rail and its buttons. toolset, as the checklist to audit against
 (mark have / partial / missing in step 3, then fill the gaps):
 
 - **Painting:** Brush, Smudge, Eraser with any brush. StreamLine and stabilisation
@@ -406,57 +373,18 @@ only adds the rail and its buttons. Procreate's toolset, as the checklist to aud
 - **Layers:** Alpha lock, Clipping mask, Mask, Blend modes, Opacity, Groups, Merge,
   **Reference** (fill other layers using this one's lines), Select (pixels), Copy.
 - **Text:** a Text layer with fonts, size and alignment (titles, speech for storyboards).
-- **Gestures (Procreate defaults):** two-finger tap undo (hold for rapid undo), three-finger
+- **Gestures:** two-finger tap undo (hold for rapid undo), three-finger
   tap redo, three-finger swipe down for Copy & Paste, four-finger tap Focus, touch-and-hold
   eyedropper, a quick pinch to fit. A **Gesture controls** page in Actions → Preferences lets
-  students change them, as Procreate does.
-
-### What Procreate's own app package confirms (checked 2026-10-21)
-
-From the English UI text and file names in a local Procreate 5.4.9 package (read with REA and a
-script; reference only, nothing copied into 2Dope):
-
-- **Gesture controls are a matrix.** Each action (Smudge, Erase, Assisted drawing, Eyedropper,
-  QuickShape, QuickMenu, Full Screen, Clear layer, Copy & Paste, Layer select, Clone) can be
-  triggered by any of: a finger touch, a **⎇ modifier button** (the square on the sidebar) +
-  touch, touch and hold, a four-finger tap, a three-finger swipe down, or Apple Pencil double-tap,
-  each with a delay setting (Eyedropper Delay, QuickShape Delay, Rapid undo delay). → Build
-  Preferences → Gestures the same way: one row per action, one trigger each, and conflicts flagged.
-  The ⎇ button is the "modify" square in our left sidebar.
-- **Pencil hover:** hovering the Pencil with a finger on the screen changes brush opacity, and a
-  pinch changes brush size. → Add this where the browser reports hover (`pointermove` with
-  pen and no buttons), as an option.
-- **Interface preferences:** dark or light, a **right-hand interface** (the sidebar on the
-  other side), the **Size & Opacity sidebar**, **auto-hide the interface** after a delay
-  while drawing, and **"Fit canvas inside the interface"** (the canvas fits in the free space,
-  or under the bars). → Add the last two to the View panel; they solve "the UI covers my
-  drawing".
-- **Pocket layouts** (the phone version) have their own small layouts and keyboards. → It confirms
-  Lite as a separate, smaller layout of the same app, not just hidden buttons.
-- **Drawing Assist, Page Assist, Animation Assist.** Animation Assist is Procreate's small
-  timeline, with onion frames, onion opacity, onion colours and a **per-frame colour palette**.
-  → Per-frame palettes are a nice extra for Animate (colour scripts).
-- **Palettes:** palette from an image, import, and copy to a new palette. Harmony picker modes.
-  → Add "Palette from image" to the colour popover (great for matching a reference).
-- **Selection:** feathering, add to and subtract from, invert, save and load selections, and
-  selection mask visibility.
-- **Transform:** uniform, non-uniform (freeform), distort, warp and advanced (mesh), with
-  **Magnetics** and snapping in degree steps. → Magnetics belongs in our transform popover.
-- **Liquify modes and Clone** (with clone lock and finger or Pencil choice).
-- **Time-lapse:** recording quality, on for new documents, export as a video, and disable it per
-  document. → It matches the time-lapse plan, plus a per-project off switch for privacy.
-- **Canvas:** crop and resize, resample, canvas info, presets and custom sizes. → It matches
-  the Actions → Canvas plan.
-- **Pressure & Smoothing** is an app-wide page (pressure curve, sensitivity, StreamLine
-  amount and pressure, stabilisation), with a reset. → One page in Preferences, not per brush.
+  students change them.
 
 ## Painterly animation
 
-Painting each frame, like Dreams or paint-on-glass, not only ink-and-colour cels:
+Painting each frame, as in paint-on-glass, not only ink-and-colour cels:
 
 - **Painted frames.** A drawing on a track can be a small paint stack (several layers in one
   frame). The rail still shows it as one cell. Double-tap it to paint it in Draw with every
-  Procreate tool, with the neighbouring frames' onion skin visible there too. Done goes back to
+  painting tool, with the neighbouring frames' onion skin visible there too. Done goes back to
   the same frame.
 - **Paint over the last frame.** + Frame can start from a copy of the previous frame (an option
   next to "on 2s"). Most painterly animation repaints the previous frame rather than starting
@@ -511,7 +439,7 @@ track (and remembers the last choice):
 
 | Type | What it is | Fill |
 |---|---|---|
-| ✏️ **Plain** (the neutral default) | one paint surface per drawing, like Procreate or Dreams | fills on the same surface. Mark another track as **Reference** to fill using its lines. |
+| ✏️ **Plain** (the neutral default) | one paint surface per drawing, as on paper | fills on the same surface. Mark another track as **Reference** to fill using its lines. |
 | 🖋 **Ink & Paint** (today's Line + Fill) | lines on top, colour underneath, kept apart | fills go under the lines automatically |
 | 🎨 **Painted** | each drawing is a paint stack (see Painterly) | per layer, as in Draw |
 
@@ -539,7 +467,7 @@ Each of the three modes has one job for the same picture:
    tracks (sky, hills, trees) that each move at their own speed.
 
 So yes: backgrounds are static in Animate and animatable in Motion. Placing a picture in Animate
-is what lets you draw against it. Performance recording (Dreams) can still move it live from
+is what lets you draw against it. Performance recording can still move it live from
 Animate, which writes Motion keys.
 
 Today's background paint stacks (`cel`-linked layers) migrate into Pictures (step 5).
@@ -552,7 +480,7 @@ Toggling tracks and layers on and off must be one gesture and must react everywh
   `visible` flag and redraw together. No mode keeps its own list. (Today the flipbook's
   "always shown" rules and the Others setting can disagree with what Layers says.)
 - **Swipe the eyes.** Drag down the column of eye boxes on the rail (or in Layers) to hide or
-  show every track you pass, as in Photoshop. The first box decides: hide or show.
+  show every track you pass. The first box decides: hide or show.
 - **Solo.** Press and hold an eye, or Alt + click it, to show only that track. Do it again to
   bring everything back exactly as it was.
 - **Groups toggle together.** A group's eye hides or shows all of its tracks, and the children
@@ -610,9 +538,9 @@ notes on panels.
 
 Order: 1 (views) first, then 3 (script to panels) and 8 (panel → shot), then the rest.
 
-## More consolidation (Procreate's shape, with 2Dope's extras)
+## More consolidation
 
-1. **One Actions menu (🔧), Procreate's tabs:** Add · Canvas · Share · Video · Preferences ·
+1. **One Actions menu (🔧), tabs:** Add · Canvas · Share · Video · Preferences ·
    Help. Every scattered menu folds into it: the ☰ menu, the Full top bar's extras and the
    settings dialogs.
    - **Add:** photo, file (PSD, ORA, GIF, image sequence), text, a picture from the shelf, audio.
@@ -623,7 +551,7 @@ Order: 1 (views) first, then 3 (script to panels) and 8 (panel → shot), then t
    - **Preferences:** interface (Simple / Advanced), handedness, button size, gestures, pencil
      pressure curve, Lite, autosave.
 2. **Tap a tool again for its library.** Tap Brush once to pick it and again to open the brush
-   library, as Procreate does. The same goes for Smudge, Eraser and Colour. Separate "library" and
+   library. The same goes for Smudge, Eraser and Colour. Separate "library" and
    "settings" buttons go away.
 3. **Every panel is the same panel.** One popover component (title, optional tabs, a handle to
    dock it in Advanced) for Layers, Colour, Brushes, Effects, Onion, View and Actions. Students
@@ -631,12 +559,12 @@ Order: 1 (views) first, then 3 (script to panels) and 8 (panel → shot), then t
 4. **Selection and Transform are temporary modes.** While one is active, its small toolbar
    appears at the bottom; tap the tool again (or Done) and it disappears. Nothing about them
    stays on screen otherwise.
-5. **Each brush remembers its size and opacity** (Procreate does). Double-tap the size or
+5. **Each brush remembers its size and opacity**. Double-tap the size or
    opacity slider to type a value, and press and hold a slider to add a favourite size.
 6. **Time-lapse replay.** Record the drawing process automatically (cheap: the strokes are
    already recorded). Play it back from Video and export it. Students love it, and teachers get
    evidence of the process for marking.
-7. **Gallery like Procreate's:** stacks (drag one project onto another), swipe for Share /
+7. **Gallery's:** stacks (drag one project onto another), swipe for Share /
    Duplicate / Delete, and a press and hold to preview the animation playing in its thumbnail.
 8. **Share as cards:** 🎓 Hand in, 🎞 GIF, 🎬 Video, 🧊 Blender, 🖼 Frames. One tap uses the
    last settings, and ⋯ on a card opens its options. Fewer forms.
@@ -695,7 +623,7 @@ The same feel rules as the rail, for every panel and button:
 - **One look.** One set of sizes (touch targets ≥ 44 px), radii, spacing and icon sizes, as CSS
   tokens, instead of per-panel values. That's what makes the screen feel balanced.
 
-## The rail (flipbook timeline): smooth like Dreams
+## The rail (flipbook timeline): smooth
 
 This is the part students touch most in Animate, so it needs to feel physical: zoom, pan and
 move things at 60 fps on an iPad, with the content following the fingers exactly.
@@ -717,9 +645,9 @@ move things at 60 fps on an iPad, with the content following the fingers exactly
 - **Draw the rail on a canvas** (one `<canvas>` for the cells and ruler, with a thin DOM layer for
   the track headers). Zoom and pan become a transform. Only the visible frames are drawn, and
   thumbnails come from a cache, so the cost doesn't grow with the length of the shot.
-- **Gestures, like Dreams:**
+- **Gestures:**
   - Two fingers: pinch to zoom time **and** drag to pan, together, anchored under the fingers.
-    Pinching vertically changes track height (Dreams' row size).
+    Pinching vertically changes track height.
   - A flick pans with momentum and a soft edge bounce.
   - One finger on empty rail: scrub (unchanged). On the ruler: set the playhead.
   - **Touch and hold a drawing to lift it** (it pops up slightly). Then drag it in time or to
@@ -749,7 +677,7 @@ move things at 60 fps on an iPad, with the content following the fingers exactly
   `core/timeline.ts`, as `addFrameHere` and `fillHold` are today).
 - Then a real iPad check with Pencil and fingers before it ships.
 
-This should come **right after the Draw / Animate split (step 4)**, before the new Dreams
+This should come **right after the Draw / Animate split (step 4)**, before the new
 features, because performance recording, keyframes in Animate, play range and cycles all
 sit on this rail.
 
@@ -809,7 +737,7 @@ Lite is for phones and older tablets. It uses the same zones with fewer things i
    or uses the whole screen under the bars. This replaces the per-bar CSS offsets
    (`--top-clear`, `--fit-top`, `--flip-h`, `--tools-bottom`) that cause the "fit doesn't clear
    the toolbar" bugs: one function measures the free rectangle.
-4. **Timeline editing with the pencil only** (option, Dreams). When on, fingers on the rail
+4. **Timeline editing with the pencil only** (option). When on, fingers on the rail
    only scroll and zoom, and resting hands can't move or trim frames.
 
 **Features (go into Phases 3, 5, 6 and 8):**
@@ -818,7 +746,7 @@ Lite is for phones and older tablets. It uses the same zones with fewer things i
    in one tap. It's the Draw → Animate handoff (Phase 3).
 6. **Fill layer.** A solid-colour layer, filling the canvas, that takes its colour from a swatch.
    It's the simplest background (Phase 5).
-7. **Colour per frame or scene.** A palette attached to a frame or a Story scene (Procreate's
+7. **Colour per frame or scene.** A palette attached to a frame or a Story scene (a
    per-frame palette). It gives a colour script in Story and keeps characters consistent in
    Animate (Phase 6).
 8. **Sample projects.** Two or three small projects in the gallery: a bouncing ball, a walk
@@ -828,7 +756,7 @@ Lite is for phones and older tablets. It uses the same zones with fewer things i
    look the same on every school iPad (Phase 5, with Text).
 10. **Small animated tips, not videos.** The five first-run topics (welcome, draw, gestures,
     keyframes, perform), each as a short animated demo drawn by the app or a small looping
-    animation. Dreams uses about 58 MB of video for this; we stay light, especially in Lite
+    animation. Recording video for this is heavy; we stay light, especially in Lite
     (Phase 8).
 
 **Bigger, later (Phase 9):**
@@ -862,10 +790,10 @@ Small fixes that don't wait for the redesign:
    ✏️ Draw, ⏱ Timing, 🎬 Motion, 📤 Share).
 5. **Draw's tool row is ten buttons on one side.** Brush, Smudge, Vector, Eraser, Fill, Select,
    Adjust, Colour, Layers and Reference all sit at the top right. → Move Select and Adjust to the
-   top left now (Procreate's split: document actions left, painting tools right). It's the first
+   top left now. It's the first
    step of the new layout.
 6. **The "🖌️ Brushes" chip repeats the Brush button.** → Tapping Brush again opens the library
-   (Procreate) and the chip goes away.
+ and the chip goes away.
 7. **The flipbook's track box hides the track name.** The 46 px eye/tick box sits over the
    name ("Drawing" is barely visible). → The name beside the box, cut off with … if long, with
    the full name on hold.
@@ -916,17 +844,17 @@ These can ship before Phase 1 or alongside it; each is small and visible to stud
 
 **Phase 4: the rail**
 
-10. The canvas-drawn rail with Dreams gestures (pinch-pan, momentum, lift-and-drag, trim both
+10. The canvas-drawn rail with touch gestures (pinch-pan, momentum, lift-and-drag, trim both
     ends, snapping, auto-scroll), and the 1,000-frame performance test.
 
-**Phase 5: Draw like Procreate**
-11. The Procreate layers panel in Draw; Advanced docked panels.
+**Phase 5: Draw**
+11. The layers panel in Draw; Advanced docked panels.
 12. Tool gaps from the checklist (adjustments, selection modes, transform modes, text,
     colour tabs, Reference layers, Fill layer, Text with bundled fonts), one at a time.
 13. QuickMenu, recent brushes and colours, ColorDrop, hold to select the layer, brushes that
     remember their size, tapping a tool again for its library, gesture controls.
 
-**Phase 6: Animate like Dreams**
+**Phase 6: Animate**
 
 14. Quick wins: play range (first version built 2026-10-23), animate on 2s and 3s, the onion popover, colour per frame or scene.
 15. Keyframes in Animate. Performance recording was excluded by the user on 2026-10-23.
@@ -963,6 +891,6 @@ in the browser on a separate origin, and an iPad pass (Pencil, memory, Lite) bef
 
 ## Still to decide
 
-- Should Fill stay one tap away at Focus? Students fill a lot; in Procreate it is a colour drag.
-  Proposal: drag the colour dot onto the canvas fills (Procreate's ColorDrop) at every level,
+- Should Fill stay one tap away at Focus? Students fill a lot; it could be a colour drag.
+  Proposal: drag the colour dot onto the canvas fills at every level,
   and the Fill button shows in Advanced.

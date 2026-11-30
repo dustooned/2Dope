@@ -138,7 +138,7 @@ paintTarget.className = 'paint-target';
 paintTarget.addEventListener('click', () => layerCards.toggle(paintTarget));
 document.querySelector('#stage')?.append(paintTarget);
 
-// QuickShape: after a snap, an Edit shape button (Procreate style) to switch the shape or keep the stroke
+// QuickShape: after a snap, an Edit shape button to switch the shape or keep the stroke
 const shapeBtn = document.createElement('button');
 shapeBtn.type = 'button';
 shapeBtn.className = 'shape-pop';
@@ -173,7 +173,7 @@ const openShapeMenu = (anchor: HTMLElement) => {
 shapeBtn.addEventListener('click', () => openShapeMenu(shapeBtn));
 for (const b of partButtons) b.addEventListener('click', () => app.togglePart(b.dataset.partEye === 'fill' ? 'fill' : 'line'));
 for (const b of planeButtons) b.addEventListener('click', () => app.setPlane(b.dataset.plane === 'fill' ? 'fill' : 'line'));
-// tapping the tool you already use opens the brush library (Procreate style)
+// tapping the tool you already use opens the brush library
 for (const b of toolButtons)
   b.addEventListener('click', () => {
     const t = b.dataset.tool as Tool;
@@ -457,7 +457,7 @@ app.onToolChange = chain(app.onToolChange, () => effectsPanel.follow());
 app.onFrameChange = chain(app.onFrameChange, () => effectsPanel.frameChanged());
 if (app.device.lite) setEffectCacheBudget(32 * 1024 * 1024);
 app.openEffects = (id) => effectsPanel.show(id);
-// Media (Procreate Dreams style): pictures, movies and sounds each become a track from frame 1
+// Media: pictures, movies and sounds each become a track from frame 1
 const media = mediaPicker(app, audioTracks);
 app.pickMedia = media;
 app.pickAssetMedia = media.pickAssets;
@@ -750,9 +750,9 @@ app.onToolChange = chain(app.onToolChange, () => quick.update());
     });
   }
 }
-// Draw's flipbook (Procreate Dreams style): frames as pages on tracks under the canvas; Draw's default view.
+// Draw's flipbook: frames as pages on tracks under the canvas; Draw's default view.
 const flipMode = new FlipMode(app, $('#stage'));
-// Reference (Procreate style): a floating window of pictures to draw from, or the whole canvas
+// Reference: a floating window of pictures to draw from, or the whole canvas
 // the Reference window (a second view of the work) loads the first time it opens
 let referenceWindow: ReferenceWindow | null = null;
 const reference = {

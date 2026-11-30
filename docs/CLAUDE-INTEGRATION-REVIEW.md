@@ -17,7 +17,7 @@ Branch: `codex/integration-review`, started from freshly fetched `origin/main` a
 
 The selection branch is already an ancestor of UI clarity; its feature was included once. Cherry-picking QuickShape required resolving `HANDOFF.md` by preserving both reports and `ui/rails.ts` by keeping exactly one group-entry click handler. Manual and audio/CSS changes combined automatically and were checked in the build. No application behavior was rewritten to resolve the overlap.
 
-Copied all 11 pending research Markdown documents from main into this review checkout byte-for-byte and verified matching hashes, preserving their originals. They are historical evidence/proposals, not implementation status. Start at [manual queue](MANUAL-REA-QUEUE.md), [layers/UI study](LAYERS-MASKS-AND-UI-STUDY.md) and [selection/transform study](SELECTION-TRANSFORM-MANUAL-STUDY.md). Earlier branch handoffs remain intact; their separate/not-integrated status is superseded only for this review branch.
+Copied all 11 pending research Markdown documents from main into this review checkout byte-for-byte and verified matching hashes, preserving their originals. They are historical evidence/proposals, not implementation status. Earlier branch handoffs remain intact; their separate/not-integrated status is superseded only for this review branch.
 
 ## Fresh verification of the combined build
 

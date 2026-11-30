@@ -6,7 +6,7 @@ User direction recorded 2026-10-15 for Claude and Codex. This is a planning hand
 
 - Add an audio scrubbing toggle so users can choose whether moving the playhead previews sound.
 - Import media generally, rather than treating audio as a separate, rigid exception.
-- Make animation timeline interaction more free flowing, with Procreate Dreams as the interaction reference named by the user.
+- Make animation timeline interaction more free flowing.
 - Give Draw a freely arranged timeline: users create rails and groups spanning the animation, place content in time, and work with ripple editing.
 - Preserve expandable groups, layers and sublayers so detail can be revealed without overwhelming the timeline.
 - Carry the same structure and timing naturally between Draw, Time and Motion; Board should stay synchronized with the shared project.
@@ -32,9 +32,9 @@ This records the requested direction only. No fill algorithm, tool behavior or a
 
 ### Draw selection, transform and warp (user steering, 2026-10-15)
 
-User request: lasso artwork in Draw, transform the animation/artwork, and offer basic and advanced mesh warp controls inspired by Procreate. This belongs to the same reusable spatial Selection tool requested for selected-area Fill, not a separate lasso implementation for every action.
+User request: lasso artwork in Draw, transform the animation/artwork, and offer basic and advanced mesh warp controls. This belongs to the same reusable spatial Selection tool requested for selected-area Fill, not a separate lasso implementation for every action.
 
-**Manual evidence checked:** [Procreate Warp](https://help.procreate.com/procreate/handbook/transform/transform-warp) describes dragging corners, sides or the mesh, with Advanced Mesh exposing individual intersection nodes. [Dreams Draw & Paint Transform](https://help.procreate.com/dreams/handbook/draw-and-paint/transform) describes Uniform, Freeform, Distort and Warp on drawings/Flipbook layers or selections, with Advanced Mesh only in Warp. This establishes reference interactions, not their implementation or an exact grid resolution.
+**Wanted behaviour:** drag corners, sides or the mesh, with an advanced mesh exposing individual intersection nodes; Uniform, Freeform, Distort and Warp on drawings or selections.
 
 **Proposed 2Dope workflow:** Select → move/rotate/scale → optionally Distort or Warp → Apply/Cancel. Default to proportional scaling; expose independent-axis scale, flips and numeric position/size/angle plus pixel nudges for precision. Offer a simple grid first, with Advanced Mesh revealing finer node control in the same context. Keep advanced controls folded until requested. Reset restores the transform session's original state.
 

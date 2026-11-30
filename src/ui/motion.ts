@@ -287,7 +287,7 @@ export class MotionPanel {
       this.easeBtns.set(e.id, b);
       ease.append(b);
     }
-    // one side only (After Effects' Easy Ease Out / In on the first / next key), and the named curves
+    // one side only, and the named curves
     this.sideBtns = [
       btn('Ease in only', 'Starts slow; the end of the segment keeps its easing. Applies to the selected keys.', () => ed.setEaseSide('out')),
       btn('Ease out only', 'Slows down into the next key; the start keeps its easing. Applies to the selected keys.', () => ed.setEaseSide('in')),
@@ -959,7 +959,7 @@ export class MotionPanel {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Scrub a value: press on a number and drag left / right (After Effects' hot text). A tap with
+  // Scrub a value: press on a number and drag left / right. A tap with
   // no drag still opens the type-a-value box. On a pair (position, scale) the half you press picks
   // x or y; scale moves both when they were equal.
 

@@ -9,7 +9,7 @@ import { askText, confirmBox } from './dialogs';
 import { el } from './dom';
 
 /**
- * Draw's rails (Procreate Dreams style): every layer of the shot as a row on one timeline, in
+ * Draw's rails: every layer of the shot as a row on one timeline, in
  * stacking order (front on top), on the same clock and zoom as the frame bar. The layer you draw
  * on is the big, editable row (the strip's own blocks); the others are slim rows you tap to draw
  * on them. Each layer folds open to show its LINE and FILL sublayers; groups (precomps) fold open

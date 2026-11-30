@@ -242,7 +242,7 @@ export function fillFrom(map: FillMap, sx: number, sy: number, exact = false, se
 }
 
 // ---------------------------------------------------------------------------------------------
-// Lasso fill: fill every closed area inside a drawn loop (Clip Studio's "enclose and fill")
+// Lasso fill: fill every closed area inside a drawn loop
 
 export interface Area {
   mask: Uint8Array;
@@ -340,7 +340,7 @@ export function lassoFill(map: FillMap, poly: Area, minInside = 0.9, maxRegions 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Leftover brush: scrub over specks the fill missed (Clip Studio's "paint unfilled area")
+// Leftover brush: scrub over specks the fill missed
 
 export interface Hole {
   /** Pixel indices to paint. */

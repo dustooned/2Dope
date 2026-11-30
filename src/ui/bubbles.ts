@@ -502,7 +502,7 @@ export class Bubbles {
   private toolsFor(ws: Workspace, expanded = false): [ToolKey, string, string][] {
     const draw: [ToolKey, string, string][] = [['brush', 'Brush', 'brush'], ['smudge', 'Smudge', 'smudge'], ['pen', 'Vector', 'pen'], ['eraser', 'Eraser', 'eraser'], ['eyedrop', 'Eyedropper', 'eyedrop'], ['fill', 'Bucket fill', 'fill'], ['select', 'Select', 'lasso'], ['transform', 'Transform', 'transform'], ['adjust', 'Adjustments', 'adjust'], ['letter', 'Letter (captions)', 'letter']];
     // Draw and Flip (the flipbook) draw with every tool; Flip's layers are pages' layers
-    // Focus: what a flipbook needs (Procreate Dreams' simplest drawing screen)
+    // Focus: what a flipbook needs
     const assets: [ToolKey, string, string] = ['assets', 'Move assets', 'freeform'];
     if (ws === 'draw' || ws === 'animate') {
       const anim: [ToolKey, string, string][] = [['play', 'Play', 'play'], ['onion', 'Onion skin', 'onion'], ['prevdraw', 'Previous drawing', 'prev'], ['nextdraw', 'Next drawing', 'next'], ['insert', 'New drawing', 'newframe'], ['dup', 'Duplicate drawing', 'dupframe'], ['del', 'Delete drawing', 'delframe'], ['fx', 'Effects', 'fx'], ...VIEW_TOOLS];
@@ -944,7 +944,7 @@ export class Bubbles {
       }
       add(...this.cmd('fill.selection'), this.customizeChip('fill'));
     } else if (row === 'select') {
-      // how to select (Procreate's modes) and how a new selection combines with this one
+      // how to select and how a new selection combines with this one
       const shapes: [SelectShape, string, string, string][] = [
         ['free', 'Freehand', 'Draw round what you want', 'lasso'],
         ['poly', 'Polygon', 'Tap corners (drag to place one exactly); tap the first dot or press Enter to close', 'selpoly'],

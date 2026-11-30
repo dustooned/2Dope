@@ -26,7 +26,7 @@ export function mediaKind(name: string, type: string): Kind | null {
 }
 
 /**
- * One picker for everything you bring in (Procreate Dreams style): each picture, movie or sound
+ * One picker for everything you bring in: each picture, movie or sound
  * becomes its own track on the timeline from frame 1. A picture is an object layer for the whole
  * shot, a movie is a layer of frames (plus its sound, when it has one), a sound is a clip.
  */

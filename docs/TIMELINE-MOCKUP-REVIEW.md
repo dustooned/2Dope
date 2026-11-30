@@ -6,7 +6,7 @@ Preview: [local review copy](../../timeline-design-preview.html). Editable inlin
 
 ## What to review
 
-1. Use **Example → Before / After** for Move, Trim beside neighbor, Ripple trim, Close gap and Group. These are proposed outcomes, not measurements of Dreams.
+1. Use **Example → Before / After** for Move, Trim beside neighbor, Ripple trim, Close gap and Group. These are proposed outcomes, not measurements.
 2. Switch **Draw / Time / Motion / Board**. Time shows frame counts, Motion reveals a key row, and Board adds panels. Shared placement and paint target remain recognizable. These are deliberately simplified views, not full X-sheet or Motion editors.
 3. Fold groups or reveal Line/Fill using the arrows. Fixed music stays separate. The active paint target remains explicit even when a group is selected.
 4. Review **Create / Import** placement and **Scrub audio** near playback. Those controls illustrate entry points: they do not import files or produce sound. Video is labeled for later.
@@ -24,7 +24,7 @@ All examples use an eight-second, 24-fps composition (192 frames); the playhead 
 | Close gap | A: 24–71, B: 96–143 | B: 72–119; its linked voice follows; fixed music stays |
 | Group | Character and Scenery separate | Shot group wraps them without changing placement, appearance or paint target |
 
-Group rendering, arbitrary clips per layer and broader ripple scope remain design decisions from [the addendum](DREAMS-PROCREATE-DESIGN-ADDENDUM.md). This preview is not an approved schema design. Its generated wave pattern is illustrative, not source audio.
+Group rendering, arbitrary clips per layer and broader ripple scope remain design decisions still open. This preview is not an approved schema design. Its generated wave pattern is illustrative, not source audio.
 
 ## Actual verification
 

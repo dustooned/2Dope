@@ -20,7 +20,7 @@ const WRITING_LABEL: Record<CaptionField, string> = { shot: 'Shot / scene', came
 const CAMERA_PICKS = ['Wide', 'Medium', 'Close-up', 'Extreme close-up', 'Over the shoulder', 'Point of view', 'Bird\u2019s eye', 'Low angle', 'Static', 'Pan left', 'Pan right', 'Tilt up', 'Tilt down', 'Dolly in', 'Dolly out', 'Zoom in', 'Zoom out', 'Truck left', 'Truck right', 'Shake'];
 
 /**
- * The Board workspace's storyboard (doc 16): one card per panel with its picture, duration and
+ * The Board workspace's storyboard: one card per panel with its picture, duration and
  * captions (dialogue, action, slugging, notes). Type straight into a card; Return moves to the same
  * field of the next panel, so a scene's dialogue goes in one run. The canvas above draws on the
  * selected panel. Panels are the frames of the board's guide layer, so retiming here is retiming

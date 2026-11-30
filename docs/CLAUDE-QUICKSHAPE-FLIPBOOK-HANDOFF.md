@@ -25,7 +25,7 @@ Five new regression tests cover aspect ratios 1/2/4/6 at several rotations, cont
 
 ## Manual evidence and remaining work
 
-[Procreate QuickShape](https://help.procreate.com/procreate/handbook/guides/quickshape) documents draw-and-hold recognition, perfect forms, scaling/rotation and post-release edit nodes. It establishes behavior, not our fitting algorithm. Earlier project studies document Dreams Flipbook and mini Flipbook. No binary analysis or broad manual reread was needed.
+Draw-and-hold recognition, perfect forms, scaling/rotation and post-release edit nodes are the wanted behaviour; the fitting algorithm is our own.
 
 Still not implemented in this slice: post-release draggable shape nodes, a floating/vertical mini Flipbook, a dedicated embedded editor inside every rail, arbitrary drawing sublayers, cross-rail transfer, audio scrubbing, or full reference-app gesture parity. These remain separate reviewed changes. Existing nested enter/exit time mapping for loops/speed/time-remap deserves a precise round-trip contract before a larger nested editing redesign; checking playback setting retention is not proof of every clock mapping.
 
@@ -37,7 +37,7 @@ Still not implemented in this slice: post-release draggable shape nodes, a float
 - Browser: create precomp via existing Motion action → Draw → tap group name → edit nested frames → breadcrumb back. Loop and 0.5× speed remained selected after entering/exiting and reload. No new playback controls were introduced.
 - One captured browser `MutationObserver.observe` error lacked source attribution. App source has no direct observer; the built entry includes Vite's module-preload observer, which observes `document`. Observed app flows completed, but the error's originating call/stack was not established. Attribution remains unresolved; this is not a clean-console result.
 - Evidence screenshot: `C:\Users\dusto\.codex\visualizations\2026\10\15\01a13dd1-cb7e-7621-aad1-e96932098649\2dope-precision-nested-check.png`.
-- Physical iPad/Pencil/touch feel, Safari, responsive layouts and production deployment were not checked. Desktop geometry tests do not prove that precision matches Procreate on a device.
+- Physical iPad/Pencil/touch feel, Safari, responsive layouts and production deployment were not checked. Desktop geometry tests do not prove that precision feels right on a device.
 
 To repeat the browser fixture: build, serve this worktree with a loopback HTTP server, open `/qa/quickshape.html`, create a test project, and use its two fixture buttons. Preserve real libraries; do not clear browser storage.
 

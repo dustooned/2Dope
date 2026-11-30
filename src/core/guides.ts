@@ -1,5 +1,5 @@
 /**
- * Drawing guides (Procreate's Drawing Guide): a 2D grid, an isometric grid, and one- or two-point
+ * Drawing guides: a 2D grid, an isometric grid, and one- or two-point
  * perspective. With Assisted drawing on, a stroke settles on the guide direction closest to the
  * way it starts and stays on that straight line.
  */

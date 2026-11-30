@@ -2,7 +2,7 @@
 
 ## Assignment
 
-Implement the first usable vector-brush milestone described below. The goal is natural freehand drawing with editable lines and custom brush styles, informed by CLIP STUDIO PAINT's capabilities. Build an original 2Dope implementation using the existing project and animation system.
+Implement the first usable vector-brush milestone described below. The goal is natural freehand drawing with editable lines and custom brush styles. Build an original 2Dope implementation using the existing project and animation system.
 
 This is an implementation assignment when the user gives it to you. The earlier research and roadmap alone did not authorize application changes. Complete the milestone, including validation and documentation; do not stop after an architecture proposal or the initial prototype. Committing, pushing, merging and deploying are outside this assignment.
 
@@ -13,17 +13,14 @@ Work in `E:\2026\Dev\Apps\2Dope\beta`, the application repository. The parent di
 Read these before editing:
 
 1. `AGENTS.md`, the latest current-state section of `HANDOFF.md`, and `ARCHITECTURE.md`.
-2. `docs/research/clip-studio-paint/VECTOR-BRUSH-REA-2026-10-30.md`.
-3. `docs/research/clip-studio-paint/VECTOR-BRUSH-IMPLEMENTATION-PLAN.md`.
 4. `docs/project-format.md` and `docs/export-format.md` before changing persistence or rendering output.
 
 Check current Git status and owning source. Preserve all pre-existing changes, including research files and pen/tablet work. Historical handoff test results are not your validation. Avoid switching a shared checkout underneath concurrent work or including unrelated changes in your delivery.
 
 ## Evidence boundary
 
-REA verified shipped tool and brush-preset databases and decompiled three vector functions in `iswCoreTG.dll`. That DLL identifies itself as a legacy IllustStudio component and has an observed XPG file-plugin dependency. Its use by CSP 5.0.4's live brush renderer was not established. The modern executable's Ghidra analysis did not complete, including a 30-minute reduced-profile attempt.
 
-Use the research to understand capabilities and engineering constraints. Do not describe the legacy functions as the recovered modern CSP engine, claim pixel-identical behavior, or copy extracted brush artwork into the app. Exact modern internals and measured physical pen feel remain open questions.
+Do not claim pixel-identical results.
 
 Do not rerun the lengthy native analysis as a prerequisite to implementing this milestone. The saved evidence is sufficient for the proposed original design.
 
@@ -133,4 +130,4 @@ Run `npm test`, then `npm run build`, and the affected browser fixtures/flows on
 
 Update `HANDOFF.md`, `ARCHITECTURE.md` and the relevant format documents for the final implementation. Update the manual and `UPDATES` for user-facing behavior. Report changed files, actual checks, remaining limits, and where to open the demonstration.
 
-Finish with a concrete, tested milestone. State which later features remain deferred and which hardware comparisons were unavailable. Do not claim CSP equivalence or real Wacom/Apple Pencil validation from synthetic browser input. Leave the work reviewable and uncommitted unless the user separately requests a commit or release.
+Finish with a concrete, tested milestone. State which later features remain deferred and which hardware comparisons were unavailable. Do not claim equivalence or real Wacom/Apple Pencil validation from synthetic browser input. Leave the work reviewable and uncommitted unless the user separately requests a commit or release.

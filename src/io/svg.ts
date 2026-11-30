@@ -1,5 +1,5 @@
 /**
- * SVG export of a drawing's vector lines (the hand-off format Clip Studio and Illustrator read).
+ * SVG export of a drawing's vector lines (the hand-off format other drawing programs read).
  *
  * Each line becomes one stroked path along its centreline, with round caps and joins, its colour,
  * opacity and its average drawn width. SVG strokes have one width, so the per-point width profile

@@ -3,7 +3,7 @@ import { addFrameHere, fillHold } from './timeline';
 
 const ex = () => [{ drawing: 'a', length: 1 }, { drawing: 'b', length: 4 }, { drawing: 'c', length: 1 }];
 
-describe('Flip add frame and fill (Procreate Dreams style)', () => {
+describe('Flip add frame and fill', () => {
   it('adds a page right after a one-frame drawing', () => {
     const r = addFrameHere(ex(), 0, 'n');
     expect(r.ex.map((e) => `${e.drawing}${e.length}`)).toEqual(['a1', 'n1', 'b4', 'c1']);

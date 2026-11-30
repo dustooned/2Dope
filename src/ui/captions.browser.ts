@@ -178,7 +178,7 @@ await check('Canvas handles: bend a tail, straighten it, and widen the balloon',
 });
 
 await check('Balloon looks: presets, spikes, and an imported SVG shape that the words fit inside', async () => {
-  // the reference balloon from the owner (an Affinity export with nested group transforms)
+  // the reference balloon from the owner (an SVG export with nested group transforms)
   const svg = '<svg width="944px" height="433px" version="1.1" xmlns="http://www.w3.org/2000/svg"><g transform="matrix(1,0,0,1,-627.125518,-358.125518)"><g transform="matrix(4.166667,0,0,4.166667,1464.321929,440.921296)"><path d="M0,64.003C21.343,51.227 24.604,6.013 -16.604,-4.319C-47.953,-12.179 -146.645,-11.544 -171.203,-2.887C-195.562,5.7 -201.469,55.698 -164.718,65.592C-125.379,76.182 -41.396,76.162 -9.79,67.818L0,64.003Z" style="fill:white;stroke:rgb(35,31,32);stroke-width:2px;"/></g></g></svg>';
   const pts = svgOutline(svg)!;
   expect(pts && pts.length > 100, 'SVG outline not read');

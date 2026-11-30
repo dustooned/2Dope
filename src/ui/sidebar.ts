@@ -7,7 +7,7 @@ export const sizeToT = (size: number) => Math.sqrt(Math.max(0, Math.min(1, (size
 export const tToSize = (t: number) => Math.round(1 + (MAX_SIZE - 1) * Math.max(0, Math.min(1, t)) ** 2);
 
 /**
- * The floating sidebar on the canvas (as in Procreate Dreams): brush size on top, opacity below,
+ * The floating sidebar on the canvas: brush size on top, opacity below,
  * then undo and redo. Sliders work by touch: touch anywhere to jump there, drag up or down to
  * change. Dragging sideways first slows the slider to a quarter for fine steps. Arrow keys work
  * when focused.

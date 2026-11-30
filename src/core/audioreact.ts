@@ -1,5 +1,5 @@
 /**
- * Audio React (after FreqReact's reactors, as a bake): analyse a clip's audio offline, one value
+ * Audio React: analyse a clip's audio offline, one value
  * per frame for a frequency band, shape it into motion (Pulse, Elastic, Oscillate, Flicker) and
  * write ordinary keyframes. No expressions and no live analysis: the keys are the result, so
  * playback, undo, autosave and every export agree. Pure functions, no globals.
@@ -107,7 +107,7 @@ function wave(shape: OscShape, t: number): number {
 export const pulse = (env: number, intensity: number) => env * intensity;
 
 /**
- * Elastic (FreqReact): `e = triangle(τ·10) / exp(τ·decay) · mod`, where τ is the time since the last
+ * Elastic: `e = triangle(τ·10) / exp(τ·decay) · mod`, where τ is the time since the last
  * hit, `decay = linear(elasticity, 1, 100, 2, 0.1)` and `mod = linear(elasticity, 1, 100, 0.9, 0.55)`;
  * the wobble's size is the hit's loudness. Before the first hit it is still.
  */

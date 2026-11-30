@@ -1,5 +1,5 @@
 /**
- * Layer effects (After Effects style): an ordered stack on a drawings layer, each aimed at the
+ * Layer effects: an ordered stack on a drawings layer, each aimed at the
  * layer's Line, its Fill, or the whole layer. Effects belong to the layer, not to its drawings,
  * so the drawings stay clean and one drawing can look different on different layers.
  *

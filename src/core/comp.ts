@@ -8,7 +8,7 @@ import { soundStart, type SoundClip } from './audio';
 import { parallaxOffset, type ParallaxControl } from './parallax';
 
 /**
- * Comps and layers (design doc 11 §2). One project holds several comps: the shot and any
+ * Comps and layers. One project holds several comps: the shot and any
  * precomps. A comp is a stack of layers, top first. Every view (flipbook strip, X-sheet, layers)
  * reads and edits this one tree.
  *
@@ -19,7 +19,7 @@ import { parallaxOffset, type ParallaxControl } from './parallax';
 export type BlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'add';
 export const BLEND_MODES: BlendMode[] = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'add'];
 
-/** Layer transform, After Effects style: position of the anchor point, scale %, rotation °, opacity %. */
+/** Layer transform: position of the anchor point, scale %, rotation °, opacity %. */
 export interface Transform {
   anchor: Prop<Vec2>;
   position: Prop<Vec2>;
@@ -70,7 +70,7 @@ interface LayerBase {
   transform: Transform;
   /**
    * A guide layer (the storyboard / animatic, references): shown in every view, left out of
-   * exports unless `guideExport` is on (After Effects' guide layers).
+   * exports unless `guideExport` is on.
    */
   guide?: boolean;
   guideExport?: boolean;
@@ -87,18 +87,18 @@ interface LayerBase {
    * plain linked art layers (they render the same).
    */
   painted?: boolean;
-  /** A still layer (background, object): one drawing held for the whole shot, like a Procreate layer. */
+  /** A still layer (background, object): one drawing held for the whole shot. */
   still?: boolean;
-  /** Clipping mask: shows only where the first unclipped layer below has paint (Procreate's clipping mask). */
+  /** Clipping mask: shows only where the first unclipped layer below has paint. */
   clip?: boolean;
   /** Alpha Lock: brushes change only pixels that already have paint. */
   alphaLock?: boolean;
   /**
-   * Adjustment layer (After Effects): its own drawing is not shown; its effects work on everything
+   * Adjustment layer: its own drawing is not shown; its effects work on everything
    * below it in the comp, mixed in by the layer's opacity. Older builds draw it as an ordinary layer.
    */
   adjust?: boolean;
-  /** Reference (Procreate): Fill and ColorDrop on any layer use this layer's lines as edges. */
+  /** Reference: Fill and ColorDrop on any layer use this layer's lines as edges. */
   reference?: boolean;
   /** Layer mask: a drawing whose paint hides this layer (on every frame); erasing it reveals again. */
   mask?: string;
@@ -273,7 +273,7 @@ export interface Comp {
   folder: string | null;
   /** Top of the stack first. */
   layers: Layer[];
-  /** Properties exposed to instances (After Effects' Essential Properties, simplified). */
+  /** Properties exposed to instances. */
   pins: Pin[];
 }
 
@@ -613,7 +613,7 @@ export function positionSpace(c: Comp, l: Layer, compFrame: number, parallax = t
   return parallax ? shifted(c, l, compFrame, m) : m;
 }
 
-/** Opacity 0..1 at a comp frame (not inherited from parents, as in After Effects). */
+/** Opacity 0..1 at a comp frame (not inherited from parents). */
 export function opacityAt(l: Layer, compFrame: number): number {
   return Math.min(1, Math.max(0, valueAt(l.transform.opacity, layerFrame(l, compFrame)) / 100));
 }
@@ -692,7 +692,7 @@ export function isPlainFlipbook(c: Comp): boolean {
 }
 
 /**
- * Parent a layer (or unparent with null) without it jumping: like After Effects, its position,
+ * Parent a layer (or unparent with null) without it jumping: its position,
  * rotation and scale are re-expressed in the new parent's space at `compFrame`. Animated values
  * are offset by the same amount at every key. Refuses parent loops (returns false).
  */

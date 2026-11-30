@@ -8,7 +8,7 @@
 2. **Effects foundation + Line boil** (Motion).
 3. **Gradient fills** for the Fill bucket.
 4. **Texture fill, Noise / grain, Turbulent displace.**
-5. **Dither** (RetroDither-style, our own implementation of public algorithms).
+5. **Dither** (our own implementation of public algorithms).
 6. **Polish pass + iPad test.**
 
 ## 2. Effects foundation
@@ -36,7 +36,7 @@
 
 ## 5. Dither
 
-From the RetroDither manual (the plugin's binaries were inspected only to confirm its menu text is not readable; no code was used): palette, algorithm, downscale, threshold, grayscale, serpentine.
+Controls: palette, algorithm, downscale, threshold, grayscale, serpentine.
 
 - **Palette**: adaptive N colours (median cut, see `paletteFromPixels`), 1-bit, Game Boy, CGA, EGA, C64, ZX Spectrum, PICO-8, NES-like, or a palette from the colour panel.
 - **Algorithm**: ordered Bayer 2×2 / 4×4 / 8×8 (stable from frame to frame: the default for animation), and error diffusion: Floyd–Steinberg, Atkinson, Jarvis–Judice–Ninke, Stucki, Burkes, Sierra (these shimmer on moving images; offered with a warning).

@@ -195,7 +195,7 @@ cleared on undo/redo/load. `core/vectorcut.ts` intersects sparse segments with t
 interpolates supported channels and uses conservative styled envelopes, with clip-aware hit
 checks. Persistent clips constrain the complete visible mark; centreline clipping remains the
 legacy path. Project schema 4 is required only when the new fields are captured. See
-`docs/research/clip-studio-paint/VECTOR-BRUSH-MILESTONE-2026-10-30.md` for validation and limits.
+the 2026-10-30 handoff entry for validation and limits.
 
 Current code map reviewed 2026-10-14. See `HANDOFF.md` for the checked baseline and open work.
 
@@ -519,7 +519,7 @@ Client-only TypeScript and Vite, native DOM controls and Canvas 2D. No UI framew
 | `core/cellink.ts` | Linked art layers: layers sharing a `cel` group keep identical cels; `syncExposures` maps a timing edit onto each member (used by `App.editTimeline`). |
 | `core/vecedit.ts` | Vector point editing maths: anchors (RDP), falloff / straight / curved moves, Bezier spans, snapping and joining, per-point and per-section width. The session (`App.ve`) and its anchor cache live in `App`. |
 | `ui/bubbles.ts` | Simple-screen navigation: mode bubbles, tool bubbles, the one-row context bar, the clean / simple / full level button (body classes `ui-clean` / `ui-simple` / `ui-full`). |
-| `ui/flipmode.ts`, `ui/layercards.ts`, `ui/sheet.ts` | Flip beginner mode (drawing bubbles row), Procreate-style layer cards for Draw (in Move assets they list the chosen placement's source layers; a tap opens it through `App.editAssetSource`), the tracks sheet handle bar (Draw / Time). |
+| `ui/flipmode.ts`, `ui/layercards.ts`, `ui/sheet.ts` | Flip beginner mode (drawing bubbles row), layer cards for Draw (in Move assets they list the chosen placement's source layers; a tap opens it through `App.editAssetSource`), the tracks sheet handle bar (Draw / Time). |
 | `ui/commands.ts`, `core/commandprefs.ts`, `ui/customize.ts` | Command registry for the options rows (stable ids, contexts, order, `face` for state labels) and named context-menu entries (`MENU_ENTRIES`); the device-local hidden set (`2dope.commands.hidden`, never in projects or student profiles); the shared Customize tick list. `showContextMenu` drops hidden `id` entries via `visibleItems`. |
 | `io/gif.ts`, `io/exportgif.ts`, `ui/exporthub.ts` | Bounded looping GIF writer (fixed palette, optional 1-bit transparency) and the Export and finish hub. |
 

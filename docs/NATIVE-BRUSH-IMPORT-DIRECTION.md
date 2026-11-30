@@ -6,8 +6,8 @@ The user wants to open brush files directly in 2Dope. Target an **Import brushes
 
 ## Confirmed basis
 
-- Adobe documents importing Photoshop `.abr` brushes: [Adobe import guide](https://helpx.adobe.com/ca/photoshop/desktop/apply-painting-techniques/brushes-presets/import-brushes-brush-packs.html).
-- Procreate lists `.brush`, `.brushset`, `.brushlibrary` and `.abr`: [Procreate Import and Share](https://help.procreate.com/procreate/handbook/brushes/brushes-share). These usage docs identify formats, not their binary layouts or permission to assume compatibility with every version.
+- `.abr` is the Photoshop brush format.
+- `.brush`, `.brushset` and `.brushlibrary` are Procreate brush formats. A name does not tell us the binary layout or that every version is compatible.
 - Current `core/brush.ts` supports size, hardness, spacing, opacity/flow, angle/roundness, scatter, pressure/tilt/speed dynamics, taper, smoothing and procedural grain. `brush/raster.ts` generates tip sprites and grain; no imported image-tip asset path was established in this read.
 - Existing `core/brushlib.ts` and `ui/brushlib.ts` supply library previews, custom presets and per-device JSON storage. They are a starting point, not ABR/Procreate decoders.
 

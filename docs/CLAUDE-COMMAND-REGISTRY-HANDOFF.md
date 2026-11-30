@@ -1,11 +1,10 @@
 # Claude Code handoff — command registry for the options rows
 
 2026-10-26. One registry of UI commands, filtered by context, with a persisted hidden set and a
-variant hook — the Clip Studio Paint shape verified in
-[research/clip-studio-paint](research/clip-studio-paint/README.md). First slice covers the **Select
+variant hook. First slice covers the **Select
 row** only; later slices move the other rows and the tool bubbles.
 
-Read first: `AGENTS.md`, current-state `HANDOFF.md`, and the CSP note above. Do not copy CSP content
+Read first: `AGENTS.md`, current-state `HANDOFF.md`. Do not copy third-party content
 or naming; we only take the four properties: **stable id, contexts, hidden bit, variant hook**.
 
 ## What exists today (anchors)
@@ -126,7 +125,7 @@ shared, so the hiding UI comes for free; keep the per-row signature in `sig`.
 
 Add `variant?(app)` use: one command can present a parameter group (e.g. `select.shape` with
 `variant` = `free|rect|ellipse|auto`, rendered as the existing chip group). This is the equivalent of
-CSP's `NodeVariantID` without a database: the variant is a function of app state, computed at render
+No database: the variant is a function of app state, computed at render
 time. Do not add persistence for variants; state already lives on `App`.
 
 ## Guardrails

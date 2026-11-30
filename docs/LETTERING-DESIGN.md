@@ -302,7 +302,7 @@ swatches included) and kept as caption settings, not effects:
 | **Balloon ink** | Colour, width (a fraction of the lettering size, within limits), line style (Solid, Dashed, Dotted, with dash length and gap), corners (Round or Sharp) |
 | **Under-fill** | A second copy of the balloon shape behind it, offset (x, y) in its own colour: the classic comic drop colour or 3D backing. Off by default |
 | **Paint order** | Fill under ink (default) or ink under fill (a thinner, inside-looking line) |
-| **Ink length** | Start, End and Offset of the outline as percentages (Trim Paths in After Effects). 0→100% draws the balloon on |
+| **Ink length** | Start, End and Offset of the outline as percentages. 0→100% draws the balloon on |
 | **Letters** | Fill colour, outline colour and width. The outline sits behind the fill so letters stay crisp, the comic standard. A letter under-fill (offset copy) gives sound-effect 3D |
 
 - **Animation**: Ink start/end, Ink width, Fill opacity, Under-fill offset and letter outline width
@@ -315,8 +315,7 @@ swatches included) and kept as caption settings, not effects:
   for drawn lines, and phase 3's letter write-on uses the same mechanism.
 
 ### New Motion effects: Fill and Outline (any layer)
-The effect list (`core/effects.ts`) has Drop shadow and Glow but no Fill or Stroke. After Effects
-and EffectCraft both have them (EffectCraft's Generate group lists Fill, Stroke and Write-on).
+The effect list (`core/effects.ts`) has Drop shadow and Glow but no Fill or Stroke.
 Both fit the existing effect model: Amount and Size are keyable, extras take colour, range, choice
 and toggle, and they target Line, Fill or the whole layer.
 
@@ -327,7 +326,7 @@ and toggle, and they target Line, Fill or the whole layer.
   titles and captions.
 - Use: silhouettes, flashing hit colour, a character turning red, a quick recolour without repainting.
 
-**Outline**: a coloured line around the edge of whatever is visible (After Effects' Stroke layer style).
+**Outline**: a coloured line around the edge of whatever is visible.
 - Settings: Width (keyable); Colour; Position (**Outside**, **Centre**, **Inside**); Opacity;
   Softness; Corners (Round or Sharp); **Outline only** (hides the art for hollow shapes and letters).
 - Two Outlines stacked give the double sticker outline that comic sound effects use.

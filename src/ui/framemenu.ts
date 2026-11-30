@@ -6,7 +6,7 @@ import { showCustomize } from './customize';
 
 /**
  * The press-and-hold / right-click menu for the selected drawings. The X-sheet, Draw's strip and
- * Flip share it, so a frame has the same options everywhere (Procreate Dreams' frame options:
+ * Flip share it, so a frame has the same options everywhere (frame options:
  * duplicate, insert, split, fill duration, duration, clear, delete).
  */
 export function frameMenu(app: App, extra: CtxItem[] = []): CtxItem[] {

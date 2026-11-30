@@ -1,7 +1,7 @@
 /**
  * Brush settings: a plain, serializable parameter bag (the native brush format is this JSON).
  * Every dynamic parameter uses the same `Dynamic` shape, so pressure, tilt and speed can drive
- * any of them (see docs/feature-deconstruction 02 and 06).
+ * any of them.
  */
 
 import type { VectorStyle } from './vectorstyle';
@@ -17,7 +17,7 @@ export interface Dynamic {
   jitter: number;
   invert: boolean;
   /**
-   * A response curve as points (input, output), both 0..1, input ascending (Procreate's pressure
+   * A response curve as points (input, output), both 0..1, input ascending (pressure
    * curves). Replaces `curve` when present (then `invert` flips the curve's output); older builds
    * ignore it and use `curve`.
    */
@@ -49,22 +49,22 @@ export interface BrushSettings {
   vectorStyle?: VectorStyle;
   name: string;
   /**
-   * An image tip (Procreate's shape source): a small PNG as a data URL. White (or opaque) paints,
+   * An image tip: a small PNG as a data URL. White (or opaque) paints,
    * black (or transparent) does not. Missing = the round tip. Raster brushes only.
    */
   tipImage?: string;
   /**
-   * A grain picture (Procreate's grain source) as a small PNG data URL, tiled across the paper:
+   * A grain picture as a small PNG data URL, tiled across the paper:
    * white lets paint through, black holds it back. Missing = the built-in paper grain.
    */
   grainImage?: string;
-  /** Colour dynamics (Procreate): hue, saturation and brightness vary, 0..1 each. */
+  /** Colour dynamics: hue, saturation and brightness vary, 0..1 each. */
   hueJitter?: number;
   satJitter?: number;
   brightJitter?: number;
   /** The colour varies once per stroke instead of on every dab. */
   strokeColor?: boolean;
-  /** Wet mix pull (Procreate): how much of the colour already on the canvas the brush picks up, 0..1. */
+  /** Wet mix pull: how much of the colour already on the canvas the brush picks up, 0..1. */
   wetPull?: number;
   /** Diameter in document pixels. */
   size: number;
@@ -105,7 +105,7 @@ export interface BrushSettings {
    * depth). 'height': the grain is a height map; paint misses the valleys deeper than the depth.
    */
   grainMode?: 'height';
-  /** Grain depth at the firmest press, 0..1 (Procreate's depth minimum; missing = 0). */
+  /** Grain depth at the firmest press, 0..1. */
   grainMin?: number;
   /** How far the grain stays on the paper, 0..1: 1 (or missing) = fixed to the canvas, 0 = rolls with the stroke. */
   grainMovement?: number;
@@ -129,7 +129,7 @@ export interface BrushSettings {
   antiAlias?: boolean;
   /** Post-correction 0..1: smooth the stroke after the pen lifts (0 = off). */
   postSmooth?: number;
-  /** Procreate-style Stabilisation 0..1: steadies fast strokes (a time-window average). */
+  /** Stabilisation 0..1: steadies fast strokes (a time-window average). */
   stabilize?: number;
   /** Motion filtering 0..1: removes hand shake. */
   motionFilter?: number;
@@ -193,7 +193,7 @@ export function evalDynamic(d: Dynamic, s: InputSample, rnd: number): number {
   let v = d.control === 'pressure' ? s.pressure : d.control === 'tilt' ? s.tilt : d.control === 'speed' ? s.speed : 1;
   if (d.control !== 'off') {
     if (d.points) {
-      // a points curve shapes the input first; inverting flips its output (Procreate's negative amounts)
+      // a points curve shapes the input first; inverting flips its output
       v = clamp01(curveAt(d.points, clamp01(v)));
       if (d.invert) v = 1 - v;
     } else {

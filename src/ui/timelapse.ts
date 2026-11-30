@@ -1,6 +1,6 @@
 /**
  * Time-lapse: a small picture of the shot after each change, so the making-of can be replayed
- * and saved as a GIF (Procreate's time-lapse, without video encoding). Pictures are kept for the
+ * and saved as a GIF. Pictures are kept for the
  * open project in this session only (memory, not the project file); a long session keeps every
  * other picture so it never grows past `MAX`. Recording can be switched off on this device.
  */

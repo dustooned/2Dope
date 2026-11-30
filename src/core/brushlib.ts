@@ -2,7 +2,7 @@ import { cloneBrush, PRESETS, sanitizeBrushExtras, type BrushSettings } from './
 import { readVectorStyle } from './vectorstyle';
 
 /**
- * Brush library categories (Procreate Dreams style). "Mine" holds the brushes you saved; your own
+ * Brush library categories. "Mine" holds the brushes you saved; your own
  * collections (brush sets) have ids of their own.
  */
 export type BrushCategory = string;

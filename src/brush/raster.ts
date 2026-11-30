@@ -202,7 +202,7 @@ function grainCanvas(): HTMLCanvasElement {
   return c;
 }
 
-// Grain pictures (Procreate's grain source): decoded once into a "hold back" mask, black = most.
+// Grain pictures: decoded once into a "hold back" mask, black = most.
 const grainMasks = new Map<string, HTMLCanvasElement | 'failed'>();
 const loadingGrains = new Map<string, Promise<void>>();
 const MAX_GRAIN_CACHE_PIXELS = 16 * 1024 * 1024;
@@ -261,7 +261,7 @@ function grainFor(url: string | undefined): HTMLCanvasElement {
   return grainCanvas();
 }
 
-// Height grain (Procreate's height blend): the mask becomes a threshold at the depth, soft-edged.
+// Height grain: the mask becomes a threshold at the depth, soft-edged.
 const heightMasks = new Map<string, HTMLCanvasElement>();
 
 function heightFor(url: string | undefined, depth: number): HTMLCanvasElement {
@@ -375,7 +375,7 @@ const MAX_UNREAD = 8;
 /**
  * Raster painting onto one bound canvas (the current drawing). A stroke renders its dabs into
  * buffers (textured coverage builds up per dab with flow), then composites once onto the canvas at the stroke
- * opacity (Photoshop-style Opacity vs Flow). Tilt-shaded dabs go to a second buffer with a soft
+ * opacity (Opacity vs Flow). Tilt-shaded dabs go to a second buffer with a soft
  * tip and their own, stronger grain. While a stroke is live, `displaySource()` returns what the
  * screen should show for the bound canvas.
  */

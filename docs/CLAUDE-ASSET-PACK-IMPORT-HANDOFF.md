@@ -12,7 +12,7 @@ is 529 MB). Everything below is runtime import.
 - `E:\OneDrive\Desktop\Retro_Bundle.zip`
 - `E:\OneDrive\Desktop\Stipple_Master_AI_PS_Brushes.zip`
 
-## What the packs are (REA, 2026-11-10)
+## What the packs are (2026-11-10)
 
 | Pack | SHA-256 | Contents |
 |---|---|---|

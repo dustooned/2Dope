@@ -2,6 +2,15 @@
 
 ## Current state (2026-11-29) — read this first
 
+### Repository focused on 2Dope only (2026-11-29, committed and pushed)
+
+- User asked to remove other apps and app packages from the project. Research and studies about other apps, local-package analyses and the briefs built on them were moved out of the repository to `../reference/2dope-research/` (not a Git repository; keep it if they still matter). `docs/research/lettering-prototype/` stayed: it is 2Dope's own.
+- Names of other apps were taken out of the remaining documents, code comments and in-app manual wording; research-only handoff entries were removed.
+- Kept on purpose: import/export features that must name a format or program (brush files, layered pictures, EPS/AI notices, Blender), device and browser names, and third-party licence files.
+- Keep it this way: put new studies of other apps outside this repository.
+- Removed files and names are still in Git history and in the public repository's earlier commits; history was not rewritten.
+- No behaviour changed apart from wording (manual, one tooltip). `inkflo-test` was removed from `.claude/launch.json`.
+
 ### Parallax v2: numeric depth, Pan Y, spread, Reset view, Keep this look (2026-11-29, committed and pushed)
 
 - Built from `../2Dope-Parallax-Claude-Prompt-v2.md` on top of v1 (`2a7f7df`). Depth is a number per layer (`depth`, 0–2; speed `1 / (1 + 4 × depth)`), presets Near 0 / Middle 0.25 / Far 1. Panel: preset buttons plus a 0–200% slider with the speed shown, **Pan Y**, **Spread selected** (− Closer 0.85, Flat, + Apart 1.15 around the average; reason shown when disabled), **Reset view**, **Keep this look**.
@@ -98,33 +107,6 @@
 - Fail the same on a clean export of `2a7f7df`: `commandrow` 4 checks (its expected Select chips lack Polygon) and `playbackrange-responsive` 14 of 50. Not fixed.
 - Reshape of the brief, from reading the code (agreed order: switches, one mode list, Settings pages, auto-hide, Ask pointing): the top bar is hidden at Focus / Simple and in Story, Draw and Animate, so Phase 1's top-bar grouping is mostly moot. The real work left there is that the mode list is written three times (`index.html` twice, `ui/bubbles.ts`).
 - Not done: checkboxes in Pen settings, Gesture controls, Workspace layout and the visibility lists are unchanged. Not checked: iPad / touch, screen reader, light theme, the full fixture suite. Quick repeated toggling stacks messages.
-
-### UI and toggle research: Dreams 2.0.4, Procreate 5.4.8, EffectCraft (2026-11-29, docs only, committed and pushed)
-
-- Parsed the two newer packages on disk and read them for navigation and controls, not drawing:
-  `Procreate Dreams_2.0.4_16.3_LeTi.ipa` (2,138 files; 1,754 classes; five named modes Compose /
-  Drawing / Edit / Keyframe / Perform; a toolbar per job) and `Procreate_5.4.8_16.3_LeTi.ipa`
-  (2,274 files; 1,732 classes; one `ProToggle` switch row used for every boolean; a
-  `GestureControls` module whose rows are the manual). Also read the local EffectCraft source for
-  its schema-driven Preferences and Essential Graphics panel.
-- New notes: `docs/research/procreate-dreams-2.0.4/README.md`,
-  `docs/research/procreate-5.4.8/README.md`, `docs/research/effectcraft-ui-patterns/README.md`.
-- New plan for the next implementation session:
-  `docs/CLAUDE-UI-TOGGLES-HANDOFF.md` — one mode switcher, a bar per mode, a real switch
-  component with state sentences, a paged Settings dialog, auto-hide while drawing, and Ask
-  pointing at controls. Phased, with acceptance checks and an explicit no-schema/no-new-dependency
-  guardrail.
-- Overall UI review: `docs/UI-EXPERIENCE-REVIEW-2026-11-29.md` — what the built app looks like to a
-  student, what works (welcome, New project, panel language) and what fights them (canvas loses to
-  chrome on a phone and in Clips, pink used for four roles, three navigation rows with near-synonym
-  names, 11–12 px panel text, clipped rows, a 30-button menu, silent toggles). Includes a P0–P2
-  backlog; P0-1…P0-3 (canvas floor, accent roles, navigation dedupe) should land before Phase 1 of
-  the toggles brief because both edit the same shell.
-- No application code, tests, fixtures, formats or storage keys changed. No `npm test` or build
-  run: this session's shell cannot write inside the workspace (every workspace write is denied; a
-  Windows ACL/sandbox problem, not an app problem), so nothing that writes files was attempted.
-- Not checked: any runtime behaviour of either IPA (no Mach-O provider on this Windows host; no
-  device), asset-catalog renditions (no `assetutil`), and the 113 Procreate nibs (counted only).
 
 ### Inspector fixture failures: out-of-date test, not an app bug (2026-11-29, committed and pushed with Parallax)
 
@@ -244,7 +226,6 @@
 
 ### Polygon select, Shift/Alt multi-select, shape handle polish (2026-11-23, `a24a2c4`)
 
-- Compared with inkflo (`E:/2026/Dev/Apps/inkflo/beta`, `ui/marquee.ts`): it has an explicit Polygon marquee (tap corners, rubber band, Close / Cancel buttons). 2Dope already had tapped corners inside Freehand and New / Add / Subtract chips; this adds what was missing. Inkflo's Magnetic marquee was not ported.
 - `app.ts`: new `SelectShape` **`poly`** (Select row chip "Polygon"): press where a corner goes (drag to place it exactly), lift to set it; the first dot (18 px) or Enter closes; Backspace takes back a corner; Esc cancels. New `selectDraftPoints`, `closeSelectDraft`, `undoSelectPoint`, `cancelSelectDraft`, and Close / Undo corner / Cancel chips (`ui/bubbles.ts`) while a shape is in progress. **Shift** held at the start of any selection adds, **Alt** subtracts, for that selection only (`opOverride`, read in `takeSelection`); the chips still set the sticky mode. New `selpoly` icon.
 - Shape handles: dark halo under the blue outline and handles (reads on light and dark paint), 35% larger on coarse pointers, the dragged handle grows. A finger touching down while a Pencil drags a handle keeps the shape perfect (like Shift).
 - Checks: tsc clean; `npm test` (src) 911 passed, 1 skipped; build passed. `tests/selectionedit.html` 42 of 42 at 1100×800 (8 new polygon / Shift / Alt / Undo corner / Cancel checks; at the hidden pane's 0×0 size geometry checks fail, as before). `tests/shapehandles.html` 12 of 12.
@@ -258,7 +239,6 @@
 
 ### Offline mode: real-browser check (2026-11-21, uncommitted)
 
-- Compared with inkflo: 2Dope's offline mode already matched it (precache worker, install dialog, manifest, kit zip, manual) and is live on 2dope.xyz (`sw.js` and manifest return 200). The one gap in the 2026-11-15 notes was a browser-level check; added `scripts/offline-check.mjs`, run with `npm run test:offline` after `npm run build`.
 - It serves `dist/` on 127.0.0.1:5193 (with `Vary: Origin`), loads it in headless Chrome, waits for the worker to cache all 87 files, stops the server, reloads, and fetches every precached file plus the manifest. 7 of 7 checks passed on this build. Nothing in the app, worker or storage changed.
 - Not done: iPad Safari Add to Home Screen, the Mac launcher, a real lab PC, and a check that an update (new worker) shows the reload toast.
 
@@ -267,7 +247,7 @@
 - After QuickShape snaps a **Brush** stroke (not Vector, which already has point editing), its points stay on the canvas until something else is drawn or edited. Drag them to reshape: line and arc ends, polygon and polyline vertices, an arc's middle (bends it through the pen with its ends fixed), a box or oval's corners and edge middles (opposite side fixed) and a round handle above it that turns it. Shift gives 15° steps and keeps corners in proportion.
 - `core/quickshape.ts`: new pure `shapeHandles(shape, rotReach)` and `moveHandle(shape, id, to, perfect)`. `app.ts`: `swapShape` is split so `replaceShape(...)` (undo the old snap, commit the new stroke inside the selection clip) is shared with handle drags; `lastShape` now also keeps `shape` and the pressure `profile`. A drag is applied once per animation frame, each replacing the previous, so the whole edit stays one Undo step. Setting `2dope.shape.handles` (default on): Edit shape menu → Shape handles, and the Assist settings checkbox. Manual text and an `UPDATES` entry added.
 - Checks: `npm test` 914 passed, 1 skipped (10 new handle geometry tests); `npm run build` passed. New fixture `tests/shapehandles.html` (12 checks: edge drag, one-step Undo, line end, ellipse turn, switch off) passed in the in-app browser, as did `selectionpaint`, `inkpaint` (27), `paintingworkflow` (21) and `pointedit` (9).
-- Not checked: how the handle overlay looks (drawn in `drawShapeHandles`, not screenshotted), iPad or Apple Pencil feel, handle reach on touch (36 px), the second-finger "perfect" gesture (only Shift is wired for handle drags), light theme. Handles can be grabbed even when the Edit shape button has timed out (they stay until the next stroke or edit, like Procreate). Drawing a new stroke that begins within reach of a handle grabs the handle instead; turn the switch off if that gets in the way.
+- Not checked: how the handle overlay looks (drawn in `drawShapeHandles`, not screenshotted), iPad or Apple Pencil feel, handle reach on touch (36 px), the second-finger "perfect" gesture (only Shift is wired for handle drags), light theme. Handles can be grabbed even when the Edit shape button has timed out (they stay until the next stroke or edit). Drawing a new stroke that begins within reach of a handle grabs the handle instead; turn the switch off if that gets in the way.
 
 ### Handoff label cleanup (2026-11-21)
 
@@ -336,7 +316,7 @@
 - Checks per commit: `npx vitest run --dir src` 884 passed, 1 skipped (877 before plus the 7 new); `npx vitest run scripts` 6 passed; `npm run build` passed with `dist/sw.js`. Chromium fixtures run after the matching conversions: vectorbrushes, audioreact, creationtools (+responsive), layerdelete, motionfinish, firstrun, colourreturn, precision (+responsive), assets, assetindependent, assetreplace: all passed.
 - Left on their own code (do not fit the shell as it stands): `artworkassets`, `artworklibrary`, `presets`, `settings` (full panels with a header and outside-click close); `artworkpreview`, `manual` (custom header row, no footer); `playbackrange` (a `<form>` wraps body and footer); `exportdialog`, `newdialog`, `videoexport`, `files`, `graph` (long-lived or reopened dialogs).
 - The task pack's "inline style" list for 2Dope is a scanner false positive: `lettering/styles.ts`, `effects.browser.ts`, `captions.browser.ts`, `lettertool.ts` and `captioneditor.ts` hold data fields called `style` (balloon styles, effect params), not DOM styles. The remaining inline styling is off-screen measuring hosts and about 167 runtime geometry assignments; none moved. Several "functions to touch" in the pack (`count`, `CHANNEL_COLORS`, `fileSize`, `labels`, `thinOut`) were not dialogs.
-- Not verified: the full browser suite, iPad Safari and Apple Pencil. Not started: the inkflo half of the pack (repo location unconfirmed), CSS drift collapse.
+- Not verified: the full browser suite, iPad Safari and Apple Pencil. Not started: CSS drift collapse.
 
 ### Local main merged with origin/main (2026-11-16, since pushed)
 
@@ -413,7 +393,7 @@
   an 857 MB archive. Four Brush fixtures passed 95 assertions. Procreate stroke-by-stroke
   parity and iPad/Apple Pencil input remain unverified.
 
-### Offline use, like inkflo (2026-11-15, same branch)
+### Offline use (2026-11-15, same branch)
 
 - Build: `scripts/offline-plugin.mjs` writes `dist/sw.js` from `scripts/sw-template.js`: a cache-first precache of every emitted file (84 files, about 5.9 MB, versioned by content hash). `ignoreVary: true` matters: `vite preview` sends `Vary: Origin`, which made module requests miss the cache offline.
 - App: `src/offline.ts` registers the worker (production build on https or localhost only); Menu → Help → **Offline** opens `src/ui/offlinedialog.ts` (status, Install, steps per device, backup reminder). `public/manifest.webmanifest`, `public/icons/`, links in `index.html`.
@@ -560,7 +540,7 @@ alternative (a `Drawing` with N named planes) would touch `Drawing`, residency, 
 capture, autosave, the PNG asset store, onion, transfer, artwork and export: everything.
 
 - **What it means for the user:** a frame's layer names, order, visibility, opacity and blend
-  are the track's (the same in every frame, as in Flash or Dreams layers); every frame has its
+  are the track's (the same in every frame); every frame has its
   own paint on each layer. A layer left empty in a frame is a blank drawing.
 - **Lead:** the member whose id is the group id, otherwise the bottom member. It stands for the
   track on the rail. `paintedLead`, `railTracks`, `stackAt` are pure helpers in `cellink.ts`.
@@ -760,8 +740,6 @@ the old end (like adjustment layers); Story's narrow-screen layouts (<960 px) ar
 - The manual's first section is **About 2Dope** (`ui/manual.ts`; first so `openManual('about')`
   can scroll it to the top). Projects (`ui/gallery.ts` footer) shows the credit as a 44 px button
   (`.gcredit`, wraps to its own line under 600 px) that opens it (`gallery.onAbout`, `main.ts`).
-- The same credit and an About section were added to inkflo (separate repo).
-- `.claude/launch.json` gains `inkflo-test` (inkflo on 127.0.0.1:5317) for checking inkflo.
 - "the school" is a link to https://2dope.xyz (Digital Media Arts),
   new tab, in the Projects credit and the manual (`schoolLink`, `withSchoolLinks` in `src/about.ts`);
   the rest of the credit opens About.
@@ -769,29 +747,27 @@ the old end (like adjustment layers); Story's narrow-screen layouts (<960 px) ar
   of Projects on one row (button and link, 44 px each) and opens the manual on About 2Dope; both
   links point to the the school page. `npx vitest run --dir src` 842 passed, 1 skipped; build passed;
   full browser suite 79 of 80 (before the link change) with `paintingworkflow` failing once
-  while inkflo's tests ran on the same machine, then 21/21 twice on its own; `projectpreview`
+  while other tests ran on the same machine, then 21/21 twice on its own; `projectpreview`
   7/7 and `firstrun` 5/5 on the final code.
 
 ### Merge and deploy (2026-11-14)
 
-`claude/dreams-tracks` (`b1dabf8`) merged into `main` with the four local commits since
+The flipbook-tracks branch (`b1dabf8`) merged into `main` with the four local commits since
 `32fb708`. Conflicts were only in `HANDOFF.md` and the `UPDATES` list (both sides kept). On the
 merged tree: `npx vitest run --dir src` 842 passed, 1 skipped; `npm run build` passed; full
 browser suite 80 of 80. Pushed to `origin/main` at the user's request.
 
-### Flipbook tracks after the Dreams / Procreate research (2026-11-14, `b1dabf8`, merged into main)
+### Flipbook tracks pass (2026-11-14, `b1dabf8`, merged into main)
 
 Scope: the Flipbook rail (`ui/flipmode.ts`) and its styling. Clips / the Time strip (`ui/strip.ts`,
-`ui/rails.ts`) were compared but not changed. Read for this: next-phase.md ("Animate: closer to
-Procreate Dreams", "What Dreams' own app package confirms", "The rail", Phase 4), the three
-`TIMELINE-*` docs, `research/procreate-dreams-1.0.11`, feature-deconstruction 07/08, and inkflo's
-`dreams-1.0.15-motion.md` / `procreate-ui-style.md` (read only). Nothing from either app was copied.
+`ui/rails.ts`) were compared but not changed. Read for this: next-phase.md ("Animate", "The rail",
+Phase 4) and the `TIMELINE-*` docs.
 
-**Gap list (research vs. the rail before this pass), and what was done:**
+**Gap list (wanted vs. the rail before this pass), and what was done:**
 
-| Research says | Rail before | This pass |
+| Wanted | Rail before | This pass |
 |---|---|---|
-| Tracks named by kind with a colour (Dreams: drawing/video/text/… types, 8 highlight colours) | 46 px box, name cut to ~4 letters, pressed-button pink fill; colour tag only as a thin bar | **Done.** 104 px header (56 px under 700 px): check, name, kind line; colour per kind (Animation, Still, Movie, Text, Notes); a colour tag replaces it on header and cels |
+| Tracks named by kind with a colour | 46 px box, name cut to ~4 letters, pressed-button pink fill; colour tag only as a thin bar | **Done.** 104 px header (56 px under 700 px): check, name, kind line; colour per kind (Animation, Still, Movie, Text, Notes); a colour tag replaces it on header and cels |
 | Content as blocks with previews along the track; rows big enough to touch | 44 px cels, grey when empty, accent border on every current cel | **Done.** 58 px rows, 50 px rounded blocks tinted with the track colour, page at the front of the hold, hold count beside it, kind bar along the bottom |
 | Playhead as a line with a readout; ruler ticks | Full-frame tint, numbers only | **Done.** Line + frame-number tab on the ruler, frame ticks, a band every other second |
 | Pinch zooms **and** pans, anchored under the fingers | Zoom only, anchored at the pinch start | **Done** (`zoomTo(cell, frame, at)`) |
@@ -1765,7 +1741,6 @@ Browser pane opened Motion and Story through the real entry with no console erro
 
 ### Cleanup, faster start, Next pose and cycles (2026-11-08)
 
-- **Research docs** are committed (`52327c5`); `.rea-work/` (25 MB of REA scratch output) is ignored.
 - **app.ts split.** Selection Transform's geometry, drag maths, preview painting and handle drawing
   moved to `src/drawtransform.ts`; art Copy/Cut/Paste pixel work moved to `src/artclip.ts`. App
   keeps the session, History steps and notices, and its public Transform API is unchanged.
@@ -1867,7 +1842,7 @@ The importeffects fixture compares the real Motion canvas, Share preview and dow
 a blurred group and an active partial-opacity adjustment in its source. The production build
 passed with the existing chunk warning. Unit tests passed 751 with one skipped. Browser checks
 covered compact and Full Transform controls, actual Freeform and Distort handles, the Warp center,
-Cancel, one-step Undo and synthetic pinch navigation. Physical iPad gestures and native Procreate
+Cancel, one-step Undo and synthetic pinch navigation. Physical iPad gestures and native app
 clipboard handoff still need device verification.
 
 ### Clipboard, imported assets and editable clips (2026-11-05)
@@ -1899,7 +1874,7 @@ GIF holds, WAV and generated WebM, independent frame copy, PNG clipboard output,
 deletion, double-click and return, and a cross-FPS .2dope clip import. The surrounding workspace,
 media, asset library, painting, Flipbook, anchor and precision fixtures passed in targeted runs.
 The clipboard fixture supplies browser clipboard events and intercepts the outgoing PNG write.
-Native Procreate/iPad clipboard permissions and format handoff remain unverified.
+Native iPad clipboard permissions and format handoff remain unverified.
 
 ### Docked Flipbook divider (2026-11-05)
 
@@ -2296,7 +2271,7 @@ were preserved; no reference-project changes, commit, push or deployment in this
 
 ### Asset creation and Motion workflow cleanup (2026-11-03, local follow-up)
 
-Owner: deeper cleanup of asset files and a Motion menu closer to EffectCraft's flow; first commit
+Owner: deeper cleanup of asset files and a Motion menu with a better flow; first commit
 and push the completed changes. The previous pass was committed and pushed as **276d63a**.
 GitHub Pages workflow **41721423953** completed successfully for that exact SHA
 (`https://github.com/dustooned/2Dope/actions/runs/41721423953`). The implementation below follows
@@ -2310,8 +2285,8 @@ that published checkpoint and remains **uncommitted/unpushed**.
   Effects targets the selected drawing/adjustment/group and is disabled for other layer kinds.
   Layer button, row ellipsis and hold/right-click share the same categorized menu, including
   Arrange/parent, Source/playback and Blending/masks, each with Back recovery. No renderer/effect
-  algorithms were added or borrowed. EffectCraft's local Project panel and menu source informed
-  the task flow; this is not a full EffectCraft feature-parity claim.
+  algorithms were added or borrowed. Earlier study informed
+  the task flow; this is not a feature-parity claim.
 - `src/core/assets.ts`, `src/compedit.ts`: Create asset from selection precomposes selected layers
   as a reusable source and linked placement in **one History command**. Captures the full shot
   duration so held pictures with transform animation do not turn into one-frame clips. Existing
@@ -2754,7 +2729,7 @@ other cursor shapes than the crosshair.
 
 ### Iteration 3: brush import accuracy and vector features (2026-11-01, committed)
 
-Brief: `docs/research/CLAUDE-ITERATION-3.md` (packages A and B), pasted by the owner.
+Brief: pasted by the owner (packages A and B).
 
 **A. Procreate brush import** (`src/io/brushimport.ts`, `src/ui/brushlib.ts` `importedBrush`)
 - Model (`src/core/brush.ts`, all optional, older builds ignore them): `Dynamic.points` (a response
@@ -2782,9 +2757,9 @@ Brief: `docs/research/CLAUDE-ITERATION-3.md` (packages A and B), pasted by the o
   values) asserts mapped values; the report (37 keys, one unknown on purpose); every Signature key
   has a reason; blend 27 / missing bundled grain / speed-only / scatter 12→8; damaged archive and
   truncated zip fail with `BrushImportError`; inverted curve maths; taper profile; storage sanitising.
-  Opt-in corpus test: `BRUSH_CORPUS=<folder of .brush>`; run on 217 local factory brushes (216 Dreams
+  Opt-in corpus test: `BRUSH_CORPUS=<folder of .brush>`; run on 217 local factory brushes (216 factory
   1.0.11 + Signature, copied out of the IPAs into a scratch folder, not the repo): all import, 0
-  unknown keys. Report: `docs/research/procreate-brush-system/import-report-2026-11-01.md`.
+  unknown keys.
 
 **B. Vector features**
 - B1 `src/core/vectorcut.ts`: `vectorWidths` moved here from `brush/vector.ts` (re-exported there);
@@ -2825,9 +2800,9 @@ Decisions (settled in the follow-up above):
 - Handles: additive (the existing `controls` field); no schema bump.
 
 Gaps / not verified:
-- 214 of 217 factory brushes name Procreate's bundled shape/grain pictures, which are not in the
+- 214 of 217 factory brushes name bundled shape/grain pictures, which are not in the
   file, so their texture cannot come across; grain parity is shown with the fixture only.
-- No stroke rendered against Procreate (three pressures / two speeds); height approximation, rolling
+- No stroke compared with the source app (three pressures / two speeds); height approximation, rolling
   grain, rotation units and the speed sign are reasoned, not measured. Taper `Pressure`, tilt,
   wet mix, dual brush, FFT motion filtering stay unsupported (listed per brush).
 - Vector tapers, styled vectors and `vectorstyle.ts` do not use the new taper/grain fields.
@@ -2967,13 +2942,12 @@ very large layers (encoding cost), styled vectors with `style.mask` on a differe
 
 ### Audio React: bake audio-reactive keys (2026-10-31, uncommitted)
 
-Brief: pasted by the owner (spec `docs/research/CLAUDE-ITERATION-2.md` §9, evidence
-`docs/research/freqreact/README.md`). Bake only: no expressions, no live analysis.
+Brief: pasted by the owner. Bake only: no expressions, no live analysis.
 
 - New `src/core/audioreact.ts` (+ `audioreact.test.ts`, 7 tests): radix-2 `fft`; `bandEnvelope`
   (Hann window, **FFT 2048** centred on each frame, band magnitudes summed and scaled so a full-scale
   sine in the band ≈ 1, **absolute, not normalised to the clip's peak**, so a quiet band stays low;
-  Decay = peak hold, Smoothing = one-pole); reactors `pulse`, `elastic` (FreqReact's
+  Decay = peak hold, Smoothing = one-pole); reactors `pulse`, `elastic` (
   `triangle(τ·10)/exp(τ·decay)·mod` with τ = time since the last hit, see note), `oscillate`,
   `flicker` (seeded `hash01`); `bake` (one offset per frame, ×Master, Time offset); `monoMix`;
   `MAX_REACT_FRAMES = 3600`.
@@ -2996,14 +2970,14 @@ Measured: 100 Hz sine in 90–110 Hz ≈ 0.5+ at mid-clip; a 1 kHz tone in the s
 undo restores in one step, redo re-applies; save → reopen gives the same values; the export
 compositor's alpha follows the baked opacity; same settings bake identical keys.
 Note on Elastic: the brief's `exp(env·decay)` with the envelope as `env` would wobble during
-silence; FreqReact's trigger input is a time since the hit, so τ is used (stated in the code).
+silence; trigger input is a time since the hit, so τ is used (stated in the code).
 Not checked: long clips near 120 s (cap at 3600 frames is reported in the notice), Lite/iPad memory
 and time, Steps/Switch/Trigger (later), storing settings on the layer for re-baking.
 
 ### Animate: layers belong to the drawing, tracks to the timeline (2026-10-31, uncommitted)
 
-Owner decision (2026-10-31): in Animate, Layers = the layers inside the drawing (Procreate Dreams
-style, same capabilities as Draw); tracks (drawing, assets, media, camera, anchors) live on the
+Owner decision (2026-10-31): in Animate, Layers = the layers inside the drawing (same capabilities
+as Draw); tracks (drawing, assets, media, camera, anchors) live on the
 timeline; a placed asset shows its own layers, **editable in Animate with a shared banner**.
 
 - `src/ui/layercards.ts`: scoping uses `isPaintingWorkspace` (Draw and Animate) instead of Draw
@@ -3023,7 +2997,7 @@ timeline; a placed asset shows its own layers, **editable in Animate with a shar
 
 ### Package 8: layers, Animate tracks and video presets (2026-10-31, uncommitted)
 
-Brief: `docs/research/NEXT-ITERATION-BRIEF.md`. Most of A already existed (row with thumbnail,
+Most of A already existed (row with thumbnail,
 name, state tags, eye; swipe right = multi-select, swipe left = quick actions; hold-drag reorder;
 options with opacity, blend, Alpha Lock, Clipping, Reference, Merge, Rename, Mask, Effects; groups
 as precomp folders, so **A6 needs no schema change**). D (mode labels, transport order, bottom bar)
@@ -3092,7 +3066,7 @@ Checks (actual): `npx vitest run` 608 passed; `npm run build` passed; browser fi
 
 ### Iteration 2 packages 2–7: key tools, twelve effects, dither/Fringe, Retro TV, GIF options (2026-10-31, uncommitted)
 
-Plan: `docs/research/CLAUDE-ITERATION-2.md` (packages 0–1 are the section below). Package 8 not started.
+Packages 0–1 are the section below. Package 8 not started.
 Decisions kept as proposed: no layer groups; effect cards named Drop shadow, Glow, Fringe, Retro TV;
 Wiggle in Motion's key menu (Timing has no keyframes, so it is Motion only).
 
@@ -3170,10 +3144,10 @@ stroke width or a lower default for Ink.
 `curveSides`, `curveOf`, `setSegmentSide(prop, f, 'in' | 'out', side)`, `setSegmentCurve`. No
 schema change (plain `Side` values). `src/compedit.ts`: `setEaseSide`, `setCurve`,
 `curveOfSelection` (one undo step each). `src/ui/motion.ts`: Easing row gains **Ease in only**
-(eases the segment's start = AE Easy Ease Out on the first key) and **Ease out only** (its end = AE
+(eases the segment's start = Easy Ease Out on the first key) and **Ease out only** (its end =
 Easy Ease In on the next key) plus a **More…** select of the 12 curves; key labels name a matching
 curve instead of "Custom". Names follow 2Dope's existing meaning (ease in = slow start), which is
-the opposite of AE's key-centred wording. Manual Easing line and an UPDATES entry.
+the opposite of key-centred wording. Manual Easing line and an UPDATES entry.
 `src/core/anim.test.ts`: 3 tests (per-side keeps the other side; all 12 round-trip, stay
 monotonic and match the table; back to the five easings).
 
@@ -3356,11 +3330,9 @@ long multi-line dialogue, a board with real drawings. No fixture added.
 Still open for B: a denser Grid (pinch to change cards per row, drag to reorder), Strip edge-drag
 timing with snapping, remembering zoom/scroll per view, then script to panels and scenes.
 
-### Roughen edges and Gaussian blur, plus the mograph/draw research behind them (2026-10-31, uncommitted)
+### Roughen edges and Gaussian blur (2026-10-31, uncommitted)
 
-User asked to continue the reference REA, mine EffectCraft, the After Effects plug-in collection and
-the Procreate IPA for effects/motion settings worth integrating, and named two gaps: roughen edges
-and Gaussian blur.
+User named two gaps: roughen edges and Gaussian blur.
 
 **Built (source):**
 
@@ -3374,63 +3346,6 @@ and Gaussian blur.
 - `src/ui/effectspanel.ts`: the Advanced Size row is skipped when the effect has no second knob.
 - `src/core/effects.test.ts`: defaults, clamping and target for both.
 - `src/ui/manualtext.ts`: Effects wording now lists both, and a 2026-10-31 UPDATES entry.
-
-**Research written** (no code copied; parameters/behaviour only):
-
-- `docs/research/motion-mograph-integration-2026-10-31.md` — synthesis and ranked plan (Tier 1:
-  Easy Ease In/Out and the 12 named ease curves from EffectCraft's shipped panel; Tier 2:
-  directional blur, glow, drop shadow, motion blur 180°/−90°/16 samples, keyframe loop/stagger/
-  bounce; Tier 3: Procreate onion tint, playback modes, QuickShape delay, StreamLine).
-- `docs/research/effectcraft-0.19-effects/README.md` (+ `extract_effects.py`) — 306 effects / 3,014
-  params catalog; Roughen Edges and Gaussian Blur parameter tables; motion-blur and easing defaults.
-  Checkout is workspace 0.6.0, not 0.19.
-- `docs/research/ae-mograph-settings/README.md` (+ `_tools/ffx_extract.py`) — 264 `.ffx` presets are
-  **RIFX binary, not XML**; 262 parsed for real names/values/ranges. Bounded negatives: no preset
-  wraps Roughen Edges/Gaussian Blur; AE is effectively not installed (no `AfterFX.exe`).
-- `docs/research/procreate-5.4.9/DRAW-ANIMATE-CONTINUATION-2026-10-31.md` (+ `inspect_draw_metadata.py`,
-  `strings_scan.py`) — brush parameter surface, stabilisation pipeline, guides/QuickShape, Animation
-  Assist (onion tint colours, playback modes).
-- `docs/research/layer-systems/README.md` — REA decode of the Procreate/Dreams `LayersResources.bundle`
-  (10 documents, 637 nodes, 415 edges): layer-cell outlets (thumbnail, alpha-lock background, clipping,
-  lock, blend target, depth, swipe actions), Procreate group vocabulary, Dreams track/onion vocabulary.
-- `docs/research/export-settings/README.md` — Procreate formats/quality/codec/profile, Dreams
-  Quick-vs-Advanced export, Harmony `EXPORTMMX_*` saved prefs, and a proposed 2Dope preset matrix.
-- `docs/research/NEXT-ITERATION-BRIEF.md` — acceptance criteria for the Draw layer row/groups, the
-  Animate track + art-layer panel, and the format-aware export sheet.
-- `docs/research/wunk-plugins/README.md` — `D:\Downloads\wunk`: the `.aseprite` is a **dither-pattern
-  promo sheet**, not brushes; `B.Carve` is seam-carving resize; `B.Fringe` has two controls
-  (Iterations, Offset); `PixDither` adds per-channel thresholds and non-square matrices; `PixStipple`
-  parameters unknown. Integration order + limits inside.
-- `docs/research/grab-bag-rea-triage/README.md` — what in the Ultimate Mograph grab bag is actually
-  REA-able: ~90 native `.aex` (ranked: Bendio, BlockSwap, Auto_Crop first), 25 `.zxp` of which several
-  carry plain `.jsx` source (read, no REA), and 451 `.jsxbin` that REA cannot decompile.
-- `docs/research/gifgun-ntsc/README.md` — GifGun 2.0.12: CEP + ffmpeg/gifextras pipeline, settings
-  (max colours 256, fps 10, loop, dither=bayer scale 3, two-pass palette, pixel-art resampling);
-  ntsc-rs 1.5.4: full parameter inventory grouped, and a five-control "Retro TV" subset that fits
-  Canvas 2D without NTSC modulation.
-- `docs/research/zaebects-signal/README.md` — Zaebects `signal.aex` (match name `ADBE Signal`):
-  fourteen VHS controls (signal strength, static, luma/chroma/hue noise, chroma loss/blend, scanline
-  blur, phase shift + offset, roll/distortion speed, frequency) and a proposed eight-control
-  "Retro TV" effect for 2Dope.
-- `docs/research/mograph-tool-shortlist/README.md` — ranked mograph tools to build (stagger, loop,
-  ease copy, settle/bounce, wiggle/sway, camera presets, retime, repeat/cloner), with evidence class
-  and effort; recommends the keyframe toolkit (stagger + loop + ease copy) first.
-- `docs/research/CLAUDE-ITERATION-2.md` — ordered work packages for the next Claude session (verify
-  effects → easing → keyframe toolkit incl. Wiggle/Smoother → default FX waves → wunk slice →
-  Retro TV → GIF options → layers/export next round), with acceptance criteria and open decisions.
-- `docs/research/freqreact/README.md` — FreqReact 3.0.47 (CEP, readable JSX + 34 `.ffx` with embedded
-  JSON control schema): reactor types (Pulse/Elastic/Oscillate/Steps/Wiggle/Flicker/Switch/Trigger ×
-  1D/2D/3D/Color), controls and defaults, expression maths, and the bake-based "Audio React" design
-  for 2Dope (package 9, future).
-- `docs/research/procreate-brush-system/README.md` — NSKeyedArchiver REA of Procreate/Dreams brush
-  archives (Signature: 124 keys; corpus: 241 brushes with min/median/max). Groups, ranges, what the
-  importer takes today (7 settings), and why grain/dynamics/taper feel different. Includes
-  `_tools/nsarchive_dump.py` and `_tools/brush_aggregate.py`.
-- `docs/research/clip-studio-vector-next/README.md` — the CSP vector gaps turned into work: segment
-  eraser hit test, cut width preservation, simplify/smooth, authored handles persistence, erase
-  modes, SVG export.
-- `docs/research/CLAUDE-ITERATION-3.md` — packages A (brush import accuracy: curves, mapping, grain)
-  and B (vector features), ordered, with acceptance criteria and decisions.
 
 Checks (actual): `npm test` **74 files / 584 passed** (the two extra files are the concurrent onion
 and Story work); `npm run build` passed (existing chunk-size warning only). **Not checked:** the new
@@ -3485,7 +3400,7 @@ Workspace gear in one row; View → Fit canvas fits and closes the popover; Timi
 with the floating mode bubbles (Simple level) for overlap with its tool row, touch.
 
 Concurrent work noticed (not this session's, left untouched): `src/core/effects.ts` /
-`effects.test.ts`, `src/ui/effectspanel.ts`, `src/view/effects.ts` and new `docs/research/*` files.
+`effects.test.ts`, `src/ui/effectspanel.ts`, `src/view/effects.ts` and new research notes (since removed from the repository).
 This session changed only `TARGET_NAMES` in `core/effects.ts` (iteration 2).
 
 ### UI cleanup iteration 3: Timing one-home controls and one transport order (2026-10-31, uncommitted)
@@ -3734,7 +3649,7 @@ user's current drawing at `5261`. No commit, push or deployment.
 ### Mode-first workspaces (2026-10-30; completed locally, uncommitted)
 
 The user authorized implementation with "go" after selecting the Mode-first design and
-reinforcing Procreate-like Draw, Dreams-like Animate/Flipbook, editing flexibility and
+reinforcing canvas-first Draw, timeline-first Animate/Flipbook, editing flexibility and
 customizable tool access. This is a workspace refinement using existing artwork commands.
 
 - Draw and Animate have distinct compact pinned toolbars plus a separate More tools drawer
@@ -3777,14 +3692,14 @@ Physical pen/iPad Safari feel is unverified. No commit, push or deployment of th
 
 ### Accepted UI direction (2026-10-30; implemented scope above)
 
-The user selected the Mode-first proposal: Draw follows a canvas-first Procreate-like
-layout; Animate uses Dreams-like Flipbook/Clips working areas; Story retains its cards
+The user selected the Mode-first proposal: Draw follows a canvas-first canvas-first
+layout; Animate uses timeline-first Flipbook/Clips working areas; Story retains its cards
 with clearer writing labels. They explicitly require extra settings and easy ways to
 move tools and add controls. Requirements, recovery rules and implementation order are
 recorded in [mode-context UI direction](docs/MODE-CONTEXT-UI-DIRECTION-2026-10-30.md).
 Extend existing student profiles/QuickMenu with per-mode layouts; preserve shared Assets
 and source-edit return context. The implementation and validation are recorded above.
-The user reinforced experience closeness to Procreate in Draw and Dreams in Animate/
+The user reinforced experience a close, familiar feel in Draw and in Animate/
 Flipbook, including editing flexibility. The linked note now makes the everyday drawing,
 frame/playback and source-edit loops explicit acceptance requirements, retaining vectors,
 source layers and customization without flattening or duplicating artwork on mode switches.
@@ -3882,7 +3797,7 @@ measurement: 1,500-point dry line median **8.9 ms**, worst **11.6 ms** uncached;
 median **1.4 ms/frame** with caching, worst/cold **107.8 ms**. This does not establish pen latency.
 
 Open `/tests/vectorbrushes.html` on the dev server for the draggable four-style specimen. Full
-implementation/check/limit notes: [vector milestone](docs/research/clip-studio-paint/VECTOR-BRUSH-MILESTONE-2026-10-30.md).
+implementation/check/limit notes below.
 Changed areas: `core/vectorstyle`, stroke/brush/brushlib, cuts/clips/selection transforms, vector
 dispatcher/styled renderer, App point/restyle/creation flows, Brush Studio/library/commands/CSS,
 schema/capture, tests/fixture reporter and manual/format/architecture notes.
@@ -3975,38 +3890,6 @@ zoom, pan moved the view, and eraser switched to the Eraser with the tip restori
 three kept the menu closed; `menu` still opened it. Not verified: a real Wacom (whether Chrome
 receives the driver's keystroke and Erase as expected, with Windows Ink on and off) and Wacom
 Pan/Scroll, which sends wheel events (plain wheel zooms the canvas).
-
-### Vector drawing and custom-brush REA (2026-10-30, research only)
-
-The user requested a deep REA study of CLIP STUDIO PAINT's vector drawing/layers and custom
-brush variety for possible 2Dope work. Read
-[the study](docs/research/clip-studio-paint/VECTOR-BRUSH-REA-2026-10-30.md) and
-[the proposed implementation](docs/research/clip-studio-paint/VECTOR-BRUSH-IMPLEMENTATION-PLAN.md).
-The research folder retains REA SQLite, PE import/export and native function evidence.
-
-Key distinction: 2Dope already retains editable stroke records, but the vector renderer draws a
-solid outline and pen creation strips custom tip/grain images. Rich editable styles require a
-versioned appearance renderer, durable geometry/channels, material packaging/loading and reliable
-channel-preserving cuts. This is a proposal, not implementation authorization.
-
-Native functions were decompiled in shipped `iswCoreTG.dll` (IllustStudio Libraries For Trigraph,
-version 1.10.0.0), including pen-head replacement, channel-preserving curve division and a geometric
-curve renderer. Its use by the active CSP 5.0.4 tool is unverified; it is absent from the main
-executable's static imports. Do not describe this legacy component as the confirmed modern brush
-engine. The report separates completed evidence from timeouts and remaining runtime questions.
-The modern main-executable Ghidra trace remained incomplete even with a 30-minute reduced-profile
-startup window; failure diagnostics are retained and all task-owned analysis processes were closed.
-Two open questions are recorded in the REA bundle: modern rendering internals and physical pen feel.
-
-Claude implementation instructions: [CLAUDE-VECTOR-BRUSH-HANDOFF.md](docs/CLAUDE-VECTOR-BRUSH-HANDOFF.md).
-This scopes the first usable custom-vector-brush milestone, with an isolated specimen first,
-compatibility/editing foundations and application integration. Giving Claude that assignment is
-separate from this research; the instructions do not mean application implementation has happened.
-
-Changed by this research: this handoff and `docs/research/clip-studio-paint/` only. Application
-source was inspected, not edited. Concurrent pen/tablet-settings work was present and preserved.
-Documentation/evidence checks are recorded in the report; application tests/build and physical
-stylus comparisons were not run for this research. No commit, push or deployment by this study.
 
 ## Earlier state (2026-10-26)
 
@@ -4118,7 +4001,7 @@ Slice 3 followed; see the section above.
 ### Command registry, Slice 1: the Select row (2026-10-26, `9552148`, merged into main and pushed)
 
 Implements Slice 1 of [the command registry handoff](docs/CLAUDE-COMMAND-REGISTRY-HANDOFF.md),
-modelled on [research/clip-studio-paint](docs/research/clip-studio-paint/README.md): stable id,
+each command has a stable id,
 contexts, hidden bit, and a variant hook (the hook is not used yet).
 
 The source tree was clean before starting. The checkout was on `codex/vector-selection`, and the
@@ -4244,7 +4127,7 @@ build passed. Slice 2 was not started.
 - `npm test`: 63 files / 518 tests.
 - `npm run build` passed (existing chunk warning).
 - `git diff --check -- src tests` is clean. The whole tree flags a blank line at EOF in
-  `docs/feature-deconstruction/07-…`, another collaborator's uncommitted edit, left alone.
+  an unrelated research note, another collaborator's uncommitted edit, left alone.
 
 Headless Chrome, fresh profile, 1280×900, against `127.0.0.1:5217`:
 
@@ -4274,10 +4157,9 @@ here.
 ### Selection editing: colour wand, Reselect, Copy/Cut to layer (2026-10-26, committed and pushed to main at the user's request)
 
 The user asked to check the new research docs and implement from them. The new notes are
-[research/procreate-5.4.9](docs/research/procreate-5.4.9/README.md) (saved selections, live wand
-threshold, feather with one commit, snapping) and [research/storyboard-pro-24.0.1](docs/research/storyboard-pro-24.0.1/README.md)
+This takes the next bounded selection items (saved selections, live wand
+threshold, feather with one commit, snapping).
 (export/import background, nothing to build now). Neither has an implementation handoff. So this
-takes the [audit's](docs/DRAW-CAPABILITY-AUDIT-2026-10-26.md) next bounded selection items that need
 no schema change. It is built on `2298783`.
 
 - **Colour selection with a live threshold.** New `SelectShape` `'color'` (chip "Colour", palette
@@ -4334,7 +4216,7 @@ The new fixture covers:
 
 The new chips were viewed in the real app at desktop width.
 
-`git diff --check` flags a trailing blank line in `docs/feature-deconstruction/07-…`. That file is
+`git diff --check` flags a trailing blank line in an unrelated research note. That file is
 another collaborator's concurrent edit and was not touched.
 
 **Not done or not verified.**
@@ -4441,7 +4323,7 @@ point-edit check uses synthetic mouse pointer events.
 
 ### App logo and site icon (2026-10-26, committed and pushed to main at the user's request)
 
-The user supplied `2dopeLogo.svg` (an Affinity export with embedded gradient images) for the site
+The user supplied `2dopeLogo.svg` (an SVG export with embedded gradient images) for the site
 icon and app logo. It is now `public/logo.svg`, with the size fixed to 300×300 instead of 100%.
 `public/favicon-32.png` (transparent) and `public/apple-touch-icon.png` (180px on `--bg` #1d1d22)
 were rendered from it with headless Chrome. `index.html` links all three. The logo also sits at the
@@ -4450,96 +4332,6 @@ crumbs). `public/404.html` shows it and resolves its path from the `/2Dope/` roo
 added. Checks: 59 files / 488 tests and the build passed; `dist/index.html` uses `./` paths. The menu
 and Projects header were viewed on the 127.0.0.1:5217 test server at desktop width. Not checked: a
 real iPad home-screen add, Safari's tab icon, phone-width Projects header, and the deployed 404 page.
-
-### Draw exploration (2026-10-26, research only)
-
-The user asked to parse the current Draw tools and explore Procreate-like additions, especially
-selections. [Current audit](docs/DRAW-CAPABILITY-AUDIT-2026-10-26.md) maps implemented tools,
-source limitations, official Procreate handbook behavior and a proposed implementation order.
-No application behavior changed. Baseline `c870fbf` was clean; 59 files / 488 tests and the
-production build passed (existing large-chunk warning).
-
-Focused Chrome check on isolated `127.0.0.1:5227`, disposable 720p project: Rectangle selection
-immediately enters Transform; Apply restores Copy/Add/Subtract actions; Brush paints beyond both
-selection boundaries. Evidence: `docs/draw-audit-2026-10-26.png`. Smudge/Eraser/adjustment selection
-limits were inspected in source, not freshly demonstrated. No complete fixture suite, iPad,
-save/reopen, REA, commit, push or deployment. Earlier selection studies predate the current code.
-
-Suggested next step: explicit Select controls and deliberate Transform entry, then hard-edged
-selection clipping for raster painting. Preserve vectors and settle crossing-stroke behavior
-before claiming all-tool selection support. The audit is a proposal, not an implemented release.
-
-### Procreate 5.4.9 package read (2026-10-26, research only)
-
-The user asked for a REA pass on their local Procreate `_Pro.ipa` ("I believe I have an IAP"), then
-to finish the job. [docs/research/procreate-5.4.9/README.md](docs/research/procreate-5.4.9/README.md)
-records what the package shows: identity (5.4.9 / 57074, iPad, `au.com.savageinteractive.procreate`),
-a repack marker (`cryptid 0`, no provisioning profile), no in-app-purchase code, and the shipped
-Objective-C and Interface Builder vocabulary for saved selections, live wand threshold, feather
-preview plus single commit, and angular-versus-Cartesian snapping. It also confirms the feather
-popover is one slider. No method bodies were decompiled (Windows Ghidra does not admit iOS Mach-O),
-no code was executed, and no app file changed. The [Draw audit](docs/DRAW-CAPABILITY-AUDIT-2026-10-26.md)
-carries a one-paragraph addendum so its "no .ipa inspected" sentence is no longer read as current.
-
-### Storyboard Pro 24 binaries read (2026-10-26, research only)
-
-The user then asked for the same static REA pass on `F:\ToonBoom SBP\win64\bin`.
-[research/storyboard-pro-24.0.1/README.md](docs/research/storyboard-pro-24.0.1/README.md) records it:
-24.0.1.23015, Qt 6 + OpenSceneGraph; `.sboard` projects; an export/import class map (EDL, AAF, FCP
-XML, CSV, PDF with analyse and preview jobs, QuickTime with one-movie-per-panel, Final Draft and
-Harmony import); a QtScript automation surface; and FlexNet-wrapped `*_libFNP.dll` modules around an
-otherwise unpacked executable. No decompilation and nothing executed.
-[Doc 16](docs/feature-deconstruction/16-storyboard-pro-animatic.md) gained a dated section, and its
-index entry and "Still to do" line were updated. No app file changed.
-
-### Procreate Dreams 1.0.11 package read (2026-10-26, research only)
-
-The user asked for the same static pass on the Dreams `.ipa`.
-[research/procreate-dreams-1.0.11/README.md](docs/research/procreate-dreams-1.0.11/README.md) records
-it: bundle `au.com.savageinteractive.Dreams` 1.0.11 (17168), documents `.dream`/`.drm` and `.alpine`,
-a `Valkyrie` chunk container with embedded JPEG/PNG frames, the Valkyrie/Phoenix/DisplayList/
-Compositor engine split, 1,243 ObjC classes across 70 Swift modules, and model names for tracks,
-content, keyframes-as-attributes with subframes, onion-skin caps and `blendPrimaryFrame`, per-frame
-palettes, masks/clipping and export families with a codec limit. No decompilation, nothing executed.
-Docs [07](docs/feature-deconstruction/07-procreate-dreams-handbook.md) and
-[08](docs/feature-deconstruction/08-dreams-cleanroom-spec.md) gained dated package-evidence sections
-(08 no longer claims nothing was read). No app file changed.
-
-### Clip Studio Paint UI model verified (2026-10-26, research only)
-
-The user brought a finding from another session — CSP's tool UI is a shipped SQLite database — and
-asked how to use it here. Re-verified with REA's SQLite inspector:
-`Settings\PAINT\Tool\english\EditImageTool.todb` (893,952 bytes, SHA-256 `c06ba91b…`, SQLite 3.53.4,
-UTF-16LE), tables `Manager` (12 columns), `Node` (24), `Variant` (504). `Node` is the command tree
-with a stable `NodeDefaultIdentifier`, UUID sibling/child links, `NodeHidden`/`NodeHideByGrade`
-flags and `NodeVariantID`; `Variant` is **not** a language table but a sparse per-node parameter row
-(sampled rows are NULL outside their tool's columns), so one command can present different controls
-per context. Recorded in
-[research/clip-studio-paint/README.md](docs/research/clip-studio-paint/README.md); the 2Dope plan —
-one registry, per-context filters, persisted hidden set, variant hook, starting with the Select row —
-is in [CLAUDE-COMMAND-REGISTRY-HANDOFF.md](docs/CLAUDE-COMMAND-REGISTRY-HANDOFF.md). No app change.
-
-**Latest step: easy delete for imported sounds and movies.**
-The user authorized committing and pushing this to main on 2026-10-26.
-The user reported no easy way to delete imported sound and video. Sounds could only be deleted from
-the folded Settings controls; movies/pictures are ordinary drawing layers whose delete sat in the
-Flipbook hold menu, Layers and Motion. No data/format change: delete reuses the existing audio
-History edit and `CompEditor.deleteLayers`.
-
-- `core/audio.ts` `withoutClip` (2 unit tests). `AudioTracks.deleteClip` (one "Delete sound" undo
-  step, closes the card, notice "Deleted … Undo brings it back.") and `soundMenu` (Settings…,
-  Mute, Delete sound). Trash buttons on Clips rail sound rows, Motion sound rows, Audio lane rows
-  and the sound card header; the controls' "Delete clip" is now "Delete sound". Hold/right-click
-  menus on sound blocks (Clips/Motion) and Story timeline sounds (`Board.setSoundMenu`).
-- `rails.ts`: hold/right-click on a top-level layer name tag in Clips offers Rename… and Delete
-  layer (confirm, undoable). Import notices for movies, pictures and sounds say how to remove them.
-- Manual (Layers media list, Audio) and release note "Easy delete for sounds and movies".
-
-Checks: 59 files / 488 unit tests, strict TypeScript and build passed. Browser on 127.0.0.1:5217 with a generated 1 s WAV and a
-generated WebM: the Clips trash, the block menu, the card trash, the Motion trash, the Audio lane
-trash and the Story timeline menu each removed the sound, with one Undo restoring it. The Clips
-layer menu's Delete layer confirmed and removed the movie layer; Undo restored it. Not checked on
-touch hardware (hold timing) and the movie had no sound track, so movie+sound import was not re-run.
 
 ### Earlier step (2026-10-26): shared workspace navigation, ebee0fc
 
@@ -4763,7 +4555,7 @@ suggested Draw improvement, not implemented or otherwise authorized by this step
 
 **Latest step: raster taper and textured paint release, including the preceding UI icon cleanup.**
 The user authorized committing and pushing these checked changes to main on 2026-10-23.
-The user chose brush feel over Procreate parity work. Raster tapers now use a smooth finite-slope
+The user chose brush feel over parity work. Raster tapers now use a smooth finite-slope
 profile with enough length for wide brush tips, a subpixel end stamp at the recorded endpoint,
 and a visible full-sized mark for finished taps. Short flicks do not inflate into broad blobs.
 Start-only tapers also rebuild on commit. Existing vector outline code and saved raster pixels
@@ -6025,20 +5817,20 @@ Built 2026-10-16 (Claude, one long session), newest last:
 - **Tracks sheet** (`ui/sheet.ts`, Draw and Time): one handle bar (Play, time, + Audio) above the timeline; tap steps closed / half / full, drag resizes, swipe down closes; sounds are rows under the layers (`AudioTracks.railRows`) with a floating settings card. Board and Motion keep the old splitter and Audio lane.
 - **Bubbles** (`ui/bubbles.ts`): mode bubbles (Flip, Draw, Animate = Time, Move = Motion, Story = Board), tool bubbles for the mode, a one-row context bar per tool, and a level button (clean / simple / full; simple is the default, full = the classic layout). Simple hides the top bar and focus bar; the timeline row keeps essentials as icons with More (`data-extra` in `ui/strip.ts`).
 - **Flip** (`ui/flipmode.ts`): beginner mode; drawing bubbles row, + for a fresh page (`App.flipToBlank`, also the Flipbook button), Play, Fit; nudge to the timeline after six drawings.
-- **Linked art layers** (`core/cellink.ts`, layer field `cel`): drawings layers in one cel group keep the same cels and timing; `editTimeline` syncs them in one undo step. Layers bubble: chips in Flip, **layer cards** in Draw (`ui/layercards.ts`, Procreate style: thumbnails, tap / tap again for options, hold-drag to reorder).
+- **Linked art layers** (`core/cellink.ts`, layer field `cel`): drawings layers in one cel group keep the same cels and timing; `editTimeline` syncs them in one undo step. Layers bubble: chips in Flip, **layer cards** in Draw (`ui/layercards.ts`: thumbnails, tap / tap again for options, hold-drag to reorder).
 - **Vector point editing** (`core/vecedit.ts`, `App.enterPointEdit`): anchors found once (`anchorsFor` cache), drag with smooth falloff or straight spans, hold a point to toggle straight / curved, Bezier handles on curved points, snap onto other lines' points and join ends (toggles), width for whole line / this point / chosen sections (per-point `w` multiplier on `StrokePoint`, saved optionally). Points appear after a QuickShape hold (toggle).
 - **Transparent GIF** option (`io/gif.ts` `GIF_CLEAR`, disposal 2).
 - **Fixes:** Flip Pause (no per-frame rebuild), Safari page zoom from scroll containers (`touch-action`, viewport snap-back in `main.ts`), notices deduplicated.
 
-Built 2026-10-17 (later): media as tracks (`ui/media.ts`, `App.importPicture/importMovie`: pictures = still object layers, movies = one drawing per frame up to 12 s plus their sound; all from frame 1), sound clips drag / trim on the timeline and in Motion (`AudioTracks.clipBlock`), Adjust (`core/adjust.ts`: HSB and Gaussian blur on the current drawing, `App.beginAdjust/applyAdjust`), Symmetry (`StrokeRecord.sym`, mirrored dabs in `brush/raster.ts`, vector copies), Reference layer (layer field `reference`), `App.refit()` (layout changes keep a zoomed / turned view), one-row timeline bar on the simple screen (`Strip.navRow` moved into the tracks bar). Brush import (`io/brushimport.ts`: bplist / XML plist + NSKeyedArchiver, Procreate `.brushset`/`.brush` Shape.png + name/size/opacity/spacing/jitter/pressure, ABR v1/v2/v6+ sampled tips; Brushes > Import): tested only on generated fixtures, no real Procreate or Photoshop files yet.
+Built 2026-10-17 (later): media as tracks (`ui/media.ts`, `App.importPicture/importMovie`: pictures = still object layers, movies = one drawing per frame up to 12 s plus their sound; all from frame 1), sound clips drag / trim on the timeline and in Motion (`AudioTracks.clipBlock`), Adjust (`core/adjust.ts`: HSB and Gaussian blur on the current drawing, `App.beginAdjust/applyAdjust`), Symmetry (`StrokeRecord.sym`, mirrored dabs in `brush/raster.ts`, vector copies), Reference layer (layer field `reference`), `App.refit()` (layout changes keep a zoomed / turned view), one-row timeline bar on the simple screen (`Strip.navRow` moved into the tracks bar). Brush import (`io/brushimport.ts`: bplist / XML plist + NSKeyedArchiver, `.brushset`/`.brush` Shape.png + name/size/opacity/spacing/jitter/pressure, ABR v1/v2/v6+ sampled tips; Brushes > Import): tested only on generated fixtures, no real Procreate or Photoshop files yet.
 
-Built 2026-10-17 (latest): Procreate selection modes and actions (`App.takeSelection/autoSelect/copyArt/pasteArt/...`, exact masks via `spatial.exact` and `transformMask`), freeform transform (`XParams.sx/sy`), named palettes + harmony (`core/color.ts harmony/paletteFromPixels`), drawing guides + assisted drawing (`core/guides.ts`), layer masks (layer field `mask`, drawn in `composite.ts drawLayer`, edited via `App.editingMask`), layer groups in the cards (`LayerCards.children/groupWithBelow`, outer-shot context in Draw), onion Keys-only fallback (`App.onionNeighbors`). Layer fields added: `reference`, `mask` (both optional).
+Built 2026-10-17 (latest): selection modes and actions (`App.takeSelection/autoSelect/copyArt/pasteArt/...`, exact masks via `spatial.exact` and `transformMask`), freeform transform (`XParams.sx/sy`), named palettes + harmony (`core/color.ts harmony/paletteFromPixels`), drawing guides + assisted drawing (`core/guides.ts`), layer masks (layer field `mask`, drawn in `composite.ts drawLayer`, edited via `App.editingMask`), layer groups in the cards (`LayerCards.children/groupWithBelow`, outer-shot context in Draw), onion Keys-only fallback (`App.onionNeighbors`). Layer fields added: `reference`, `mask` (both optional).
 
 File format: two optional fields only (`cel` on layers, `w` on points); older files open unchanged, older builds ignore them.
 
 Linked layers stay in step for every edit: Draw / Time / Flip via `App.editTimeline`, everything else (Motion trims and moves, ripples) via `syncCelGroups` in `CompEditor.push`. A duplicated cel copies its partners' drawings (`Project.copiedFrom`, session only; a parked partner falls back to blank). Known gaps: GIF transparency is 1-bit; nothing verified on iPad. Still not built: clipping masks, effect stacks, warp, free-arrangement timeline, general media/video import, Rust desktop.
 
-**Design studies (evidence and proposals, not features):** [layers/masks/UI](docs/LAYERS-MASKS-AND-UI-STUDY.md), [selection/transform](docs/SELECTION-TRANSFORM-MANUAL-STUDY.md), [manuals vs source](docs/MANUAL-TO-SOURCE-COMPARISON.md), [timeline/media/UI direction](docs/TIMELINE-AND-MEDIA-DIRECTION.md), [art effects and clipping](docs/ART-EFFECTS-DIRECTION.md), [brush import](docs/NATIVE-BRUSH-IMPORT-DIRECTION.md). The free-timeline request needs concrete changes confirmed before structural work; do not treat the standalone timeline mockup as a spec.
+**Design studies (evidence and proposals, not features):** [timeline/media/UI direction](docs/TIMELINE-AND-MEDIA-DIRECTION.md), [art effects and clipping](docs/ART-EFFECTS-DIRECTION.md), [brush import](docs/NATIVE-BRUSH-IMPORT-DIRECTION.md). The free-timeline request needs concrete changes confirmed before structural work; do not treat the standalone timeline mockup as a spec.
 
 Prepared 2026-10-14; updated 2026-10-17 so another assistant can continue without a previous chat.
 
@@ -6154,7 +5946,7 @@ This is a smoke check, not full regression coverage. Tests include mock App/canv
 - **Large coordinating files:** `app.ts`, `compedit.ts`, `ui/motion.ts`. Keep fixes narrow; preserve command, event, timing, and residency boundaries during any later extraction.
 - **Historical future-tense documentation remains:** README milestone prose, format examples, the old test report, feature studies. Earlier memory findings were followed by residency work and should not automatically be treated as current defects.
 
-Proposals in `docs/feature-deconstruction/` (audio, shot organization, masks/effects, drawing assists and more) are design studies. They do not establish a new implementation request or current feature support.
+Older proposals (audio, shot organization, masks/effects, drawing assists and more) were design studies. They do not establish a new implementation request or current feature support.
 
 ## Next-session prompt
 

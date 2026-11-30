@@ -1,5 +1,5 @@
 /**
- * Flipbook tracks after the Procreate Dreams research: track headers and colours by kind, trim at
+ * Flipbook tracks: track headers and colours by kind, trim at
  * both ends with snapping, lift-and-drag, pinch that zooms and pans, a flick that glides, and
  * scrolling while a drag is near the strip's end.
  */

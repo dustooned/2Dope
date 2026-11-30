@@ -1,9 +1,7 @@
 # Claude Code handoff — selection as a painting stencil (2026-10-26)
 
 Read first: `AGENTS.md`, the current-state section of `HANDOFF.md`, and
-`docs/DRAW-CAPABILITY-AUDIT-2026-10-26.md` (the source for this slice). Background only:
-`docs/research/procreate-5.4.9/README.md` records why the reference behaves this way. Do not open
-the `.ipa` again for this task.
+the selection work before it.
 
 ## Goal
 
