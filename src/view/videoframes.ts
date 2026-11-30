@@ -12,7 +12,8 @@ type Sink = { getCanvas(t: number): Promise<{ canvas: HTMLCanvasElement | Offscr
 interface Track { preview: Sink; full: () => Sink; width: number; height: number; dispose(): void }
 
 const PREVIEW_WIDTH = 1280;
-const PREVIEW_CACHE = 150;
+/** Decoded preview frames kept (three read-ahead batches; about 130 MB at 1280×720, not 0.5 GB). */
+const PREVIEW_CACHE = 36;
 const FULL_CACHE = 12;
 /** How many frames ahead a preview request decodes (smooth playback). */
 const AHEAD = 12;
