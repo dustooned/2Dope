@@ -92,6 +92,7 @@ import { Smoother, smoothStroke } from './brush/smoothing';
 import { eraseVectors, VECTOR_ERASE_NAMES, vectorWidths, type VectorErase } from './core/vectorcut';
 import { vectorsToSvg } from './io/svg';
 import { drawingBox } from './view/contentbox';
+import { releaseVideos } from './view/videoframes';
 import { constrainShape, editShape, fitAs, moveHandle, pressureProfile, recognizeShape, sampleProfile, SHAPE_CHOICES, SHAPE_NAMES, shapeHandles, shapeOutline, type Shape, type ShapeChoice, type ShapeHandle } from './core/quickshape';
 import { drawVectorStroke, clearVectorRenderCache, hasVisibleVectorStroke } from './brush/vector';
 import { DEFAULT_ONION, OnionCache, type OnionSettings } from './view/onion';
@@ -3709,6 +3710,8 @@ export class App {
   loadProject(p: Project): void {
     this.paintingView=null;
     clearVectorRenderCache();
+    // the previous project's movie decoders and cached frames (they reopen on demand)
+    if (p !== this.project) releaseVideos();
     this.editor.gestureEnd(true); this.motionPointer = null; this.arrangeProject = null;
     this.cancelTransform();
     this.ve = null;
@@ -7323,7 +7326,7 @@ export class App {
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {
-    const target = e.target as HTMLElement | null;
+    const target = e.target instanceof Element ? e.target : null;
     const control = target?.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"])');
     const activation = (e.code === 'Enter' || e.code === 'Space') && target?.closest('button,summary,[role="button"]');
     if (document.querySelector('dialog[open]') || e.defaultPrevented || control || activation || target?.closest('[data-own-keys]')) {
@@ -7573,17 +7576,15 @@ export class App {
         break;
       case 'Digit1':
         // 1 / 2 / 3 / 4 set the exposure of the selected drawings; Shift+1 is 100% zoom.
+        // Alt+digit is left alone (keyboard layouts type characters with it).
+        if (e.altKey) break;
         if (e.shiftKey) this.actualSize();
         else this.setExposure(1);
         break;
       case 'Digit2':
-        this.setExposure(2);
-        break;
       case 'Digit3':
-        this.setExposure(3);
-        break;
       case 'Digit4':
-        this.setExposure(4);
+        if (!e.altKey) this.setExposure(Number(e.code.slice(5)));
         break;
       case 'Digit0':
         this.resetRotation();

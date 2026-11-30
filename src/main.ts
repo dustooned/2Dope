@@ -33,6 +33,8 @@ onUpdateReady(() => files?.toast('A new version of 2Dope is ready. Reload this p
 
 // Tells the page's start-up watchdog (index.html) that the app code loaded.
 (window as unknown as { __2dopeBooted?: boolean }).__2dopeBooted = true;
+// A slow load (a cold dev server, a slow network) can arrive after the watchdog spoke: take it back.
+for (const d of document.querySelectorAll('div.bootfail')) d.remove();
 import { App, type Workspace } from './app';
 import type { Tool } from './core/stroke';
 import { saveMode, type DeviceMode } from './core/device';

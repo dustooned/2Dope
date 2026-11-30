@@ -262,7 +262,8 @@ export class Gallery {
       if (!(e.target as HTMLElement).closest('.more')) enter();
     });
     card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') enter();
+      // Only the card itself: Enter on its "more" button must open the menu, not the folder.
+      if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); enter(); }
     });
     return card;
   }
@@ -292,7 +293,8 @@ export class Gallery {
       else void this.files.openProject(p.id);
     };
     card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') act();
+      // Only the card itself: Enter on its "more" button must open the menu, not the project.
+      if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); }
     });
     this.bindDrag(card, p, act);
     return card;

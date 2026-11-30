@@ -1,6 +1,23 @@
 # 2Dope maintenance handoff
 
-## Current state (2026-11-29) — read this first
+## Current state (2026-11-30) — read this first
+
+### Audit and clean-up (2026-11-30, not committed)
+
+User asked for a deep audit and clean-up. Baseline before any change: `npm test` 1036 passed, 1 skipped; `npm run build` passed.
+
+- Fixed `ui/dialogs.ts`: Enter in a text or number box applied and then reopened the box when it was opened from a button (the "Seen, not fixed" item under Parallax v2). Enter now calls `preventDefault`, and ignores IME composition; Ctrl/Cmd+Enter in long text too.
+- Fixed `ui/gallery.ts`: Enter on a card's ⋯ button bubbled to the card and also opened the project or folder. Cards now react only to keys on themselves, and to Space as well (they are `role=button`).
+- Fixed `app.ts` `onKey`: Alt+1…4 set the hold (from the mode-switch fit check). Shift+1 (100% zoom) and Shift+2…4 are unchanged. `onKey` checks `e.target instanceof Element` before `closest`.
+- Fixed `main.ts`: the 4-second "2Dope did not start" watchdog banner (`index.html`) stayed on screen when the code loaded later and the app worked (seen on a cold dev server; also possible on a slow network). Start-up now removes it.
+- Fixed a leak: `releaseVideos` (`view/videoframes.ts`) was never called, so another project's movie decoders and up to 150 preview frames stayed in memory. `App.loadProject` calls it when the project changes.
+- Removed unused exports: `videoTime`, `videoFrameIndex`, `VIDEO_EXTENSIONS` (`core/video.ts`) and `hasMarkup` (`lettering/markup.ts`).
+- Tests: `tests/workspacecontrols.html` had the start-up trap described under "Intermittent `shareexport`" (it failed 3 checks on a fresh profile) and left the interface level at Full, so every later run in the same profile failed the phone mode-bar check. It now waits for an open project, starts at Simple and restores the level it found. The other real-app pages (`drawperf`, `perfaudit`) wait for `__files` but do not close dialogs; not changed.
+- Release note added (`UPDATES`, 2026-11-30).
+- Audited and found fine: every `localStorage.setItem` sits in a `try`; object URLs are revoked; intervals belong to single long-lived objects; no TypeScript errors with unused-parameter checks beyond five harmless callback parameters.
+- Noted, not changed: at Full on a ≤600px screen Motion and Timing show no mode buttons (they are in ☰ Menu, by design in `style.css`); the movie preview cache can hold 150 frames at up to 1280 px wide (about 0.5 GB at 16:9), which may matter on iPad; about 270 exports are used only in their own file (harmless); untracked, ignored `*.log` files from earlier sessions sit in this folder.
+- Checks: `npm test` 1036 passed, 1 skipped; `npm run build`; `test:offline` 7 of 7; `workspacecontrols` 3 of 3 in one profile (old test: 3 failed, then 1 failed per run); `shareexport`, `clipboardassets`, `settings-pages` passed. Desktop Chromium on 127.0.0.1:5217: Enter in a box opened from a button answered once, closed and did not reopen; Enter on a project card's ⋯ opened the menu and left the open project unchanged. Full browser suite without `drawperf`, on the final tree: 96 of 96 files passed.
+- Not checked: iPad / Safari / touch, screen reader, a real slow network for the banner, memory use after switching projects with movies.
 
 ### UX plan (2026-11-29, docs only)
 

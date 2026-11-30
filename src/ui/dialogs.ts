@@ -6,7 +6,9 @@ import { openModal, type ModalHandle } from './modal';
 function ownKeys(input: HTMLElement, onEnter: () => void): void {
   input.addEventListener('keydown', (e) => {
     e.stopPropagation();
-    if (e.key === 'Enter') onEnter();
+    // preventDefault: the dialog closes during this keydown and gives focus back to the button
+    // that opened it; without it the browser treats the same Enter as a press of that button.
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); onEnter(); }
   });
   input.addEventListener('keyup', (e) => e.stopPropagation());
 }
@@ -89,7 +91,7 @@ export function askLongText(title: string, intro: string, placeholder: string, o
   const refresh = () => { const d = describe(area.value); summary.textContent = d.summary; ok.disabled = !d.ok; };
   area.addEventListener('input', refresh);
   // the app's shortcuts stay out of the box; Return makes new lines (Ctrl / ⌘ + Return adds)
-  area.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !ok.disabled) modal.close('ok'); });
+  area.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !ok.disabled) { e.preventDefault(); modal.close('ok'); } });
   area.addEventListener('keyup', (e) => e.stopPropagation());
   refresh();
   area.focus();
