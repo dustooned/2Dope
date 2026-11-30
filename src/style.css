@@ -6106,7 +6106,7 @@ body.ws-motion .minspector:not([hidden]) { display: flex; }
 .mp-control { display: grid; grid-template-columns: 1fr auto 44px; gap: 4px 8px; align-items: center; margin: 8px 0; }
 .mp-control .mp-value { min-width: 84px; }
 .mparallax .mi-body .mp-key { width: 44px; height: 44px; padding: 0; }
-.mp-slider { grid-column: 1 / -1; width: 100%; height: 36px; margin: 0; touch-action: pan-y; }
+.mp-slider { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; touch-action: pan-y; }
 .mp-heading { font-size: 13px; margin: 16px 0 4px; }
 .mp-layers { list-style: none; margin: 0 0 8px; padding: 0; }
 .mp-layer { padding: 6px 0; border-top: 1px solid var(--line); }
@@ -6117,3 +6117,11 @@ body.ws-motion .minspector:not([hidden]) { display: flex; }
 .mp-depths button { padding: 0 2px; font-size: 12px; }
 .mp-off { margin-bottom: 8px; font-size: 13px; }
 .mp-remove { margin-top: 12px; width: 100%; }
+.mparallax .mi-close { width: 44px; height: 44px; }
+.mp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 0 8px; }
+.mp-spread-label { display: block; font-size: 12px; margin-bottom: 4px; }
+.mp-spread { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.mp-selected { margin-left: auto; flex: 0 0 auto; font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+.mp-depth { display: flex; flex-direction: column; margin-top: 4px; }
+.mp-depth-text { font-size: 12px; }
+.mp-depth input { width: 100%; height: 44px; margin: 0; touch-action: pan-y; }

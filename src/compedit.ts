@@ -8,7 +8,8 @@ import { loopKeys, smoothKeys, staggerOffsets, wiggle, type LoopMode, type Stagg
 import { effectDef, keyableSettings, newEffect, plainName, stillSetting, temporalEffect } from './core/effects';
 import { presetKeys, presetOf, withPresetKeys, type MotionPresetId } from './core/motionpresets';
 import { newSeed } from './core/rng';
-import { defaultDepths, depthSource, PARALLAX_STRENGTH_MAX, parallaxController, parallaxEligible, type ParallaxDepth, type ParallaxKey } from './core/parallax';
+import { clampDepth, defaultDepths, depthSource, PARALLAX_KEYS, PARALLAX_PAN_MAX, PARALLAX_STRENGTH_MAX, parallaxController, parallaxEligible, spreadDepths, spreadTargets, type ParallaxKey, type SpreadMode } from './core/parallax';
+import { planBake, type BakePlan } from './core/parallaxbake';
 import { CAPTION_KEYS, captionValue, type CaptionKey, type CaptionTrack } from './lettering/spec';
 import {
   apply,
@@ -105,7 +106,7 @@ export const isCap = (k: string): k is `cap:${string}` => k.startsWith('cap:');
 export const isFx = (k: string): k is `fx:${string}` => k.startsWith('fx:');
 const fxParts = (k: `fx:${string}`) => { const [, id, key] = k.split(':'); return { id: id!, key: key! }; };
 
-/** A Parallax control row: `par:panX` or `par:strength`, keyed in the control layer's time. */
+/** A Parallax control row: `par:panX`, `par:panY` or `par:strength`, keyed in the control layer's time. */
 export const isPar = (k: string): k is `par:${ParallaxKey}` => k.startsWith('par:');
 export const isPin = (k: string): k is `pin:${string}` => k.startsWith('pin:');
 
@@ -353,7 +354,7 @@ export class CompEditor {
     if (isPar(n)) {
       if (l.kind !== 'null' || !l.parallax) return;
       const key = n.slice(4) as ParallaxKey, q = p as Prop<number>;
-      const [min, max] = key === 'strength' ? [0, PARALLAX_STRENGTH_MAX] : [-100000, 100000];
+      const [min, max] = key === 'strength' ? [0, PARALLAX_STRENGTH_MAX] : [-PARALLAX_PAN_MAX, PARALLAX_PAN_MAX];
       const clamp = (v: number) => Math.max(min, Math.min(max, v));
       l.parallax = { ...l.parallax, [key]: { ...q, value: clamp(q.value), keys: q.keys.map((k) => ({ ...k, v: clamp(k.v) })) } };
       return;
@@ -387,7 +388,7 @@ export class CompEditor {
   /** The rows a layer shows: its own properties, then a precomp's pinned ones. */
   rowsOf(l: Layer): PropKey[] {
     // the Parallax control moves other layers; its own transform would do nothing
-    if (l.kind === 'null' && l.parallax) return ['par:panX', 'par:strength'];
+    if (l.kind === 'null' && l.parallax) return PARALLAX_KEYS.map((k) => `par:${k.key}` as const);
     const rows: PropKey[] = [...propsOf(l)];
     // a caption shows its own settings, ready to key
     if (l.kind === 'drawings' && l.caption) for (const k of CAPTION_KEYS) rows.push(`cap:${k.key}`);
@@ -402,7 +403,7 @@ export class CompEditor {
 
   /** "★ Ball Position" for a pin row, "Position" otherwise. */
   rowLabel(l: Layer, n: PropKey): string {
-    if (isPar(n)) return n === 'par:panX' ? 'Pan X' : 'Strength';
+    if (isPar(n)) return PARALLAX_KEYS.find((k) => `par:${k.key}` === n)!.label;
     if (isCap(n)) return `\u{1F4AC} ${CAPTION_KEYS.find(k => k.key === n.slice(4))?.label ?? n.slice(4)}`;
     if (isFx(n)) {
       const { id, key } = fxParts(n), e = l.kind === 'drawings' || l.kind === 'comp' ? l.effects?.find((x) => x.id === id) : undefined;
@@ -537,7 +538,7 @@ export class CompEditor {
     const art = picked.some((l) => l.kind === 'null' && l.parallax) || !parallaxController(c) ? [] : picked.filter(parallaxEligible);
     const depths = art.map((l) => depthSource(c, l)?.depth);
     const shared = depths.length && depths.every((d) => d === depths[0]) ? depths[0] : undefined;
-    const lost = !shared && depths.some(Boolean);
+    const lost = shared === undefined && depths.some((d) => d !== undefined);
     this.editProject(asset ? 'Create asset from selection' : 'Group into comp', () => {
       const set = new Set(ids);
       for (const l of c.layers) if (!set.has(l.id) && l.parent && set.has(l.parent)) setParent(c, l, null, this.app.frame);
@@ -553,7 +554,7 @@ export class CompEditor {
       p.comps.set(nid, nested);
       const at = c.layers.findIndex((l) => set.has(l.id));
       const layer = compLayer(p.newId('L'), nested.name, nested, c);
-      if (shared) layer.parallaxDepth = shared;
+      if (shared !== undefined) layer.depth = shared;
       c.layers = c.layers.filter((l) => !set.has(l.id));
       c.layers.splice(Math.max(0, at), 0, layer);
       made = layer.id;
@@ -610,7 +611,7 @@ export class CompEditor {
         x.in += l.start;
         if (x.out !== null) x.out += l.start;
         // a layer without its own depth keeps moving as the group did
-        if (l.parallaxDepth && !x.parallaxDepth && parallaxEligible(x)) x.parallaxDepth = l.parallaxDepth;
+        if (l.depth !== undefined && x.depth === undefined && parallaxEligible(x)) x.depth = l.depth;
         out.push(x);
       }
       const at = c.layers.findIndex((x) => x.id === id);
@@ -919,7 +920,7 @@ export class CompEditor {
    * top when the comp has none. Linked art layers change together; locked layers are left alone.
    * One undo step; false when nothing changed.
    */
-  setParallax(ids: string[], depth?: ParallaxDepth | null): boolean {
+  setParallax(ids: string[], depth?: number | null): boolean {
     const c = this.comp, p = this.app.project;
     const picked = c.layers.filter((l) => ids.includes(l.id) && parallaxEligible(l) && !l.locked);
     if (!picked.length) return false;
@@ -930,24 +931,110 @@ export class CompEditor {
     const label = depth === null ? 'Remove from Parallax' : make ? 'Add Parallax' : 'Parallax depth';
     return this.edit(label, (cc) => {
       picked.forEach((from, i) => {
-        const next = depth === undefined ? from.parallaxDepth ?? spread[i]! : depth;
-        for (const l of cc.layers) {
-          if (l.locked || !parallaxEligible(l) || !(l.id === from.id || (from.cel && l.cel === from.cel))) continue;
-          if (next) l.parallaxDepth = next; else delete l.parallaxDepth;
-        }
+        const next = depth === undefined ? from.depth ?? spread[i]! : depth;
+        this.writeDepth(cc, from, next === null ? null : clampDepth(next));
       });
-      if (make) cc.layers.unshift({ ...nullLayer(id, 'Parallax', cc), parallax: { panX: staticProp(0), strength: staticProp(100) } });
+      if (make) cc.layers.unshift({ ...nullLayer(id, 'Parallax', cc), parallax: { panX: staticProp(0), panY: staticProp(0), strength: staticProp(100) } });
     });
+  }
+
+  /** Give a layer and its unlocked linked art a depth (null: take them out). */
+  private writeDepth(c: Comp, from: Layer, depth: number | null): void {
+    for (const l of c.layers) {
+      if (l.locked || !parallaxEligible(l) || !(l.id === from.id || (from.cel && l.cel === from.cel))) continue;
+      if (depth === null) delete l.depth; else l.depth = depth;
+    }
+  }
+
+  /** A depth slider being dragged: live between `scrubStart` and `scrubEnd`, one undo step. */
+  scrubParallaxDepth(id: string, depth: number): void {
+    const l = this.layer(id);
+    if (!this.scrub || !l || l.locked || !parallaxEligible(l)) return;
+    this.writeDepth(this.comp, l, clampDepth(depth));
+    this.changedLive();
+  }
+
+  /**
+   * Bring the selected layers' depths closer together, to one depth, or further apart, around their
+   * average. One undo step; says why when there is nothing to do.
+   */
+  spreadParallax(mode: SpreadMode, ids: string[] = this.selected): boolean {
+    const targets = spreadTargets(this.comp, ids);
+    if (targets.length < 2) {
+      this.app.onNotice?.('Select two or more unlocked layers that are in Parallax first.');
+      return false;
+    }
+    const next = spreadDepths(targets.map((t) => t.depth), mode);
+    const done = this.edit(mode === 'flat' ? 'Flatten depths' : mode === 'closer' ? 'Bring depths closer' : 'Spread depths apart', (c) => {
+      targets.forEach((t, i) => {
+        const l = c.layers.find((x) => x.id === t.layer.id);
+        if (l) this.writeDepth(c, l, next[i]!);
+      });
+    });
+    if (!done) this.app.onNotice?.(mode === 'apart' ? 'These layers cannot spread further: give them different depths first.' : 'These layers are already at the same depth.');
+    return done;
+  }
+
+  /** Pan X and Pan Y back to 0 at the playhead (a key where the pan is keyed). One undo step. */
+  resetParallaxView(): boolean {
+    const control = parallaxController(this.comp);
+    if (!control) return false;
+    if (control.locked) { this.app.onNotice?.('Unlock the Parallax layer first.'); return false; }
+    const done = this.edit('Reset view', (c) => {
+      const l = c.layers.find((x) => x.id === control.id);
+      if (!l) return;
+      for (const n of ['par:panX', 'par:panY'] as const) if (this.valueNow(l, n) !== 0) this.setProp(l, n, this.withValue(l, n, 0));
+    });
+    if (!done) this.app.onNotice?.('The view is already at its starting point.');
+    return done;
+  }
+
+  /** What "Keep this look" would do at the playhead, or why it cannot. */
+  parallaxBakePlan(): BakePlan {
+    return planBake(this.app.project.comps, this.comp, this.app.frame);
+  }
+
+  /**
+   * Keep this look: add the pan at the playhead to each layer's Position and its keys, then take
+   * Parallax out. The frame at the playhead looks the same. One undo step.
+   */
+  bakeParallax(): boolean {
+    if (this.app.strokeActive || this.app.playing || this.dragging) return false;
+    const plan = this.parallaxBakePlan();
+    if (plan.refusal) { this.app.onNotice?.(plan.refusal); return false; }
+    const c = this.comp, f = this.app.frame;
+    this.parallaxCompare = false;
+    this.editProject('Keep this look', () => {
+      const moved = (p: Prop<Vec2>, [dx, dy]: Vec2): Prop<Vec2> => ({ ...p, value: [p.value[0] + dx, p.value[1] + dy], keys: p.keys.map((k) => ({ ...k, v: [k.v[0] + dx, k.v[1] + dy] as Vec2 })) });
+      for (const l of c.layers) {
+        const delta = plan.deltas.get(l.id);
+        if (!delta) continue;
+        l.transform.position = moved(l.transform.position, delta);
+        // instances of this timeline that set the layer's position themselves move by the same amount
+        for (const other of this.app.project.comps.values()) {
+          for (const x of other.layers) {
+            const own = x.kind === 'comp' && x.comp === c.id ? x.overrides[`${l.id}:position`] : undefined;
+            if (x.kind === 'comp' && own) x.overrides = { ...x.overrides, [`${l.id}:position`]: moved(own as Prop<Vec2>, delta) };
+          }
+        }
+      }
+      this.dropParallax(c, f);
+    });
+    return true;
+  }
+
+  /** Take the control and the depths out of a comp; layers parented to the control stay put. */
+  private dropParallax(c: Comp, frame: number): void {
+    const gone = new Set(c.layers.filter((l) => l.kind === 'null' && l.parallax).map((l) => l.id));
+    for (const l of c.layers) if (l.parent && gone.has(l.parent)) setParent(c, l, null, frame);
+    c.layers = c.layers.filter((l) => !gone.has(l.id));
+    for (const l of c.layers) delete l.depth;
   }
 
   /** Take the Parallax control and every depth choice out of this timeline. One undo step. */
   removeParallax(): boolean {
     this.parallaxCompare = false;
-    const done = this.edit('Remove Parallax', (c) => {
-      const gone = new Set(c.layers.filter((l) => l.kind === 'null' && l.parallax).map((l) => l.id));
-      c.layers = c.layers.filter((l) => !gone.has(l.id));
-      for (const l of c.layers) { delete l.parallaxDepth; if (l.parent && gone.has(l.parent)) l.parent = null; }
-    });
+    const done = this.edit('Remove Parallax', (c) => this.dropParallax(c, this.app.frame));
     this.tidy();
     this.onChange();
     return done;

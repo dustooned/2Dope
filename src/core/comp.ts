@@ -5,7 +5,7 @@ import { effectsKey, temporalSamples, type EffectStyleOrigin, type LayerEffect }
 import { easingSides, progress, staticProp, travelAngle, valueAt, type Prop, type Vec2 } from './anim';
 import { drawingAt, locate, totalFrames, type Exposure } from './timeline';
 import { soundStart, type SoundClip } from './audio';
-import { parallaxOffset, type ParallaxControl, type ParallaxDepth } from './parallax';
+import { parallaxOffset, type ParallaxControl } from './parallax';
 
 /**
  * Comps and layers (design doc 11 §2). One project holds several comps: the shot and any
@@ -105,8 +105,11 @@ interface LayerBase {
   /** Effects (line boil...), in order; see core/effects.ts. */
   effects?: LayerEffect[];
   styleOrigin?: EffectStyleOrigin;
-  /** This artwork's depth under the comp's Parallax control (core/parallax.ts). Format 17. */
-  parallaxDepth?: ParallaxDepth;
+  /**
+   * How far back this artwork sits under the comp's Parallax control, 0 (the reference plane) to 2;
+   * absent = not in Parallax (core/parallax.ts). Format 18.
+   */
+  depth?: number;
 }
 
 /** Is this layer left out of a final render? */
@@ -244,7 +247,7 @@ export interface CameraLayer extends LayerBase {
 /** An invisible handle to parent other layers to. */
 export interface NullLayer extends LayerBase {
   kind: 'null';
-  /** Set on the comp's Parallax control: the shared pan and strength. Format 17. */
+  /** Set on the comp's Parallax control: the shared pan and strength. Format 17; Pan Y, 18. */
   parallax?: ParallaxControl;
 }
 
