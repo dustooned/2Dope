@@ -6141,6 +6141,10 @@ body.ws-motion .minspector:not([hidden]) { display: flex; }
   body.painting-workspace .painting-views .canvas-view-btn { width: 44px; padding: 0; font-size: 0; }
 }
 
-/* a longer mode name widens its own button instead of running into the next one */
-@media (max-width: 480px) { body:is(.painting-workspace,.ws-board,.ws-motion,.ws-time) .bub-modes .bub { width: auto; min-width: 44px; padding-inline: 1px; } }
+/* phones: all six mode names fit beside each other at 44px each */
+@media (max-width: 480px) {
+  body:is(.painting-workspace,.ws-board,.ws-motion,.ws-time) .bub-modes { left: 54px; max-width: calc(100% - 108px); gap: 0; padding-inline: 0; }
+  body:is(.painting-workspace,.ws-board,.ws-motion,.ws-time) .bub-modes .bub { width: 44px; padding-inline: 0; }
+  body:is(.painting-workspace,.ws-board,.ws-motion,.ws-time) .bub-modes .bub .lbl { letter-spacing: -0.4px; }
+}
 .bub-hint.bub-hold { flex-shrink: 0; }
