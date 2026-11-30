@@ -12,6 +12,7 @@ import { frameMenu } from './framemenu';
 import { AssetClipDrag } from './assetclipdrag';
 import { AssetClipPreviews } from './assetclippreviews';
 import { PlaybackRangeControl, markPlaybackRange } from './playbackrange';
+import { MarkerControl, markMarkers } from './markers';
 import { PlaybackRangeGesture } from './playbackrangegesture';
 import { el } from './dom';
 
@@ -56,6 +57,7 @@ export class Strip {
   private readonly frameLabel: HTMLElement;
   private readonly playBtn: HTMLButtonElement;
   private readonly range: PlaybackRangeControl;
+  private markers!: MarkerControl;
   private rangeGesture?: PlaybackRangeGesture;
   private readonly fpsSel: HTMLSelectElement;
   private readonly onionBtn: HTMLButtonElement;
@@ -103,6 +105,7 @@ export class Strip {
     };
     this.playBtn = btn('Play', 'Play / pause (Enter or tap Space)', () => app.togglePlay(), 'play');
     this.range = new PlaybackRangeControl(app);
+    this.markers = new MarkerControl(app);
     this.frameLabel = el('span', { class: 'readout frame-readout', role: 'button', tabindex: '0', title: 'Frame / length. Tap to show frames, seconds + frames, or timecode.' });
     this.frameLabel.addEventListener('click', () => app.cycleTimeFormat());
     this.fpsSel = el('select', { 'aria-label': 'Frames per second', title: 'Frames per second' });
@@ -123,6 +126,7 @@ export class Strip {
       btn('▶', 'Next frame (→)', () => app.nextFrame()),
       lastBtn,
       this.range.button,
+      this.markers.button,
     );
 
     // frame actions; Timing hides them because the X-sheet has its own
@@ -519,6 +523,7 @@ export class Strip {
   update(): void {
     const app = this.app;
     this.range.update();
+    this.markers.update();
     this.rangeGesture?.update();
     const p = app.project;
     const sel = new Set(app.selection);
@@ -531,6 +536,7 @@ export class Strip {
     } else this.refreshThumbs();
     const cell = this.cell;
     markPlaybackRange(app, this.inner, cell, p.layer.start);
+    markMarkers(app, this.inner, cell, p.layer.start);
     setLabel(this.layerChip, app.project.isPlaceholder ? 'New layer' : app.project.layer.name);
     this.frameLabel.textContent = app.blankPage ? `new · ${app.fmtDur(p.length)}` : app.workspace === 'animate' ? `${app.fmt(app.frame)} / ${app.fmtDur(app.compEnd)}` : `${app.fmt(app.lf)} / ${app.fmtDur(p.length)}`;
     this.drawEditLine();

@@ -1,4 +1,5 @@
 import { readVideo, VIDEO_MAX_SECONDS, VIDEO_PATH, type VideoSpec } from '../core/video';
+import { MAX_MARKERS, markerName } from '../core/markers';
 import { FORMAT10_EFFECTS, FORMAT12_EFFECTS, FORMAT14_EFFECTS, FORMAT15_EFFECTS, FORMAT16_EFFECTS, isPaperFinish, readEffectStyleOrigin, temporalEffect, type EffectStyleOrigin } from '../core/effects';
 import { readTitle, type TitleSpec } from '../core/title';
 import { readCaption, type CaptionSpec } from '../lettering/spec';
@@ -169,6 +170,8 @@ export interface LayerFile {
 export interface CompFile {
   /** Optional preview loop, 0-based [start, end). */
   playbackRange?: { start: number; end: number };
+  /** Named frames, in order (added without a schema bump). */
+  markers?: { frame: number; name: string }[];
   asset?: boolean;
   audio?: SoundClip[];
   name: string;
@@ -742,8 +745,21 @@ export function validateProjectFile(rawIn: unknown): ProjectFile {
       if (end <= start) throw new SchemaError('playback range end must follow its start');
       playbackRange = { start, end };
     }
+    let markers: CompFile['markers'];
+    if (c.markers !== undefined) {
+      if (!Array.isArray(c.markers) || c.markers.length > MAX_MARKERS) throw new SchemaError(`comp ${id} markers must be a short list`);
+      const seen = new Set<number>();
+      markers = c.markers.map((m: unknown) => {
+        if (!isObj(m) || typeof m.name !== 'string') throw new SchemaError(`comp ${id} has a marker without a name`);
+        const frame = int(m.frame, 'marker frame', 0, MAX_FRAMES - 1);
+        if (seen.has(frame)) throw new SchemaError(`comp ${id} has two markers on one frame`);
+        seen.add(frame);
+        return { frame, name: markerName(m.name) };
+      }).sort((a, b) => a.frame - b.frame);
+    }
     comps[id] = {
       ...(playbackRange ? { playbackRange } : {}),
+      ...(markers?.length ? { markers } : {}),
       name: str(c.name ?? 'Comp', `comp ${id} name`),
       ...(c.asset === true ? { asset: true } : {}),
       width: cw,
@@ -928,6 +944,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
     out.set(id, {
       id,
       ...(c.playbackRange ? { playbackRange: { ...c.playbackRange } } : {}),
+      ...(c.markers?.length ? { markers: c.markers.map((m) => ({ ...m })) } : {}),
       name: c.name,
       ...(c.asset ? { asset: true } : {}),
       width: c.width,
@@ -948,6 +965,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
 export function compFile(c: Comp): CompFile {
   const out: CompFile = {
     ...(c.playbackRange ? { playbackRange: { ...c.playbackRange } } : {}),
+    ...(c.markers?.length ? { markers: c.markers.map((m) => ({ ...m })) } : {}),
     ...(c.asset ? { asset: true } : {}),
     name: c.name,
     width: c.width,
