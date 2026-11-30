@@ -2,7 +2,31 @@
 
 ## Current state (2026-11-29) — read this first
 
-### Five failing browser fixtures: all out-of-date tests (2026-11-29, committed, not pushed)
+### Parallax v2: numeric depth, Pan Y, spread, Reset view, Keep this look (2026-11-29, committed and pushed)
+
+- Built from `../2Dope-Parallax-Claude-Prompt-v2.md` on top of v1 (`2a7f7df`). Depth is a number per layer (`depth`, 0–2; speed `1 / (1 + 4 × depth)`), presets Near 0 / Middle 0.25 / Far 1. Panel: preset buttons plus a 0–200% slider with the speed shown, **Pan Y**, **Spread selected** (− Closer 0.85, Flat, + Apart 1.15 around the average; reason shown when disabled), **Reset view**, **Keep this look**.
+- Files: `core/parallax.ts`, `core/parallaxbake.ts` (new), `compedit.ts` (`setParallax` numeric, `scrubParallaxDepth`, `spreadParallax`, `resetParallaxView`, `parallaxBakePlan`, `bakeParallax`), `core/comp.ts`, `core/ripple.ts`, `io/schema.ts`, `ui/parallax.ts`, `ui/motion.ts`, `style.css`, manual and `UPDATES`, `ARCHITECTURE.md`, `core/parallax.test.ts`, `ui/parallax.browser.ts`.
+- File format: `SCHEMA` 17 → 18. Migration turns `parallaxDepth` near / middle / far into 0 / 0.25 / 1 and adds `panY` 0; depths outside 0–2 are refused.
+- Decisions the user agreed to: slider goes to 200% so spreading never hides a depth; a locked layer keeps today's behaviour and **Keep this look refuses until moving layers are unlocked**; it warns where echo, motion blur or trails drew the animated pan.
+- Choices made without asking: **Reset view sets 0 at the playhead** (a key if the pan is keyed; other keys stay); Keep this look also refuses when the control is hidden or locked, a parent is scaled to zero, or a group's own Parallax would switch back on; it moves cameras, notes and other layers parented to a moving layer so they stay put, and shifts instances' position overrides; spread counts linked art once and ignores layers that only follow another.
+- Fixed on the way: **Remove Parallax made layers parented to the control jump** (now keeps their place); Tab inside the panel switched to Quick Animate instead of moving focus.
+- Checks: tsc clean; `npm test` 1023 passed, 1 skipped (this tree also holds other uncommitted work); build; `test:offline` 7 of 7. `tests/parallax.html` 21 of 21 (real pixels: depth 10% = 128.57 px, Pan Y, every byte equal at pan 0 and Strength 0, spread, Reset view, Keep this look byte-identical with a turned and scaled parent, format-17 open, diagonal pan with GIF and MP4, 44 px and reading order). motionfinish, rendering, precision, assetlayers, inspector, motionassets passed.
+- Real app, desktop Chromium: at 1280×860 drew three layers, + Apart gave 0 / 22.5 / 108.7%, keyed a 180 × 90 pan, compared, Keep this look left the lines in place, Undo, reload kept everything, MP4 rendered (not saved) with line shifts matching the speeds; Tab went through the panel in order and Escape closed it. At 390×844 the panel had no overflow and no control under 44 px.
+- Not checked: a real iPad, touch or screen reader; light theme; Blender import; speed on long shots; PNG sequence and APNG by test.
+- Limits: depths cannot be keyed; panning can show blank edges; on a phone the panel covers the canvas; Keep this look is exact at its frame only (a turning or scaling parent changes other frames); a pan of 0 inside a moved group still leaves that group's own Parallax out.
+- Seen, not fixed (shared, older): in `ui/dialogs.ts` number and text boxes, pressing Enter applies and then reopens the box when it was opened from a button.
+- Note: another session was writing in this checkout during the work; the default fixture port 5217 was serving a different folder, so checks ran on 5393.
+
+### Ask points at the control: step 5 of the UI brief (2026-11-29, committed and pushed)
+
+- `core/askcontrols.ts`: 20 entries that can be pointed at (Undo, Redo, Ripple, Onion skin, the five modes, eleven App settings rows), with an optional per-entry `boost` in `core/ask.ts` so a control ranks above a lookalike gesture. `ui/pointat.ts` highlights (`.ask-flash`) and focuses, never presses. `data-ask` on tool, undo/redo, ripple, onion, mode and effect buttons; settings rows use `data-pref`.
+- "Show me" now also: rings the effect tile (switching to Add effect), the tool button after Use it, and any option-row command already on screen. `settings.show` takes any page name.
+- Limits: a control that is not on screen gets a notice saying where it is. **Ripple has a button only on the Full layout's top bar in Timing and Motion**, so at the default level it is notice only. A disabled button (Undo with nothing to undo) is ringed but cannot take focus.
+- Checks: `npm test` 1005 passed, 1 skipped (3 new); build; `test:offline` 7 of 7; new `tests/askpoint.html` 10 of 10; settings-pages, studentprofiles, quickmenu, switches, toolbars, paintingworkflow, workspacecontrols, workspacelayout, autohide passed. In desktop Chromium: Glow tile, QuickShape row, mode, Undo and Onion rings seen.
+- Not checked: iPad / touch, phone widths, screen reader, light theme.
+- This finishes steps 1 to 5. Phase 6 (Quick controls) stays parked.
+
+### Five failing browser fixtures: all out-of-date tests (2026-11-29, committed and pushed)
 
 - This settles the `clipboardassets`, `commandrow`, `importeffects`, `importeffects-responsive` and `playbackrange-responsive` failures listed in the entries below. No app code changed and no app bug was found; only test files were edited.
 - `clipboardassets` (0 of 10): on an origin with no project, closing the first-run welcome opens **New project**. The test closed dialogs once, so that one stayed open and the app correctly ignored Paste (cancelling it would also create a project over the test's). It now closes dialogs until the first project exists. Not a headless clipboard limit: the test sends its own paste events and stubs `clipboard.write`, so the real system clipboard is still not covered.
@@ -64,6 +88,33 @@
 - Fail the same on a clean export of `2a7f7df`: `commandrow` 4 checks (its expected Select chips lack Polygon) and `playbackrange-responsive` 14 of 50. Not fixed.
 - Reshape of the brief, from reading the code (agreed order: switches, one mode list, Settings pages, auto-hide, Ask pointing): the top bar is hidden at Focus / Simple and in Story, Draw and Animate, so Phase 1's top-bar grouping is mostly moot. The real work left there is that the mode list is written three times (`index.html` twice, `ui/bubbles.ts`).
 - Not done: checkboxes in Pen settings, Gesture controls, Workspace layout and the visibility lists are unchanged. Not checked: iPad / touch, screen reader, light theme, the full fixture suite. Quick repeated toggling stacks messages.
+
+### UI and toggle research: Dreams 2.0.4, Procreate 5.4.8, EffectCraft (2026-11-29, docs only, committed and pushed)
+
+- Parsed the two newer packages on disk and read them for navigation and controls, not drawing:
+  `Procreate Dreams_2.0.4_16.3_LeTi.ipa` (2,138 files; 1,754 classes; five named modes Compose /
+  Drawing / Edit / Keyframe / Perform; a toolbar per job) and `Procreate_5.4.8_16.3_LeTi.ipa`
+  (2,274 files; 1,732 classes; one `ProToggle` switch row used for every boolean; a
+  `GestureControls` module whose rows are the manual). Also read the local EffectCraft source for
+  its schema-driven Preferences and Essential Graphics panel.
+- New notes: `docs/research/procreate-dreams-2.0.4/README.md`,
+  `docs/research/procreate-5.4.8/README.md`, `docs/research/effectcraft-ui-patterns/README.md`.
+- New plan for the next implementation session:
+  `docs/CLAUDE-UI-TOGGLES-HANDOFF.md` — one mode switcher, a bar per mode, a real switch
+  component with state sentences, a paged Settings dialog, auto-hide while drawing, and Ask
+  pointing at controls. Phased, with acceptance checks and an explicit no-schema/no-new-dependency
+  guardrail.
+- Overall UI review: `docs/UI-EXPERIENCE-REVIEW-2026-11-29.md` — what the built app looks like to a
+  student, what works (welcome, New project, panel language) and what fights them (canvas loses to
+  chrome on a phone and in Clips, pink used for four roles, three navigation rows with near-synonym
+  names, 11–12 px panel text, clipped rows, a 30-button menu, silent toggles). Includes a P0–P2
+  backlog; P0-1…P0-3 (canvas floor, accent roles, navigation dedupe) should land before Phase 1 of
+  the toggles brief because both edit the same shell.
+- No application code, tests, fixtures, formats or storage keys changed. No `npm test` or build
+  run: this session's shell cannot write inside the workspace (every workspace write is denied; a
+  Windows ACL/sandbox problem, not an app problem), so nothing that writes files was attempted.
+- Not checked: any runtime behaviour of either IPA (no Mach-O provider on this Windows host; no
+  device), asset-catalog renditions (no `assetutil`), and the 113 Procreate nibs (counted only).
 
 ### Inspector fixture failures: out-of-date test, not an app bug (2026-11-29, committed and pushed with Parallax)
 
