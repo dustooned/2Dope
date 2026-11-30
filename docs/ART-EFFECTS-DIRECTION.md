@@ -1,10 +1,10 @@
 # Art effects: small, stackable, exportable
 
-**Clipping/UI follow-up (2026-10-16):** [Layer/mask manual study](LAYERS-MASKS-AND-UI-STUDY.md) distinguishes clipping, Alpha Lock, grayscale masks and temporary selection; records the proposed layer-below UI and open base/effect/export rules. No clipping implementation is implied by existing alpha-preserving tint.
+**Clipping/UI follow-up (2026-10-16):** The layer/mask study distinguishes clipping, Alpha Lock, grayscale masks and temporary selection; records the proposed layer-below UI and open base/effect/export rules. No clipping implementation is implied by existing alpha-preserving tint.
 
 User direction · 2026-10-15 · proposal, not implemented
 
-Purpose: give 2D artwork personality while keeping drawing and animation approachable and precise. The user likes After Effects-style stacking, but wants a limited art-focused set, not a general VFX system. Continue the existing Draw/Time/Motion/Board model and prepare usable output for advanced software.
+Purpose: give 2D artwork personality while keeping drawing and animation approachable and precise. The user likes effect stacking, but wants a limited art-focused set, not a general VFX system. Continue the existing Draw/Time/Motion/Board model and prepare usable output for advanced software.
 
 ## Student-first scope and clipping masks
 
@@ -58,4 +58,4 @@ Line/Fill passes can carry their own part treatments. Effects applied after Line
 
 **Stack foundation + Color Overlay**, reusing current tint/alpha behavior as a compatibility reference. Prove target selection, order, bypass, keys, undo, save/reload, alpha and export consistency before adding expensive displacement. Follow with texture/line boil, then bounded glow and sparkles. This ordering is a proposal for review; no effects code, format change, dependency, merge or deployment is part of this note.
 
-Related historical design: [study 15, effects section](feature-deconstruction/15-workspace-roles-masks-effects.md). Current direction broadens that older layer-only proposal to include Line, Fill and comp targets. It does not displace the pending shape-precision branch or approved timing work.
+Current direction broadens an older layer-only proposal to include Line, Fill and comp targets. It does not displace the pending shape-precision branch or approved timing work.

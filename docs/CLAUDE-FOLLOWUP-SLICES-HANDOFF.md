@@ -5,8 +5,7 @@ Three independent slices, in order. Each one ends with tests, build, a `HANDOFF.
 unless the user asks.
 
 Read first: `AGENTS.md`, the current-state section of `HANDOFF.md`, and the two research notes this
-builds on — [procreate-5.4.9](research/procreate-5.4.9/README.md) and
-[DRAW-CAPABILITY-AUDIT-2026-10-26.md](DRAW-CAPABILITY-AUDIT-2026-10-26.md).
+builds on earlier selection work.
 
 ## Before anything
 
@@ -131,7 +130,7 @@ fractional coverage without a redesign, stop and report instead of mixing soft a
 
 ### 3b. Per-frame palette (schema work — get confirmation first)
 
-Dreams stores `perFrameColorPalette`; 2Dope has only device-local palettes in `colorpanel.ts`.
+A palette per frame is an idea; 2Dope has only device-local palettes in `colorpanel.ts`.
 Recommended shape: `Drawing` gains `palette?: string[]` (max 24), persisted through `io/schema.ts`
 with a migration that leaves old files valid, edited through `History` so it undoes like other
 document edits, and included in archive export.

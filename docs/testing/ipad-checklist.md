@@ -43,8 +43,8 @@ Mark each line ✅, ❌ (add what happened) or – (not tried).
 - [ ] Drag the Flipbook divider up and down; it keeps its height after reloading.
 
 ## Clipboard
-- [ ] Copy a selection in Procreate (or Photos), switch to 2Dope, Paste: the art arrives as an asset at the playhead.
-- [ ] Main menu → Copy Visible, then paste into Notes or Procreate: a transparent PNG arrives.
+- [ ] Copy a selection in another drawing app (or Photos), switch to 2Dope, Paste: the art arrives as an asset at the playhead.
+- [ ] Main menu → Copy Visible, then paste into Notes or a drawing app: a transparent PNG arrives.
 - [ ] Note any permission prompt iPadOS shows, and whether Paste works on the first try.
 
 ## Panels that load on first use

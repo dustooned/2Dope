@@ -8,7 +8,7 @@ export interface Exposure {
   length: number;
   /** Optional text on the exposure sheet (dialogue, an action note). It travels with the drawing. */
   note?: string;
-  /** Storyboard captions (Storyboard Pro's defaults): what is said, what happens, timing notes. */
+  /** Storyboard captions: what is said, what happens, timing notes. */
   dialogue?: string;
   action?: string;
   slug?: string;
@@ -398,7 +398,7 @@ export function setCaption(ex: Exposure[], index: number, field: CaptionField, t
 }
 
 /**
- * Flip's Add frame (Procreate Dreams style): a new one-frame drawing right after the frame you are
+ * Flip's Add frame: a new one-frame drawing right after the frame you are
  * on. On a held drawing the hold ends at this frame (the rest of it gives way to the new page);
  * with `toEnd` the hold stays whole and the new page goes after it.
  */
@@ -465,7 +465,7 @@ export function repeatCycle(ex: Exposure[], indices: number[], times: number, fi
 }
 
 // ---------------------------------------------------------------------------------------------
-// The rail's direct edits (Procreate Dreams-style): trim a drawing's start, snap an edge, and
+// The rail's direct edits: trim a drawing's start, snap an edge, and
 // scroll while a finger drags near the edge. Pure, so the flipbook and tests share them.
 
 /**

@@ -292,7 +292,7 @@ export class AudioTracks {
   }
 
   /**
-   * One sound on the timeline (Procreate Dreams style): drag it to move it, drag an end to trim it,
+   * One sound on the timeline: drag it to move it, drag an end to trim it,
    * tap it for its settings. Snaps to frames; one undo step per drag.
    */
   private clipBlock(clip: SoundClip, x0: number, cell: number): HTMLElement {

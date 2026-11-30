@@ -20,7 +20,7 @@ const THUMB_H = 48;
 const HOLD_MS = 280;
 
 /**
- * Layer cards (Procreate style) for Draw: one card per layer, front on top, each with a thumbnail of
+ * Layer cards for Draw: one card per layer, front on top, each with a thumbnail of
  * the frame on screen, its name and an eye. Tap a card to draw on it; tap the one you draw on for its
  * options; hold a card and drag it to reorder; + adds a layer. Linked art layers are marked. Every
  * change goes through the comp editor, so it is undoable.
@@ -37,10 +37,10 @@ export class LayerCards {
   private drag: { id: string; y0: number; x0: number; card: HTMLElement; ready: boolean; timer: number; pointer: number; moved: boolean; place?: { cards: HTMLElement[]; centres: number[]; from: number; to: number; gap: number } } | null = null;
   /** Groups folded open in the list (view state only). */
   private openGroups = new Set<string>();
-  /** A two-finger tap on this card (Procreate: the layer's opacity and options). */
+  /** A two-finger tap on this card (the layer's opacity and options). */
   private twoTap: string | null = null;
   /**
-   * Layers picked with the one you draw on (Procreate: swipe a layer right to add it). Group, Merge,
+   * Layers picked with the one you draw on (swipe a layer right to add it). Group, Merge,
    * Hide, Duplicate and Delete then work on all of them; Motion sees the same selection.
    */
   private readonly picked = new Set<string>();
@@ -491,8 +491,8 @@ export class LayerCards {
       const dy = e.clientY - d.y0;
       const dx = e.clientX - d.x0;
       if (!d.ready) {
-        // a swipe left shows the quick actions (Procreate); moving up or down is a scroll of the list
-        // a swipe right adds the layer to the selection (Procreate), or takes it out again
+        // a swipe left shows the quick actions; moving up or down is a scroll of the list
+        // a swipe right adds the layer to the selection, or takes it out again
         if (dx > 36 && Math.abs(dy) < 24 && !d.moved) {
           clearTimeout(d.timer);
           this.drag = null;
@@ -734,7 +734,7 @@ export class LayerCards {
   private options(l: Layer): HTMLElement {
     const app = this.app;
     const box = el('div', { class: 'lc-options', role: 'group', 'aria-label': `${l.name} options` });
-    // opacity (applied when you let go: one undo step) and blend mode, like Procreate's layer N menu
+    // opacity (applied when you let go: one undo step) and blend mode
     const opRow = el('label', { class: 'lc-row' });
     const op = el('input', { type: 'range', min: '0', max: '100', step: '1', 'aria-label': 'Layer opacity' });
     op.value = String(Math.round(Number(app.editor.valueNow(l, 'opacity'))));

@@ -4,7 +4,7 @@ import { strokeLength, tiltAmount, type StrokePoint, type StrokeRecord } from '.
 import { insideVectorClips, vectorReach } from './vectorstyle';
 
 /**
- * Erasing vector lines, the way Clip Studio's vector eraser works:
+ * Erasing vector lines, the way a vector eraser works:
  * - "whole": a touched line goes away entirely;
  * - "crossing": only the piece between the nearest crossings with other lines goes, so
  *   overshoots at a corner clean up with one swipe;

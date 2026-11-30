@@ -10,7 +10,7 @@ const MODE_KEY = '2dope.ref.mode';
 type Mode = 'images' | 'canvas';
 
 /**
- * Reference (Procreate style): a small floating window you can move and resize. Images shows the
+ * Reference: a small floating window you can move and resize. Images shows the
  * pictures you load (several at once; ‹ › or a swipe steps through them; the dropper picks a
  * colour from them). Canvas shows the whole frame you are drawing, live, so you can see all of it
  * while you work zoomed in. The pictures stay for this session; they are not part of the project.

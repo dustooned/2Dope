@@ -1,5 +1,5 @@
 /**
- * Pick whip (After Effects): drag from a Motion layer's whip handle and let go on
+ * Pick whip: drag from a Motion layer's whip handle and let go on
  * - another layer (its row in the list, or its artwork on the canvas) to parent to it, or
  * - a line drawn with Vector on another layer to travel along it (Animate along a path).
  * A line stretches from the handle to the pointer and a label says what letting go will do.

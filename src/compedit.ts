@@ -194,7 +194,7 @@ export class CompEditor {
   open = new Set<string>();
   /** Writing keys while you edit, even on a property that is not animated yet. */
   autoKey = false;
-  /** Dreams' "Add keyframe at start": the first key after frame 0 also keeps the old value at frame 0. */
+  /** "Add keyframe at start": the first key after frame 0 also keeps the old value at frame 0. */
   keyAtStart = true;
   /** New keys get the easing used last. */
   lastEase: Easing = 'linear';
@@ -523,7 +523,7 @@ export class CompEditor {
   }
 
   /**
-   * Put layers into a new comp, replaced by one layer showing it (After Effects' "move all
+   * Put layers into a new comp, replaced by one layer showing it ("move all
    * attributes"). The new comp has this comp's size and speed, so nothing moves or retimes.
    * Layers left outside that were parented to a grouped layer keep their place, unparented.
    */
@@ -565,7 +565,7 @@ export class CompEditor {
   }
 
   /**
-   * Put a precomp's layers back into this comp (Harmony's "explode"). Their times shift by the
+   * Put a precomp's layers back into this comp ("explode"). Their times shift by the
    * precomp layer's start. If the precomp layer was moved, scaled or animated, its layers ride a
    * new null that carries that transform, so nothing jumps. Other instances keep the comp.
    */
@@ -660,7 +660,7 @@ export class CompEditor {
   }
 
   /**
-   * Split layers at the playhead (Procreate Dreams' split, After Effects' split layer): each
+   * Split layers at the playhead: each
    * layer that spans the playhead becomes two, the first ending and the second starting there.
    * Both keep the same content, timing and keys, so nothing moves. One undo step; selects the
    * second halves. Returns how many layers were split.
@@ -1392,7 +1392,7 @@ export class CompEditor {
     });
   }
 
-  // Scrubbing a value (drag on the number, After Effects style): live while dragging, one undo step.
+  // Scrubbing a value (drag on the number): live while dragging, one undo step.
   private scrub: { before: Layer[]; compId: string } | null = null;
 
   scrubStart(): void {
@@ -1578,7 +1578,7 @@ export class CompEditor {
     this.onChange();
   }
 
-  /** Dreams' "Set all easings" for a property's whole key row. */
+  /** "Set all easings" for a property's whole key row. */
   setAllEasing(id: string, n: PropKey, e: Easing): void {
     this.lastEase = e;
     this.edit('Set all easings', (c) => {
@@ -1648,7 +1648,7 @@ export class CompEditor {
     return done;
   }
 
-  /** Wiggle between the selected keys (EffectCraft's Wiggler). */
+  /** Wiggle between the selected keys. */
   wiggleKeys(o: WiggleOptions): boolean {
     return this.keyTool('Wiggle', (p, a, b) => wiggle(p, a, b, this.comp.fps, o));
   }

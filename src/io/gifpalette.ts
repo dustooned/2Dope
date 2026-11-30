@@ -1,5 +1,5 @@
 /**
- * GIF colour options (GifGun-style): a palette of up to N colours made from the picture by median
+ * GIF colour options: a palette of up to N colours made from the picture by median
  * cut, and the mapping of each frame onto it with no dither, an ordered (Bayer) pattern or error
  * diffusion. Pure pixel maths over RGBA buffers.
  */

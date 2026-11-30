@@ -1,7 +1,7 @@
 # 2Dope: the overall UI experience
 
 2026-11-29 · Review of the built app as a student meets it. Complements
-[CLAUDE-UI-TOGGLES-HANDOFF.md](CLAUDE-UI-TOGGLES-HANDOFF.md), which covers modes, switches,
+the toggles brief, which covers modes, switches,
 settings and Ask; this note is about the whole surface: what is strong, what fights the student,
 and what to fix first.
 
@@ -14,8 +14,7 @@ and what to fix first.
   `brush-controls-phone` (354×767), `ui-icons-effects` (898×910), `quickmenu-customized`,
   `asset-names-phone`.
 - The shell and panels in source: `index.html`, `src/main.ts`, `src/ui/bubbles.ts`,
-  `src/ui/settings.ts`, `src/style.css` (rules only), plus the reference notes for Dreams 2.0.4,
-  Procreate 5.4.8 and EffectCraft.
+  `src/ui/settings.ts`, `src/style.css` (rules only).
 
 The two live captures are not in the repo: this session could not write inside the workspace
 (the shell is write-denied). Once that is fixed they should be added to `artifacts/` as
@@ -78,8 +77,8 @@ not applied automatically when space runs out.
 A student sees "Animate" in the mode row, "Draw" as a tab next to it, "Flipbook | Clips" under the
 canvas, "Canvas | Flipbook" in the bottom-left, and "Editor / Fit canvas / Reset layout" to the
 right of those. The mode row, the in-mode view and the drawing surface are three different axes
-with near-synonyms. Dreams 2.0.4 answers this with five named modes and nothing else at the top
-level; Procreate answers it with one wrench.
+with near-synonyms. One answer is a short row of named modes and nothing else at the top
+level; another is a single tools menu.
 
 *Fix direction:* one top-level axis (the five modes), one in-mode segmented control (**Canvas |
 Clips** in Animate, **Timeline | X-sheet** in Timing, **Layers | Keys** in Motion), and no third
@@ -119,8 +118,8 @@ icon with a tooltip and a first-use label instead.
 ### 6. The menu is a wall
 
 The menu is six sections of a four-column grid — around thirty buttons — where "New project",
-"Import" and "Export" sit beside "What's new" and "Offline". Dreams 2.0.4 turns the same problem
-into named popovers ("Stage nudge", "Content duration", "Horizontal zoom"); Procreate uses one
+"Import" and "Export" sit beside "What's new" and "Offline". One fix turns the same problem
+into named popovers ("Stage nudge", "Content duration", "Horizontal zoom"); another uses one
 wrench with a short list.
 
 *Fix direction:* keep a menu, but make the first block three big actions (New project · Open ·
@@ -133,7 +132,7 @@ Ripple, Onion skin, Auto-key, Alpha Lock and Clipping change the app's behaviour
 announce nothing. A student toggles Ripple, sees no visible change, and concludes it is broken. The
 Layers popover's switch colour is the only feedback.
 
-*Fix direction:* the state sentence from the Procreate pass — one toast per toggle ("Ripple on",
+*Fix direction:* a state sentence — one toast per toggle ("Ripple on",
 "Onion skin on", "Finger paints on") — plus a persistent one-line status strip in the stage corner
 naming the non-default states that are on (Ripple · Onion · Auto-key). Both are `onNotice` calls and
 a small component; neither touches the document.
@@ -182,7 +181,7 @@ DOM and CSS, and doing them after Phase 1 of the other brief would mean touching
 
 ## How this relates to the implementation brief
 
-[CLAUDE-UI-TOGGLES-HANDOFF](CLAUDE-UI-TOGGLES-HANDOFF.md) is the *controls* pass: mode switcher,
+The toggles brief is the *controls* pass: mode switcher,
 per-mode bars, one switch component, paged settings, auto-hide, Ask targeting. This note is the
 *layout and hierarchy* pass. They overlap in three places — the mode bar (P0-3), the state toasts
 (P1-7) and the settings text sizes (P1-4) — so the practical order is:

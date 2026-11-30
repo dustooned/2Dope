@@ -17,9 +17,9 @@ Repository-informed assumptions, checked against the requested files on November
 - **A5 — local repairs:** this working tree now applies effects to comp instances and corrects partial-opacity adjustment compositing. These changes require their own checks; they are not evidence that the remaining slate is implemented.
 - **A6 — minimum file version:** this working tree adds format 5 only for imported path objects. Use `NEXT_SCHEMA` for editable-title metadata rather than reserving a number that another change may consume. Ordinary older projects retain their existing capture version unless they use a feature that needs a newer reader.
 - **A7 — help routing:** the manual is lazy loaded through the shell. Pass a section id through that boundary rather than importing the full manual synchronously into each panel.
-- **A8 — EffectCraft evidence:** the supplied research folder named `effectcraft-0.19-effects` documents a local 0.6.0 checkout, read only. Treat its parameters as reference-study evidence, not a tested port or a verified 0.19 release.
+- **A8 — effect parameter evidence:** treat researched parameters as reference only, not a tested port.
 
-Source map: `AGENTS.md`, current `HANDOFF.md`, `ARCHITECTURE.md`, `src/core/{effects,comp,keytools,anim}.ts`, `src/ui/{effectspanel,motion,share}.ts`, and the two requested EffectCraft research reports. These assumptions should be rechecked when implementation starts after another session changes the baseline.
+Source map: `AGENTS.md`, current `HANDOFF.md`, `ARCHITECTURE.md`, `src/core/{effects,comp,keytools,anim}.ts`, `src/ui/{effectspanel,motion,share}.ts`. These assumptions should be rechecked when implementation starts after another session changes the baseline.
 
 ## Verdicts
 
@@ -34,7 +34,7 @@ Source map: `AGENTS.md`, current `HANDOFF.md`, `ARCHITECTURE.md`, `src/core/{eff
 | 7. Symbols UI | Re-scope | Label existing reusable assets clearly and expose their pins; “Detach” means Make independent. **M:** no new symbol model; depends on existing graph-copy/instance commands and item 13. |
 | 8. Twelve ease curves | Merge | Existing under A1; refine discoverability and selection feedback with Motion help. **S:** data/UI verification, not another implementation. |
 | 9. Small new effects | Re-scope | Keep one Tint/Tritone effect with two/three-colour modes. **M:** one alpha-preserving pixel pass. Defer Roughen variants, Simple Choker, Bevel and Motion Tile. |
-| 10. Affinity-derived additions | Merge / Cut | Merge export-preset consistency into item 5. Cut smart snapping, per-effect masks/feather and Bend from this release. Users lose automatic alignment, selective effect regions and bending. **S** for preset consistency; the cut renderer/input work is **L**. |
+| 10. Extra editing additions | Merge / Cut | Merge export-preset consistency into item 5. Cut smart snapping, per-effect masks/feather and Bend from this release. Users lose automatic alignment, selective effect regions and bending. **S** for preset consistency; the cut renderer/input work is **L**. |
 | 11. Add-effect browser | Keep | Families, visible hints and repeated additions solve discoverability. **S:** data/UI only; depends on the existing effect registry. |
 | 12. Touch Effects sheet | Keep | Adapt the same controls to a bottom sheet. **M:** focus, scrolling, keyboard and viewport behavior; depends on item 11. |
 | 13. Layer-row consistency | Re-scope | Share presentation metadata and small visual primitives; retain three interaction adapters. **M:** avoids replacing working gesture controllers; depends on item 7's badge vocabulary. |

@@ -1,5 +1,5 @@
 /**
- * Movies as tracks (Procreate Dreams style): a drawings layer with a `video` plays an imported movie
+ * Movies as tracks: a drawings layer with a `video` plays an imported movie
  * file, decoded as it is shown instead of turned into drawings, so long animatics and reference
  * footage stay light. Its sound is part of the same layer: moving, trimming, splitting, speeding up
  * or duplicating the layer carries picture and sound together. Anything painted on the layer's

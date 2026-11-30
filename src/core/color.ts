@@ -60,7 +60,7 @@ export function pushRecent(list: readonly string[], c: string, max = 12): string
   return [hex, ...list.filter((x) => x !== hex)].slice(0, max);
 }
 
-// ---- Harmony (Procreate's colour harmony): colours that go with the one you have ----
+// ---- Harmony: colours that go with the one you have ----
 
 export type HarmonyMode = 'complementary' | 'split' | 'analogous' | 'triadic' | 'tetradic';
 
@@ -87,7 +87,7 @@ export function harmony(hex: string, mode: HarmonyMode): string[] {
 }
 
 /**
- * A palette from a picture (Procreate's New from Photos): median cut over the opaque pixels,
+ * A palette from a picture: median cut over the opaque pixels,
  * darkest first. `step` skips pixels on large pictures.
  */
 export function paletteFromPixels(data: Uint8ClampedArray, count = 12, step = 1): string[] {
@@ -124,7 +124,7 @@ export function paletteFromPixels(data: Uint8ClampedArray, count = 12, step = 1)
   return [...new Set(avg.map((c) => rgbToHex(...c)))];
 }
 
-// ---- Colour dynamics (Procreate's Color dynamics): colour that varies per dab or per stroke ----
+// ---- Colour dynamics: colour that varies per dab or per stroke ----
 
 export interface ColorJitter {
   /** 0..1: up to half a turn of the hue wheel either way. */

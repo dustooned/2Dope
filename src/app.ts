@@ -137,7 +137,7 @@ const ASSIST_KEY = '2dope.guide.assist';
 
 /** Fill tool: region fill, temporary lasso selection, or leftover cleanup. */
 export type FillMode = 'tap' | 'lasso' | 'leftover';
-/** Procreate's selection modes. */
+/** Selection modes. */
 export type SelectShape = 'free' | 'poly' | 'rect' | 'ellipse' | 'auto' | 'color';
 
 /** An inclusive pixel box (x1 < 0 = empty). */
@@ -1705,7 +1705,7 @@ export class App {
   }
 
   /**
-   * ColorDrop (Procreate): the colour dragged onto the canvas and let go fills the area there, on
+   * ColorDrop: the colour dragged onto the canvas and let go fills the area there, on
    * this drawing's Fill (inside a selection, if there is one). One undo step.
    */
   colorDropAt(cx: number, cy: number): boolean {
@@ -1764,7 +1764,7 @@ export class App {
     else this.selectContents(true);
   }
 
-  /** Select (Procreate): exactly what the current drawing has (Line, Fill, vector lines), ready to move. */
+  /** Select: exactly what the current drawing has (Line, Fill, vector lines), ready to move. */
   selectContents(forWholeTransform = false): boolean {
     if (this.strokeActive || this.playing || this.project.layer.locked || this.blankPage) return false;
     const d = this.drawing;
@@ -1940,7 +1940,7 @@ export class App {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Selection (Procreate): Freehand, Rectangle, Ellipse or Automatic; New, Add or Subtract;
+  // Selection: Freehand, Rectangle, Ellipse or Automatic; New, Add or Subtract;
   // Invert; Copy, Cut, Paste, Duplicate and Delete what is selected.
 
   selectShape: SelectShape = loadJSON<SelectShape>(SELECT_SHAPE_KEY) ?? 'free';
@@ -2384,7 +2384,7 @@ export class App {
   /** The other layers' drawings whose lines a fill at comp frame `f` reads (with fillRefer on). */
   private referDrawings(f: number): Drawing[] {
     const self = this.project.layer.id;
-    // a Reference layer (Procreate) wins: its lines are the edges, even while it is hidden
+    // a Reference layer wins: its lines are the edges, even while it is hidden
     const refs = this.project.comp.layers.some((l) => l.kind === 'drawings' && l.reference && l.id !== self);
     if (!refs && !this.fillRefer) return [];
     const out: Drawing[] = [];
@@ -2413,7 +2413,7 @@ export class App {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Adjustments (Procreate): Hue / Saturation / Brightness and Gaussian Blur on the current
+  // Adjustments: Hue / Saturation / Brightness and Gaussian Blur on the current
   // drawing (Line and Fill; Hue / Saturation / Brightness recolours vector lines too). Previewed
   // live from a kept copy of the drawn area; Apply is one undo step.
 
@@ -2561,7 +2561,7 @@ export class App {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Drawing Guide: symmetry (Procreate). Brushes and the eraser mirror live; vector lines get
+  // Drawing Guide: symmetry. Brushes and the eraser mirror live; vector lines get
   // mirrored copies when they are finished.
 
   symmetry: SymmetryMode = loadJSON<SymmetryMode>(SYMMETRY_KEY) ?? 'off';
@@ -2611,7 +2611,7 @@ export class App {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Drawing guides (Procreate): grid, isometric, 1- and 2-point perspective; Assisted drawing
+  // Drawing guides: grid, isometric, 1- and 2-point perspective; Assisted drawing
   // keeps strokes on the guide; Edit guide drags the horizon and vanishing points (or the grid size).
 
   guide: Guide = { ...DEFAULT_GUIDE, ...(loadJSON<Partial<Guide>>(GUIDE_KEY) ?? {}) };
@@ -2777,7 +2777,7 @@ export class App {
   }
 
   /**
-   * A gradient just filled, still adjustable (Affinity style): its start and end handles show on
+   * A gradient just filled, still adjustable: its start and end handles show on
    * the canvas; drag one to move it, drag the line to move both. Done, a tap elsewhere or another
    * tool keeps it (one undo step); Cancel puts the area back.
    */
@@ -3612,7 +3612,7 @@ export class App {
     this.onFrameChange();
   }
 
-  /** Fill layer (Procreate): the current drawing's FILL becomes the colour, everywhere. One undo step. */
+  /** Fill layer: the current drawing's FILL becomes the colour, everywhere. One undo step. */
   fillDrawing(): void {
     if (this.titlePaintBlocked()) return;
     if (this.live || this.blankPage) return;
@@ -3812,7 +3812,7 @@ export class App {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Flipbook: a blank page after the last drawing (Procreate Dreams' flipbook works this way).
+  // Flipbook: a blank page after the last drawing.
   // Step past the last frame and the page is blank with the last drawing as onion skin; the first
   // stroke makes it a real frame, and the next blank page waits after it. Flipping on or back
   // leaves nothing behind.
@@ -3948,7 +3948,7 @@ export class App {
 
   /**
    * Layers that show at full strength while you draw, whatever Others says: in the flipbook every
-   * track (as in Procreate Dreams), otherwise the stack you paint in (linked art / paint layers).
+   * track, otherwise the stack you paint in (linked art / paint layers).
    */
   /** Draw's bottom view is the flipbook (set by the UI). */
   get flipbookView(): boolean {
@@ -4120,7 +4120,7 @@ export class App {
       made.start = 0;
       made.in = 0;
       made.out = null;
-      // a stack of paint layers from the start (Procreate style): + Paint layer adds to it
+      // a stack of paint layers from the start: + Paint layer adds to it
       made.cel = id;
       const at = kind === 'background' ? cc.layers.length : Math.max(0, cc.layers.findIndex((l) => l.id === above));
       cc.layers.splice(at, 0, made);
@@ -4132,7 +4132,7 @@ export class App {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Imported media (Procreate Dreams style): every picture or movie is its own layer on the
+  // Imported media: every picture or movie is its own layer on the
   // timeline from frame 1. The pixels go on the FILL part, so the LINE stays free to draw over.
 
   /** Longest movie brought in as frames (seconds); longer movies are cut here. */
@@ -4287,7 +4287,7 @@ export class App {
   }
 
   /**
-   * The flipbook's + Track (Procreate Dreams): a new drawing track right above the one you draw
+   * The flipbook's + Track: a new drawing track right above the one you draw
    * on, starting with one blank frame at frame 1. + Frame adds the next drawing after it, and
    * drawing past its end makes a frame there. You draw on it straight away. One undo step.
    */
@@ -4406,7 +4406,7 @@ export class App {
   }
 
   /**
-   * A movie as a movie track (Procreate Dreams style): one layer that plays the movie file, with its
+   * A movie as a movie track: one layer that plays the movie file, with its
    * sound, from the playhead (frame 1 in an empty shot). Nothing is turned into drawings, so long
    * animatics stay light. Move, trim, split, speed up or duplicate it like any layer; picture and
    * sound stay together. Draw over it on another layer. One Undo step.
@@ -4464,7 +4464,7 @@ export class App {
   }
 
   /**
-   * Merge Down (Procreate): flatten a drawings layer into the one below, cel by cel: Line onto Line,
+   * Merge Down: flatten a drawings layer into the one below, cel by cel: Line onto Line,
    * Fill onto Fill (with the upper layer's opacity and blend), vector lines carried over. The lower
    * layer gets new copies of its drawings, so one undo brings both layers back as they were. Only
    * for layers that line up: the same cels and timing (a still layer onto a still layer, or linked
@@ -4625,7 +4625,7 @@ export class App {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Storyboard / animatic (doc 16): a guide layer of panels on the shot's own clock
+  // Storyboard / animatic: a guide layer of panels on the shot's own clock
 
   /** How strongly the storyboard shows under Draw (0 = hidden). */
   boardAlpha = loadJSON<number>(BOARD_ALPHA_KEY) ?? 0.35;
@@ -5089,7 +5089,7 @@ export class App {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Ripple (doc 16, "Live edits"): a timing change inside a layer moves everything after it on
+  // Ripple: a timing change inside a layer moves everything after it on
   // every layer of the comp. On by default; Shift+R switches it; holding Alt flips it for one edit.
 
   ripple = loadJSON<boolean>(RIPPLE_KEY) ?? true;
@@ -5297,7 +5297,7 @@ export class App {
     this.editTimeline('Add frame', (ex) => addAfter(ex, this.lf, d.id), { ripple: false });
   }
 
-  /** Flip's Add frame (Procreate Dreams style): ends a hold here, or with `toEnd` adds after the whole hold. */
+  /** Flip's Add frame: ends a hold here, or with `toEnd` adds after the whole hold. */
   flipAddFrame(toEnd = false): void {
     if (this.titlePaintBlocked(false)) return;
     if (this.live || this.strokeActive) return;
@@ -7761,7 +7761,7 @@ export class App {
     let group: { base: number; members: number[] } | null = null;
     for (const [b, ms] of clipGroups(comp.layers)) if (b === idx || ms.includes(idx)) group = { base: b, members: ms };
     const exclude = group ? new Set([group.base, ...group.members].map((i) => comp.layers[i]!.id)) : undefined;
-    // drawing inside a group: the rest of the shot shows around it, as in Procreate
+    // drawing inside a group: the rest of the shot shows around it
     const outer = (side: 'below' | 'above') => {
       // Reusable sources are edited on their own; sibling instances must not appear as source art.
       const ctx = around && !comp.asset ? this.editor.context() : null;

@@ -455,7 +455,7 @@ function blurPainted(d: Uint8ClampedArray, w: number, h: number, radius: number)
 }
 
 /**
- * Drop shadow (After Effects' parameters): the art's silhouette in the shadow colour, moved
+ * Drop shadow: the art's silhouette in the shadow colour, moved
  * `amount` px towards Direction (0° = up, 135° = down-right), softened by Softness, behind the art.
  */
 function dropShadow(c: HTMLCanvasElement, e: LayerEffect): void {
@@ -702,7 +702,7 @@ function displace(c: HTMLCanvasElement, e: LayerEffect, tick: number, octaves: n
 /**
  * Roughen edges: the layer's alpha is pulled in and out by a seeded noise field, so the rim
  * crumbles and wobbles like dry ink or a photocopy. Only alpha moves: colour never smears, thin ink
- * keeps its colour, and nothing is added outside the artwork (After Effects works on alpha too).
+ * keeps its colour, and nothing is added outside the artwork.
  */
 function roughen(c: HTMLCanvasElement, e: LayerEffect, tick: number): void {
   const amount = e.amount;

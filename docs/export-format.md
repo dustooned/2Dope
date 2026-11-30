@@ -23,7 +23,7 @@ shot/matte/shot_matte_0001.png ...  white silhouette of the whole drawing (alpha
 - All PNGs are RGBA with true alpha. **Background: White** applies to the Combined pass only; Lines, Fills and Matte always stay transparent so they can be composited.
 - **Size** 100 / 75 / 50 / 25 %. **Frames**: all, or just the selected drawings. **First number** sets the first file number (1001 is common for compositing). Numbers are zero-padded to 4 digits.
 - A held drawing is rendered once and the same bytes are written for each frame it lasts.
-- The zip opens in any tool; the PNG sequences open in After Effects, DaVinci Resolve, Premiere, Unity, Godot and Blender.
+- The zip opens in any tool; the PNG sequences open in video editors, compositors, game engines and Blender.
 
 ## export.json
 

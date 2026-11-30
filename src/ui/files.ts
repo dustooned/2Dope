@@ -62,8 +62,8 @@ export interface NewProjectOptions {
 }
 
 /**
- * The project library: every project lives on this device and is always saved (like Procreate
- * Dreams' Theater). This class opens, creates, imports, exports, duplicates and deletes projects,
+ * The project library: every project lives on this device and is always saved. This class
+ * opens, creates, imports, exports, duplicates and deletes projects,
  * shows autosave status, and keeps restore points. The gallery screen builds on its methods.
  */
 export class FileUI {

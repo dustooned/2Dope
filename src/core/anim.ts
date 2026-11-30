@@ -1,7 +1,7 @@
 /**
  * Animated values: everything keyframable (spec principle 3).
  *
- * The model follows After Effects / EffectCraft (doc 09 §6) in a normalised form:
+ * The model, in a normalised form:
  * - A key holds a value at an integer frame (layer time).
  * - Each side of a key has an interpolation: linear, bezier or hold. A bezier side has an
  *   `influence` (0..1, fraction of the segment) and a normalised `slope` (speed × duration ÷
@@ -45,7 +45,7 @@ export interface Prop<T extends Value = Value> {
   /**
    * Even speed (2D paths): travel along the whole path from the first key to the last at a steady
    * speed, eased only by the first key's out and the last key's in. The keys between shape the path
-   * but no longer set its timing (After Effects' roving keys).
+   * but no longer set its timing.
    */
   even?: boolean;
 }
@@ -54,7 +54,7 @@ export const LINEAR: Side = { interp: 'linear', slope: 1, influence: 1 / 3 };
 export const EASED: Side = { interp: 'bezier', slope: 0, influence: 1 / 3 };
 export const HOLD: Side = { interp: 'hold', slope: 0, influence: 1 / 3 };
 
-/** The easings the UI offers between two keys (Procreate Dreams' four, plus hold). */
+/** The easings the UI offers between two keys. */
 export type Easing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'hold';
 export const EASINGS: { id: Easing; label: string }[] = [
   { id: 'linear', label: 'Linear' },
@@ -65,7 +65,7 @@ export const EASINGS: { id: Easing; label: string }[] = [
 ];
 
 /**
- * The sides a segment gets for an easing. "Ease in" = slow start (Dreams' wording: more steps
+ * The sides a segment gets for an easing. "Ease in" = slow start (more steps
  * near the first key), "ease out" = slow end.
  */
 export function easingSides(e: Easing): { out: Side; in: Side } {
@@ -84,7 +84,7 @@ export function easingSides(e: Easing): { out: Side; in: Side } {
 }
 
 /**
- * Named curves (EffectCraft's Ease Presets panel, After Effects' keyframe speed/influence):
+ * Named curves:
  * `[influence %, speed]` for the leaving side of the first key and the arriving side of the
  * next. Speed is a multiple of the segment's average speed, which is exactly `Side.slope`.
  */
@@ -280,8 +280,8 @@ export function staticProp<T extends Value>(value: T): Prop<T> {
 
 /**
  * Set a key at frame `f`. Replaces an existing key's value there (keeping its easing); a new key
- * takes the easing used last (`ease`, default linear) on both sides, as Procreate Dreams does.
- * With `alsoAtStart` (Dreams' "Add keyframe at start") and no keys yet, a key holding the current
+ * takes the easing used last (`ease`, default linear) on both sides.
+ * With `alsoAtStart` and no keys yet, a key holding the current
  * value is added at `start` too, so motion begins at once.
  */
 export function setKey<T extends Value>(p: Prop<T>, f: number, v: T, ease: Easing = 'linear', alsoAtStart?: number): Prop<T> {
@@ -348,7 +348,7 @@ export function setSegmentEasing<T extends Value>(p: Prop<T>, f: number, e: Easi
 /**
  * Set one side of the segment that starts at the key on frame `f`, keeping the other side:
  * `'out'` is its start (leaving the key; eased = starts slow), `'in'` its end (arriving at the
- * next key; eased = slows down). After Effects' Easy Ease Out / Easy Ease In on those keys.
+ * next key; eased = slows down). Easy Ease Out / Easy Ease In on those keys.
  */
 export function setSegmentSide<T extends Value>(p: Prop<T>, f: number, side: 'in' | 'out', s: Side): Prop<T> {
   const i = p.keys.findIndex((k) => k.f === f);
@@ -365,7 +365,7 @@ export function setSegmentCurve<T extends Value>(p: Prop<T>, f: number, id: Curv
   return setSegmentSide(setSegmentSide(p, f, 'out', s.out), f, 'in', s.in);
 }
 
-/** Dreams' "Set all easings": every segment of the property. */
+/** "Set all easings": every segment of the property. */
 export function setAllEasings<T extends Value>(p: Prop<T>, e: Easing): Prop<T> {
   let q = p;
   for (const k of p.keys.slice(0, -1)) q = setSegmentEasing(q, k.f, e);
@@ -396,7 +396,7 @@ export function shiftKeys<T extends Value>(p: Prop<T>, df: number): Prop<T> {
 /**
  * Spacing ticks between two keys: for each frame strictly between them, how far along (0..1) the
  * value is. Evenly spread = linear; bunched at the start = eases out of the first key. This is the
- * visual Procreate Dreams shows to teach easing.
+ * visual that teaches easing.
  */
 export function spacingTicks(p: Prop, f: number): number[] {
   const i = p.keys.findIndex((k) => k.f === f);

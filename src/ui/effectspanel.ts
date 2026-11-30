@@ -30,7 +30,7 @@ export function loadFxPreview(): FxPreview {
 const SWIPE = 40;
 
 /**
- * The Effects card of one layer, set out like Procreate's layers: a scrolling stack of effect
+ * The Effects card of one layer, set out as a scrolling stack of effect
  * cards, each folded to one row (name, what it works on, an on/off switch) until you open it. Drag
  * the grip to reorder; swipe a card left (or tap ⋯) for Duplicate, Merge down, Reset and Delete.
  * Simple shows each effect's main slider; Advanced shows every setting. A slider previews live and
@@ -401,7 +401,7 @@ export class EffectsPanel {
     card.append(top);
     this.wireSwipe(top, e.id);
     this.wireReorder(grip, card, i, list);
-    // swipe actions (Procreate style)
+    // swipe actions
     if (this.swiped === e.id) {
       const acts = el('div', { class: 'fx-actions' });
       for (const a of this.actions(i)) {
@@ -630,7 +630,7 @@ export class EffectsPanel {
     return body;
   }
 
-  /** Swipe a card's top row left for its actions, right to put them away (like Procreate's layers). */
+  /** Swipe a card's top row left for its actions, right to put them away. */
   private wireSwipe(top: HTMLElement, id: string): void {
     let s: { x: number; y: number; id: number } | null = null;
     top.addEventListener('pointerdown', (e) => {

@@ -1,6 +1,6 @@
 /**
- * Photoshop (.psd) reader for layered pictures from other programs (Photoshop, Procreate, Krita,
- * Clip Studio, Affinity, GIMP all write it). Reads RGB or greyscale, 8 or 16 bits, raw or RLE
+ * Photoshop (.psd) reader for layered pictures from other programs.
+ * Reads RGB or greyscale, 8 or 16 bits, raw or RLE
  * (PackBits) layers with their names, opacity, visibility, blend mode and clipping; folders are
  * flattened away (their layers come in, the folder does not). A file with no layers gives its
  * flattened picture. Written from Adobe's published file format specification.

@@ -58,7 +58,7 @@ function save(key: string, v: unknown): void {
 type Mode = 'disc' | 'values';
 
 /**
- * The colour panel (Procreate Dreams style), opened from the colour circle: a hue ring around a
+ * The colour panel, opened from the colour circle: a hue ring around a
  * saturation / brightness square, or H / S / B sliders with a hex box; the colour before and
  * now; recent colours; and a palette you add to (hold a swatch to remove it). Changes apply live.
  */
@@ -72,7 +72,7 @@ export class ColorPanel {
   private before = '#000000';
   private mode: Mode = load<Mode>(MODE_KEY, 'disc') === 'values' ? 'values' : 'disc';
   private recent: string[] = load<string[]>(RECENT_KEY, []).filter((c) => !!normalizeHex(c));
-  /** Named palettes (Procreate): the first is Basics; the old single palette became "My palette". */
+  /** Named palettes: the first is Basics; the old single palette became "My palette". */
   private palettes: Palette[] = (() => {
     const saved = load<Palette[] | null>(PALETTES_KEY, null);
     if (Array.isArray(saved) && saved.length) return saved.filter((x) => x && typeof x.name === 'string' && Array.isArray(x.colors)).map((x) => ({ name: x.name.slice(0, 40), colors: x.colors.filter((c) => !!normalizeHex(c)).slice(0, 60) }));

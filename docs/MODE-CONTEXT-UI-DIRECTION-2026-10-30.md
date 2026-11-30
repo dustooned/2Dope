@@ -26,9 +26,9 @@ See the current `HANDOFF.md` section for actual checks and remaining device limi
 ## Working areas
 
 - **Draw:** canvas first, accessible size/opacity, the artwork's own paint layers,
-  and quick access to raster and vector brushes. Procreate is the interaction reference.
+  and quick access to raster and vector brushes.
 - **Animate:** stage plus Flipbook / Clips views; drawing controls while drawing,
-  placement and clip controls while arranging. Procreate Dreams is the reference.
+  placement and clip controls while arranging.
 - **Story:** retain the panel cards; use permanent Action, Dialogue / narration,
   Camera / framing labels and short prompts. Timing and production notes are optional.
 - **Timing:** prioritize holds and exposure.
@@ -40,7 +40,7 @@ The asset flow is Place → Edit source → Done → return to the same shot and
 
 ## Experience requirements
 
-The user reinforced that closeness to Procreate in Draw and to Procreate Dreams in
+The user reinforced that a familiar feel in Draw and in
 Animate / Flipbook is a core requirement. Judge the proposed experience through
 everyday actions and transitions as well as the layout. These are 2Dope design goals,
 not claims of verified parity with either reference application.

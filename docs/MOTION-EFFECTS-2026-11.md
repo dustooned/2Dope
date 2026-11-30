@@ -2,7 +2,7 @@
 
 2026-11-08 · design and build notes. Fill and Outline (including repeated outlines) are designed in
 `docs/LETTERING-DESIGN.md` under "New Motion effects". This doc adds the other three and records
-what was built. Parameter references come from EffectCraft's registry (`list_effects`), read
+what was built. Parameter references were read
 2026-11-08.
 
 All five are ordinary layer effects in `core/effects.ts` and `view/effects.ts`. They work on
@@ -12,7 +12,7 @@ numeric settings are keyable in Motion. Randomness is seeded and timing comes fr
 number, so a frame renders the same way everywhere.
 
 ## Venetian blinds (transition)
-EffectCraft's Venetian Blinds has four controls: Completion, Direction, Width and Feather. 2Dope's
+A usual Venetian blinds effect has four controls: Completion, Direction, Width and Feather. 2Dope's
 version keeps those and adds:
 
 | Setting | What it does | Keyable |
@@ -30,7 +30,7 @@ version keeps those and adds:
 | **Invert** | Swap what is shown and hidden | — |
 
 ## Kaleidoscope
-EffectCraft's CC Kaleida has Center, Size, Rotation and Mirroring (Flower, Starlish, Unfold, Wheel,
+A usual kaleidoscope has Center, Size, Rotation and Mirroring (Flower, Starlish, Unfold, Wheel,
 Triangles). 2Dope's version:
 
 | Setting | What it does | Keyable |
@@ -45,9 +45,9 @@ Triangles). 2Dope's version:
 | **Mix** | Blend with the original | yes |
 
 ## Sound wave (generator)
-EffectCraft has Audio Waveform and Audio Spectrum as two effects. 2Dope has one **Sound wave**
+Waveform and spectrum are often two effects. 2Dope has one **Sound wave**
 effect with a **Type**. It draws the shot's sound onto the layer, so the effects after it in the
-stack (Kaleidoscope, Glow, Outline, Blur…) act on the drawn wave, as in EffectCraft.
+stack (Kaleidoscope, Glow, Outline, Blur…) act on the drawn wave.
 
 | Setting | What it does | Keyable |
 |---|---|---|

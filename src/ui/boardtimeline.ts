@@ -18,7 +18,7 @@ type Drag =
   | { kind: 'scrub' };
 
 /**
- * The Board's timeline view (Storyboard Pro style): panels as blocks as long as they last, on the
+ * The Board's timeline view: panels as blocks as long as they last, on the
  * shot's clock, with their picture, number and dialogue; the shot's audio clips underneath, so a
  * line of dialogue can be lined up with its panel. Drag a panel's right edge to retime it (ripple
  * moves everything after it, the animation too), drag a panel to reorder, drag a sound to move

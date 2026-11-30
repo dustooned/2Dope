@@ -38,7 +38,7 @@ interface MenuItem {
 }
 
 /**
- * The project gallery (Procreate Dreams calls it the Theater): every project on this device as a
+ * The project gallery: every project on this device as a
  * card with its picture, sorted into folders. Tap to open. Press and hold a project, then drag it
  * onto a folder (or the Projects crumb to take it out). ⋯ opens the card's menu; Select works on
  * several at once.

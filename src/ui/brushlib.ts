@@ -16,14 +16,14 @@ import { el } from './dom';
 
 const MINE_KEY = '2dope.brushes.mine';
 const CAT_KEY = '2dope.brushes.category';
-/** Your brush collections (Procreate brush sets) and which brushes are in them. */
+/** Your brush collections and which brushes are in them. */
 const SETS_KEY = '2dope.brushes.sets';
 const RECENT = '$recent', FAVORITES = '$favorites';
 const PW = 220;
 const PH = 54;
 
 /**
- * The brush library (Procreate Dreams style): categories on the left, brushes as cards with a
+ * The brush library: categories on the left, brushes as cards with a
  * live stroke preview on the right. Tap a card to draw with it; double-tap to open all its
  * settings (the Brush Studio). Save the brush you tuned into My brushes; hold a card to
  * duplicate, rename, delete, or move or copy it to a collection. Make your own collections (＋ New)
@@ -510,7 +510,7 @@ export class BrushLibrary {
     this.favorite.setAttribute('aria-pressed', String(favorite));
     this.favorite.title = `${favorite ? 'Remove' : 'Add'} ${this.app.brush.name} ${favorite ? 'from' : 'to'} Favorites`;
     if (!this.categories().some((c) => c.id === this.cat)) this.cat = 'mine';
-    const newSet = el('button', { type: 'button', class: 'bl-new', title: 'A new collection for your brushes (like a Procreate brush set)' }, 'New');
+    const newSet = el('button', { type: 'button', class: 'bl-new', title: 'A new collection for your brushes' }, 'New');
     decorate(newSet, 'plus');
     newSet.addEventListener('click', () => void this.newSet());
     this.cats.replaceChildren(
@@ -699,7 +699,7 @@ function importedBrush(ib: ImportedBrush, tip: string | null, grain: ImportPictu
     if (g?.depthMin) b.grainMin = g.depthMin;
     if (g?.movement !== undefined && g.movement < 1) b.grainMovement = g.movement;
     if (g?.rotation) b.grainRotation = g.rotation;
-    // Procreate's zoom: the grain grows and shrinks with the brush from the imported size
+    // zoom: the grain grows and shrinks with the brush from the imported size
     if (g?.followSize) { b.grainFollow = g.followSize; b.grainRef = ib.size ?? b.size; }
   } else {
     delete b.grainImage;

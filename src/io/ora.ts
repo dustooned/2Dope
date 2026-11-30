@@ -1,5 +1,5 @@
 /**
- * OpenRaster (.ora) reader: the layered format Krita, MyPaint and GIMP share. It is a ZIP with a
+ * OpenRaster (.ora) reader: a layered format several painting programs share. It is a ZIP with a
  * stack.xml listing the layers (top first) and one PNG per layer. The PNGs are returned as bytes;
  * the caller turns them into pictures. Spec: https://www.openraster.org/
  */

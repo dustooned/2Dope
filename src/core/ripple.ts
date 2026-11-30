@@ -3,7 +3,7 @@ import { layerEnd, PART_NAMES, type Comp, type Layer } from './comp';
 import { locate, totalFrames, type Exposure } from './timeline';
 
 /**
- * Ripple edits (doc 16, "Live edits"): when a timeline gets longer or shorter at a frame, everything
+ * Ripple edits: when a timeline gets longer or shorter at a frame, everything
  * after that frame moves with it, on every layer of the comp, so the board, the drawings, the camera
  * and (later) audio and video stay lined up. Pure functions; the app wraps them in one undo step.
  *

@@ -17,7 +17,7 @@ import { groupOf, isPainted, railTracks } from '../core/cellink';
 
 /** Draw's saved Canvas/Flipbook view. (The old Flip mode's key is not read.) */
 const KEY = '2dope.draw.view';
-/** One frame of time on the strip, and one track row (Procreate Dreams shows three at a time). */
+/** One frame of time on the strip, and one track row. */
 /** A frame's width on the strip at the start (pinch, Alt+= / Alt+− or a double-tap on the ruler zoom it). */
 const CELL = OPEN_CELL;
 /** A track row: a 50 px cel (above the 44 px touch minimum) and a gap. */
@@ -42,7 +42,7 @@ const BLENDS: [BlendMode, string][] = [['normal', 'Normal'], ['multiply', 'Multi
 
 
 /**
- * Draw's flipbook (Procreate Dreams' Draw & Paint with its Flipbook): under the canvas a strip shows
+ * Draw's flipbook: under the canvas a strip shows
  * every frame of time for the shot's drawing layers (front first), with held
  * drawings spanning their frames. Swipe the strip to move through time, tap a frame to go there,
  * tap it again (or press and hold) for its options, and drag the handle on the current frame to
@@ -480,7 +480,7 @@ export class FlipMode {
   }
 
   /**
-   * Flipbook hotkeys (after Procreate Dreams' commands). Returns true when the key was used.
+   * Flipbook hotkeys. Returns true when the key was used.
    * Only while the flipbook is showing; typing in a box never reaches here.
    */
   onKey(e: KeyboardEvent): boolean {
@@ -638,7 +638,7 @@ export class FlipMode {
     app.setFrame(frame);
   }
 
-  /** A flick of the strip keeps scrubbing and slows down (Procreate Dreams' momentum). */
+  /** A flick of the strip keeps scrubbing and slows down. */
   private glideRaf = 0;
   /** True while a flick is still gliding (tests read it). */
   get gliding(): boolean { return this.glideRaf !== 0; }
@@ -770,7 +770,7 @@ export class FlipMode {
       clearTimeout(holdTimer);
       // the frame numbers are a timeline ruler: touch it and the playhead jumps there and follows
       if (onRuler(e.clientY)) {
-        // a double-tap on the ruler zooms in there (Procreate Dreams' double-tap to focus)
+        // a double-tap on the ruler zooms in there
         if (e.timeStamp - rulerTap < 320) {
           rulerTap = 0;
           start = null;
@@ -833,7 +833,7 @@ export class FlipMode {
       }
       if (start.mode === 'scrub') {
         // swipe left to go forward in time, right to go back (the strip moves under your finger);
-        // a quick swipe goes further, as in Procreate Dreams
+        // a quick swipe goes further
         const step = e.clientX - start.lastX, dt = Math.max(1, e.timeStamp - start.lastT);
         const speed = Math.abs(step) / dt; // px per ms
         const gain = speed > 0.9 ? Math.min(6, 1 + (speed - 0.9) * 3) : 1;
@@ -933,7 +933,7 @@ export class FlipMode {
   }
 
   /**
-   * Track options (Procreate Dreams): show, opacity, blend, a colour tag, clipping mask, a mask to
+   * Track options: show, opacity, blend, a colour tag, clipping mask, a mask to
    * paint, name, effects, duplicate and delete. Every change is one undo step.
    */
   private trackMenu(l: DrawingsLayer, anchor: HTMLElement): CtxItem[] {
@@ -1125,7 +1125,7 @@ export class FlipMode {
       try { h.setPointerCapture(e.pointerId); } catch { /* a stale pointer: dragging still works over the handle */ }
       // the edge follows the finger from where it was grabbed
       const grab = this.framePos(e.clientX) - (isStart ? start0 : start0 + len0);
-      // Free Trim (Procreate Dreams): another finger down, or Alt, and the next drawing gives or
+      // Free Trim: another finger down, or Alt, and the next drawing gives or
       // takes the frames, so everything after it stays where it is
       let free = false;
       const other = (ev: PointerEvent) => { if (ev.pointerId !== e.pointerId) free = true; };

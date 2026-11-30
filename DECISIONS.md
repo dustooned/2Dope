@@ -5,7 +5,7 @@
 - **TypeScript + Vite, no framework.** Fast iteration on pen feel. Rust/WASM (Craft crates) stays an option for heavy algorithms later (path fitting, tracing).
 - **Raster first**, vector pen included in a minimal form (pressure width only).
 - **Strokes stored as data** (`StrokeRecord`: points with x, y, pressure, tilt, time + brush + color + seed). Raster pixels are a cache. Enables replay, write-on, deterministic export.
-- **One `Dynamic` shape** `{control: off|pressure|tilt|speed, min, curve, jitter, invert}` for size, opacity, flow. Modeled on Harmony pen styles and PhotoCraft brush settings (behavior studied, no code copied).
+- **One `Dynamic` shape** `{control: off|pressure|tilt|speed, min, curve, jitter, invert}` for size, opacity, flow.
 - **Opacity vs flow**: dabs build coverage in a stroke buffer; the stroke composites once at its opacity.
 - **Deterministic jitter** via `hash01(seed, dabIndex, salt)`.
 - **Pixel undo** for raster strokes (before/after of the stroke's bounding box) for M0. Re-render-from-data undo can come once layers/frames exist.
@@ -23,7 +23,7 @@
 ## 2026-10-10: Onion skin + scrub lock (M1 slice 2)
 
 - Onion skin shows **distinct drawings**, not frames (holds skipped), like paper. Ghosts are cached as tinted canvases keyed by drawing + revision + color (max 8 canvases) so rendering is a few drawImage calls.
-- **Scrub lock** (from Procreate Dreams, behavior only): a home frame; any scrub (strip drag, Shift + arrows) snaps back on release. Home is a frame index, clamped if the timeline shrinks.
+- **Scrub lock** (behaviour only): a home frame; any scrub (strip drag, Shift + arrows) snaps back on release. Home is a frame index, clamped if the timeline shrinks.
 - Onion settings persist per device (localStorage); lock state is session-only for now.
 
 ## 2026-10-10: Line + Fill planes and the fill tool (M1 slice 3)
@@ -75,24 +75,24 @@
 
 ## 2026-10-11: Library, memory, gallery, data model (steps 1-3 after M1)
 
-- **Library, not files**: every project lives on the device and is always saved (Procreate Dreams' Theater). `.2dope` is for backup and moving between devices. Assets are shared across projects by content hash; a save is one IndexedDB transaction.
+- **Library, not files**: every project lives on the device and is always saved. `.2dope` is for backup and moving between devices. Assets are shared across projects by content hash; a save is one IndexedDB transaction.
 - **Residency instead of tiles (for now)**: only the drawings in use keep canvases; the rest are parked as stored PNGs. Simple, and it fixes the iPad memory crash; sparse tiles stay an option for 4K.
-- **One model, three workspaces** (doc 11): comps → layers (drawings, precomp, camera, null) → props with keys. The strip and X-sheet keep editing one active drawings layer through `project.exposures`, so they did not change.
-- **Keys follow After Effects semantics in a normalised form**: per side linear/bezier/hold with slope + influence. The four Dreams easings are presets; the numbers map 1:1 to Blender F-curve handles. Keys live in layer time.
-- **Parenting keeps the child in place** (re-expressed in the parent's space), like After Effects.
-- **Cameras**: several allowed, the topmost visible one frames the comp (After Effects rule). The UI will start with one.
-- **No node graph**: parenting, precomps and the layer list cover what Harmony's node view does for us, and work by touch.
+- **One model, three workspaces**: comps → layers (drawings, precomp, camera, null) → props with keys. The strip and X-sheet keep editing one active drawings layer through `project.exposures`, so they did not change.
+- **Keys are kept in a normalised form**: per side linear/bezier/hold with slope + influence. The four basic easings are presets; the numbers map 1:1 to Blender F-curve handles. Keys live in layer time.
+- **Parenting keeps the child in place** (re-expressed in the parent's space).
+- **Cameras**: several allowed, the topmost visible one frames the comp. The UI will start with one.
+- **No node graph**: parenting, precomps and the layer list cover what a node view would do for us, and work by touch.
 - **Export renders the comp** when it is more than one plain layer; identical frames are written once (frame signature of drawings + matrices + opacity).
 - Not built yet: Motion workspace UI, precompose/enter/exit, pins (exposed properties), time remap, masks/mattes, motion paths, expressions.
 
 ## 2026-10-11: Precomps, play modes, Blender add-on (steps 5-6)
 
-- **Precomps by touch**: Group / double-tap to enter / breadcrumb / Back out; instances share content, Make unique copies; pins (★) expose properties per instance (After Effects' Essential Properties, simplified).
-- **Play modes and frame picking** (from studying Nemo, doc 12): once (holds the last frame when made longer) / loop / ping-pong / single frame, speed, and time remap with hold keys for swaps. One function (`contentFrameAt`) decides the content frame everywhere.
+- **Precomps by touch**: Group / double-tap to enter / breadcrumb / Back out; instances share content, Make unique copies; pins (★) expose properties per instance.
+- **Play modes and frame picking**: once (holds the last frame when made longer) / loop / ping-pong / single frame, speed, and time remap with hold keys for swaps. One function (`contentFrameAt`) decides the content frame everywhere.
 - **Blender handoff = a package + a single-file add-on** (no server, no Blender-side state): image planes with baked image sequences (timing is always exact), F-curves with exact Bezier handles, collection instances only when a precomp runs on the shot's clock, otherwise rendered frames. Tested headless in Blender 4.5 LTS and 5.1 against 2Dope's own render.
 - Not yet: separate line/fill planes in Blender, blend modes, animated anchors, OCA export.
 
-## 2026-10-11: Touch editing, context menus, flipbook (after the Clip Studio study, doc 13)
+## 2026-10-11: Touch editing, context menus, flipbook
 
 - **Transform box = what the layer shows** (alpha bounds of the drawing on screen, cached per drawing revision; precomps union their layers). Scale/rotate move an untouched pivot to the drawing's centre, compensating position, inside the gesture's undo step.
 - **Block editing is pure** (`insertAt`, `duplicateBlock`, `moveBlock`, `shiftBlock`, `blockDropIndex` in core/timeline.ts) and each edit selects its result, so the next tap acts on the same block.
@@ -102,28 +102,28 @@
 - **Flipbook blank page**: stepping past the last frame shows a blank page with the last drawing as onion skin; the first stroke adds the frame. Nothing is created by flipping alone.
 - Existing taps stay: 2 fingers undo, 3 redo, 4 hide the interface.
 
-## 2026-10-11: Device profile, Lite mode (step 2 of doc 13)
+## 2026-10-11: Device profile, Lite mode
 
 - **One profile for phones and weak devices** (core/device.ts, pure + tested): form (phone / tablet / desktop) from screen size and the main pointer (a touchscreen laptop stays desktop), tier (low / normal / high) from deviceMemory, cores, and for iOS the screen class (1024×768 iPads and 667-pt iPhones are low). Lite = phone or low tier, or the user's choice (☰ → Device: Auto / Lite / Full, applies on reload).
 - **Lite limits**: pages up to 720p (low) or 1080p, 120 / 200 MB of live drawings, 2 / 3 onion skins, 40 / 80 undo steps, screen canvas at 1× / 2× pixel ratio. Full keeps 900 MB on strong desktops, 200 MB on iPad (Safari kills big tabs).
 - **Nothing is removed from a project**: a big project opens in Lite with a warning.
 - The phone layout (body classes `lite`, `form-phone`) comes in step 9.
 
-## 2026-10-11: Line and Fill parts (step 3 of doc 13)
+## 2026-10-11: Line and Fill parts
 
 - **Parts are settings on the drawings layer, not separate layers**: Line and Fill share the drawing's timing (lip sync, swaps and the X-sheet stay simple), but each part can be hidden, faded (keyed), recoloured (tint) or shifted (keyed offset) for the whole shot. Missing settings = defaults, so old files and plain layers are unchanged (additive, no schema bump).
 - **Tint keeps alpha** (`source-in` fill on a scratch canvas), so anti-aliased lines recolour cleanly. No per-drawing cache: one scratch draw per tinted part per frame keeps Lite memory flat.
 - The Draw view applies hide and fade (the plane you are drawing on stays faintly visible), not offset or tint, so strokes land where the pen is.
 - A layer with changed parts is no longer a "plain flipbook", so export goes through the compositor and the Lines / Fills passes follow the parts. Blender gets drawings as drawn for now (noted in the package README).
 
-## 2026-10-11: Fill upgrades (step 5 of doc 13)
+## 2026-10-11: Fill upgrades
 
 - **Lines are read once per drawing** (`prepareFill`: barrier + gap distance), cached until the drawing's lines change; fills keep the cache valid (they only touch the Fill plane). A repeat tap is one flood.
 - **One fill gesture, three modes**: Tap / drag (every area the finger crosses fills; seeds on a line are refused so crossing a line does not fill the other side by accident), Lasso (every closed area at least 90 % inside the loop; the background leaks out and is skipped), Leftovers (scrub: unfilled specks whose flood stays small take the commonest colour around them, else the current colour). Each gesture is one undo step.
 - **Fill the next N drawings** at the same spot (distinct drawings, holds skipped), all in the same undo step. Leftovers stay on the current drawing (specks differ per drawing).
 - Not yet: "refer to other layers" (needs the active layer's transform to match the comp); a worker for very large pages.
 
-## 2026-10-11: Ink (step 6 of doc 13)
+## 2026-10-11: Ink
 
 - **Ink presets**: Ink (now post-corrected), Brush Pen (strong thin-thick, long tapers), Fine Liner (near-even width), Pixel Ink (no anti-aliasing). Brushes gain optional `antiAlias` (default on) and `postSmooth` (0..1); old saved brushes and stroke records stay valid.
 - **No anti-aliasing = alpha thresholded at half** on the stroke image (live preview and commit), so fills lock to the line with no soft rim.
@@ -137,14 +137,14 @@
 - **Layers popover** (toolbar button and the strip's layer chip): tap to draw on a layer, eye, lock (locked layers refuse strokes with a message), up/down, rename (double-tap), add above, delete. All through the comp editor, so undoable and shared with Motion.
 - Not yet: thumbnails in the list, per-layer opacity slider, groups of drawing layers.
 
-## 2026-10-11: Workspace roles (step 1 of doc 16's priority)
+## 2026-10-11: Workspace roles
 
 - **Draw** keeps what you use while drawing: tools, colour, layers, size / opacity sidebar, and a slim strip (layer, frame steps, + frame, duplicate, delete, flipbook, onion on/off, scrub lock, zoom).
 - **Time** is where timing lives: holds (1s–4s, any number), K / B / I marks, onion settings, and on/off chips for every layer and the active layer's Lines / Colour, above the X-sheet. The drawing tools, colour and sidebar are hidden there; Motion hides them too.
 - The strip class still owns those controls (one place that keeps them in step); main.ts mounts them into the X-sheet tab. Keyboard shortcuts (1–4, K/B/I, N, D, O, L) work everywhere as before.
-- **Board tab** (animatic / storyboard, doc 16) is not added yet: it arrives with its content in the storyboard-core step, so there is no empty tab.
+- **Board tab** (animatic / storyboard) is not added yet: it arrives with its content in the storyboard-core step, so there is no empty tab.
 
-## 2026-10-11: Storyboard core (step 2 of doc 16's priority)
+## 2026-10-11: Storyboard core
 
 - **The storyboard is a guide layer** (`guide: true`) in the shot's comp, on the same clock: panels are its frames (exposures), so retiming a panel is retiming everywhere and nothing needs syncing. Guide layers are left out of every final render (PNG sequence, Blender) unless `guideExport` is on.
 - **Captions live on exposures**: dialogue, action, slugging, notes (the X-sheet note is "notes"), additive in the file, capped at 1000 / 300 characters. Duplicated panels start without captions; merging equal neighbours keeps the first panel's captions and fills its empty fields.
@@ -155,7 +155,7 @@
 
 ## 2026-10-12: Timeline foundation (ripple, measured rulers, edit lines)
 
-- **Ripple is on by default** (doc 16, "Live edits"). A timing change *inside* a layer (insert, delete, hold change, panel duration, image panels, drag of a hold) moves everything after it on every layer of the comp: later layers shift, spanning drawings layers hold the drawing on screen longer (or lose frames there), keys after the point move, set comp durations follow. One undo step, labelled "(ripple)". Changes at the very end of a layer push nothing (nothing of that layer comes after them). Motion end trims move the layers that started after the old end. Shift+R switches ripple; holding Alt flips it for one edit; a toolbar switch shows the state.
+- **Ripple is on by default**. A timing change *inside* a layer (insert, delete, hold change, panel duration, image panels, drag of a hold) moves everything after it on every layer of the comp: later layers shift, spanning drawings layers hold the drawing on screen longer (or lose frames there), keys after the point move, set comp durations follow. One undo step, labelled "(ripple)". Changes at the very end of a layer push nothing (nothing of that layer comes after them). Motion end trims move the layers that started after the old end. Shift+R switches ripple; holding Alt flips it for one edit; a toolbar switch shows the state.
 - **One time format for every timeline**: frames, seconds + frames, or timecode, shared with the X-sheet setting. Tap any frame readout to switch. Rulers space their labels so they never overlap (whole seconds in the seconds formats). Board cards show each panel's start and length in it.
 - **Edit lines**: while an edge is dragged (strip holds, Motion bars), a yellow line marks the edited frame on the visible timelines with a label ("out 24 · +3f · ripple"), the part that will shift is shaded, the dragged edge lights up, and the X-sheet marks the same frame.
 
@@ -176,7 +176,7 @@
 - **Animate this shot** starts the animation in step with the board: a first (or untouched starter) animation layer gets one blank drawing per panel, each as long as its panel, and Draw opens on the panel you were on. Ripple keeps them together afterwards (retime a panel: the animation follows; add frames to the animation: the panel makes room). Yellow P1, P2… marks over the Draw/Time frame bar show the panels.
 - **QuickShape keeps pressure**: the shape takes the stroke's pressure profile (nearest stroke point along the base shape, smoothed), so thick and thin survive the snap and the drag.
 - **Manual pictures**: toolbar icons and gesture glyphs in every table, line diagrams (src/ui/manualfigs.ts) for workspaces, storyboard card, Line/Fill, QuickShape, onion skin, holds, ripple, Motion.
-- **Three-finger scrub clears the drawing** (Procreate's gesture; one undo step). Three fingers never navigate: when the third lands, the view goes back to where it was when the first finger touched and stays put until all lift. A three-finger tap (with jitter) is still redo.
+- **Three-finger scrub clears the drawing**. Three fingers never navigate: when the third lands, the view goes back to where it was when the first finger touched and stays put until all lift. A three-finger tap (with jitter) is still redo.
 - Queued: **video export** (user): quick share vs a "legit post" export with transparency. Browser limits: H.264 MP4 via WebCodecs (Safari 16.4+, Chrome/Edge); alpha only as WebM VP9 (Chrome/Edge), animated PNG, or the PNG sequence; no ProRes 4444 in a browser.
 
 ## 2026-10-12: QuickShape
@@ -189,5 +189,5 @@
 ## Open
 
 - Pressure curve per device (global) vs per brush only?
-- Vector pen: keep raw points vs fit Béziers on commit (VectorCraft-style least squares)?
+- Vector pen: keep raw points vs fit Béziers on commit?
 - Does Safari latency need a native iPad fallback? Measure on device.
