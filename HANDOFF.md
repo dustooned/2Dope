@@ -26,6 +26,16 @@
 - Not checked: iPad / touch, phone widths, screen reader, light theme.
 - This finishes steps 1 to 5. Phase 6 (Quick controls) stays parked.
 
+### Intermittent `shareexport`: the test, not Share (2026-11-29, committed and pushed)
+
+- This settles the "`shareexport` is intermittent" item in the entry below. No app code changed; Share did not switch the open timeline. Only `tests/shareexport.html` changed.
+- Cause 1, the 3 failures: every run of one `fixtures.mjs` call shares a Chrome profile. Run 1 meets the welcome screen, closes it and leaves **New project** open, so nothing is stored. Run 2 meets New project itself; closing it makes the app create a default project, which happens after the click and so replaced the test's square timeline (`c1`, 480×270). Run 3 on opens the stored project and passes. Before the fix: run 2 failed in 3 of 3 calls of four runs each.
+- Cause 2, a single failure: the test used whatever project an earlier fixture left stored. With a stored 400-frame shot the old test fails only "In the shot the GIF is the shot" (GIF stops at 15 s). This probably explains the 1 failure in the full run, but which check failed there was not recorded, and a repeat of that run order did not fail with the old test.
+- Fix: the test waits until a project is open (closing the start-up dialogs), makes its own 1920×1080 project, and waits for Share and the GIF button instead of fixed delays.
+- The same trap is open to any fixture that closes dialogs once after `__2dope` appears (`__2dope` is set before the project loads). Others were not audited.
+- Checks: `shareexport` ×4 in three calls, 12 of 12 passed; after a stored 400-frame shot, 2 of 2 passed; every fixture before it in order (without `drawperf`) then `shareexport` ×3, 79 of 79 passed; `npm test` 1002 passed, 1 skipped; `npm run build` passed.
+- Not checked: iPad or Safari.
+
 ### Five failing browser fixtures: all out-of-date tests (2026-11-29, committed and pushed)
 
 - This settles the `clipboardassets`, `commandrow`, `importeffects`, `importeffects-responsive` and `playbackrange-responsive` failures listed in the entries below. No app code changed and no app bug was found; only test files were edited.
