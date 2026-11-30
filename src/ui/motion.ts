@@ -68,8 +68,8 @@ function show(n: PropName, v: number | Vec2): string {
   return `${fmt(v)} %`;
 }
 
-/** Pan X reads in pixels, Strength in percent. */
-const parText = (n: string, v: number | Vec2) => `${Math.round((v as number) * 10) / 10} ${n === 'par:panX' ? 'px' : '%'}`;
+/** Pan X and Pan Y read in pixels, Strength in percent. */
+const parText = (n: string, v: number | Vec2) => `${Math.round((v as number) * 10) / 10} ${n === 'par:strength' ? '%' : 'px'}`;
 
 type Drag =
   | { kind: 'scrub' }
@@ -232,7 +232,7 @@ export class MotionPanel {
     decorate(this.inspectorBtn, 'panel');
     // Parallax and the Inspector share the right-hand dock: opening one closes the other
     this.parallax = new ParallaxPanel(app, root.closest<HTMLElement>('.workspace') ?? document.body);
-    this.parallaxBtn = btn('Parallax', 'One shared pan for several artwork layers at Near, Middle and Far depths', () => {
+    this.parallaxBtn = btn('Parallax', 'One shared pan for several artwork layers, each at its own depth', () => {
       if (this.parallax.isOpen) { this.parallax.close(); return; }
       if (this.inspector.isOpen) this.inspector.toggle(false);
       this.parallax.open();
@@ -991,7 +991,7 @@ export class MotionPanel {
       s.el.classList.add('scrubbing');
     }
     const kind = this.ed.rowProp(s.prop);
-    const per = kind === 'position' || kind === 'anchor' || s.prop === 'par:panX' ? 1 : kind === 'remap' ? 1 / 8 : 0.5;
+    const per = kind === 'position' || kind === 'anchor' || s.prop === 'par:panX' || s.prop === 'par:panY' ? 1 : kind === 'remap' ? 1 / 8 : 0.5;
     const mod = e.shiftKey ? 10 : e.altKey || e.ctrlKey || e.metaKey ? 0.1 : 1;
     const d = dx * per * mod;
     let v: number | Vec2;
@@ -1146,7 +1146,7 @@ export class MotionPanel {
       ]);
       if (r) this.ed.setValue(l.id, n, [r[0]!, r[1]!], `Change ${PROP_LABEL[kind].toLowerCase()}`);
     } else if (isPar(n)) {
-      const r = await askNumbers(title, [{ label: this.ed.rowLabel(l, n), value: v, unit: n === 'par:panX' ? 'px' : '%' }]);
+      const r = await askNumbers(title, [{ label: this.ed.rowLabel(l, n), value: v, unit: n === 'par:strength' ? '%' : 'px' }]);
       if (r) this.ed.setValue(l.id, n, r[0]!, `Change ${this.ed.rowLabel(l, n)}`);
     } else if (isFx(n) || isCap(n)) {
       const r = await askNumbers(title, [{ label: 'Value', value: v, unit: '' }]);
