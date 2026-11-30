@@ -2,6 +2,11 @@
 
 ## Current state (2026-11-29) — read this first
 
+### UX plan (2026-11-29, docs only)
+
+- `docs/UX-PLAN-2026-11-29.md`: proposed order for easier navigation (watch students, correct mode switch, one bar that changes in place, menu, colour roles, visible state, smaller habits) with a prompt for step 1. A proposal; nothing in it is approved to build.
+- Checks: no app code changed. Before the docs commit, `npm test` 1036 passed, 1 skipped and `npm run build` passed.
+
 ### Timeline markers (2026-11-29, pushed)
 
 - **Marker** beside Range (Flipbook, Clips/Timing, Motion): name the current comp frame, rename, delete, or jump from the list. Yellow flags on all three rulers; they take no touches. Never drawn or exported.
@@ -18,7 +23,7 @@
 - Checks: `npm test` 1029 passed, 1 skipped; `npm run build`; fixtures playbackrange (both), motionfinish, quickmenu, switches, brushperformance, paintedframes, storydock, studentprofiles, autohide 10 of 10 (full suite not run). Desktop Chromium: play once stops on frame 240 and restarts; back and forth turns round; colour change and reset work at 390x844. Not checked: sound by ear, the native colour picker on iPad, Present in play-once mode.
 - Not started: timeline markers (needs a file format change).
 
-### Entering Draw: the motion (2026-11-29, docs only, not committed)
+### Entering Draw: the motion (2026-11-29, docs only)
 
 - New motion design: `docs/DRAW-ENTRY-MOTION-2026-11-29.md`. Three beats — chrome leaves (120 ms:
   top-bar groups fade and drop 8 px, strip changes to its rail height by class, an open Inspector or
