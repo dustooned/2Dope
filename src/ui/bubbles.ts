@@ -748,6 +748,8 @@ export class Bubbles {
       const visibleLabel = b.querySelector('.lbl');
       if (visibleLabel) visibleLabel.textContent = pause ? label : WORKSPACE_TOOL_NAMES[k as WorkspaceTool] ?? label;
       b.dataset.toolKey = k;
+      if (['brush', 'eraser', 'pen', 'fill', 'select'].includes(k)) b.dataset.ask = `tool:${k}`;
+      else if (k === 'onion') b.dataset.ask = 'control:onion';
       if (ws === 'board' && !a.board && (k === 'brush' || k === 'eraser' || k === 'color')) b.disabled = true;
       if (k === 'onion') onionHold(a, b);
       if (k === 'more') { b.setAttribute('aria-expanded', String(this.moreTools)); b.setAttribute('aria-controls', 'workspace-extra-tools'); }

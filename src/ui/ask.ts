@@ -2,14 +2,16 @@ import type { App } from '../app';
 import { searchAsk, type AskEntry, type AskKind } from '../core/ask';
 import { commandEntries, effectEntries, gestureEntries, manualEntries, presetEntries, toolEntries } from '../core/askcatalog';
 import { effectIcon, iconSvg } from './icons';
+import { controlEntries, type ControlEntry } from '../core/askcontrols';
 import { el } from './dom';
+import { findOnScreen, pointAt } from './pointat';
 import { openModal } from './modal';
 
 /**
  * Ask: type a word you remember (or the way you would say it) and 2Dope shows the tool, effect,
  * command or manual page it could be. Everything runs on this device (core/ask.ts); nothing is
- * sent anywhere. "Show me" opens the effect, switches to the tool or opens the manual page; a
- * command only says where it lives, so searching can never delete or change anything.
+ * sent anywhere. "Show me" opens the effect, switches to the tool or highlights a control;
+ * it never presses one, so searching can never delete or change anything.
  */
 
 const KIND_LABEL: Record<AskKind, string> = { effect: 'Effect', tool: 'Tool', command: 'Command', manual: 'Manual', gesture: 'Gesture' };
@@ -25,7 +27,12 @@ const TOOL_ICON: Record<string, string> = { brush: 'draw', eraser: 'eraser', pen
 
 export interface AskHooks {
   showManual(section: string): void;
+  /** Open App settings on one page. */
+  showSettings?(page: string): void;
 }
+
+/** After the Ask window (or a panel it opened) has settled, point at the control. */
+const later = (run: () => void) => window.setTimeout(run, 80);
 
 let catalog: AskEntry[] | null = null;
 
@@ -33,21 +40,45 @@ let catalog: AskEntry[] | null = null;
 async function load(): Promise<AskEntry[]> {
   if (catalog) return catalog;
   const [{ MANUAL }, { COMMANDS, CONTEXT_NAMES }] = await Promise.all([import('./manualtext'), import('./commands')]);
-  catalog = [...toolEntries(), ...effectEntries(), ...gestureEntries(), ...presetEntries(), ...commandEntries(COMMANDS, CONTEXT_NAMES), ...manualEntries(MANUAL)];
+  catalog = [...controlEntries(), ...toolEntries(), ...effectEntries(), ...gestureEntries(), ...presetEntries(), ...commandEntries(COMMANDS, CONTEXT_NAMES), ...manualEntries(MANUAL)];
   return catalog;
 }
 
 /** What "Show me" does for an entry, or null when it only tells you where to look. */
 function action(app: App, hooks: AskHooks, e: AskEntry): { label: string; run: () => void } | null {
+  const point = (e as Partial<ControlEntry>).point;
+  if (point) {
+    const page = point.page;
+    if (page && !hooks.showSettings) return null;
+    return { label: 'Show me', run: () => {
+      if (page) hooks.showSettings!(page);
+      later(() => {
+        if (pointAt(point.selector)) return;
+        // App settings says its own reason when it cannot open
+        if (page) return;
+        app.onNotice?.(app.uiHidden ? 'The interface is hidden: four-finger tap or Shift+Tab shows it.' : `${e.name} is not on screen here. Find it: ${e.where}.`);
+      });
+    } };
+  }
+  // an option-row command that is on screen now can be pointed at
+  if (e.kind === 'command' && findOnScreen(`[data-command="${e.id}"]`)) return { label: 'Show me', run: () => later(() => pointAt(`[data-command="${e.id}"]`)) };
   if (e.kind === 'effect') {
     return { label: 'Show me', run: () => {
       if (app.project.isPlaceholder) { app.onNotice?.('Draw something first, then add the effect to that layer.'); return; }
       app.openEffects?.(app.project.activeLayer);
+      later(() => {
+        const tile = `.fxpanel [data-ask="effect:${e.id}"]`;
+        if (pointAt(tile)) return;
+        // the panel opened on "On this layer": go to the list of effects to add
+        [...document.querySelectorAll<HTMLButtonElement>('.fxpanel [role="tab"]')].find((b) => b.textContent === '+ Add effect')?.click();
+        pointAt(tile);
+      });
     } };
   }
   if (e.kind === 'tool') {
     return { label: 'Use it', run: () => {
       if (e.id === 'select') { app.setTool('fill'); app.setFillMode('lasso'); } else app.setTool(e.id as 'brush' | 'eraser' | 'pen' | 'fill');
+      later(() => pointAt(`[data-ask="tool:${e.id}"]`));
     } };
   }
   if (e.kind === 'manual') return { label: 'Read', run: () => hooks.showManual(e.id) };

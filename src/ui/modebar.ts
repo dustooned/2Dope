@@ -8,7 +8,7 @@ import { decorate } from './icons';
  */
 export function modeButtons(o: { icons?: boolean; className?: string } = {}): { mode: Mode; button: HTMLButtonElement }[] {
   return MODES.map((mode) => {
-    const button = el('button', { type: 'button', 'data-ws': mode.id, title: mode.help, 'aria-label': mode.label }, mode.label);
+    const button = el('button', { type: 'button', 'data-ws': mode.id, title: mode.help, 'aria-label': mode.label, 'data-ask': `workspace:${mode.id}` }, mode.label);
     if (o.className) button.className = o.className;
     if (o.icons) decorate(button, mode.icon);
     return { mode, button };
