@@ -642,6 +642,7 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-11-29', title: 'Easier to read, nothing cut off', items: ['Small labels are bigger everywhere.', 'On a phone the bottom bar fits, and longer mode names no longer run into each other.', 'A row that has more buttons to the side now fades at that end.'] },
   { date: '2026-11-29', title: 'Parallax: any depth, Pan Y and Keep this look', items: ['Each layer in Parallax has a depth slider as well as Near, Middle and Far, and says how far it moves. Spread selected brings depths closer, apart or flat.', 'There is a Pan Y to go with Pan X, a Reset view button, and Keep this look, which writes the current pan into the layers and removes Parallax.', 'Tab now moves between the controls inside the Parallax panel. Projects that use Parallax need file format 18; earlier ones open with the same movement.'] },
   { date: '2026-11-29', title: 'Less lag while drawing', items: ['Drawing stays smooth with many onion skins on, including painted frames with several layers.', 'Long lines with a pixel brush no longer slow down as they grow.'] },
   { date: '2026-11-29', title: 'Ask points at the control', items: ['In Ask, Show me now puts a ring round the button or setting: try undo, ripple, onion skin, quick shape or auto-hide. It opens the right App settings page when it needs to, and never presses anything.'] },

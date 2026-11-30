@@ -2,6 +2,19 @@
 
 ## Current state (2026-11-29) — read this first
 
+### Readability: 12px text floor, phone bottom bar, scroll fades (2026-11-29)
+
+- UI review P1-4 and P1-5. `style.css`: new `--text-xs: 12px` replaces every 9, 10 and 11px size; at 480px and below the Canvas/Flipbook/Clips labels sit under their icons, View is icon only, and mode buttons widen to their names; Motion menu labels do not wrap.
+- `core/scrollcue.ts` (+ test) and `ui/scrollcue.ts`: sideways-scrolling rows fade at the end that has more. Rows with a pinned button are left out.
+- Checks: `npm test`, `npm run build`; desktop Chromium at 390x844 and 1194x834. Contrast not measured; no iPad, Safari or light theme.
+- Still open from the user's request: preview play once / forwards and back, onion skin colour pickers (settings already exist, no control), timeline markers.
+
+### Audit of planned work against the app (2026-11-29)
+
+- A status list of research and review recommendations is in `../reference/2dope-research/AUDIT-2026-11-29.md` (outside this repository). Read it before UI or feature work and update it when something lands or is declined.
+- UI review (`docs/UI-EXPERIENCE-REVIEW-2026-11-29.md`): still open are accent colour roles, text size, cut-off rows (phone bottom bar), the menu and an on-states strip. Canvas floors were met at 1194×834 and the navigation dedupe is mostly in place for Draw and Animate.
+- Checks: source and manual searches, and a desktop Chromium look at 1194×834 and 390×844. No tests run, no app code changed; no iPad, Safari or light theme.
+
 ### Repository focused on 2Dope only (2026-11-29, committed and pushed)
 
 - User asked to remove other apps and app packages from the project. Research and studies about other apps, local-package analyses and the briefs built on them were moved out of the repository to `../reference/2dope-research/` (not a Git repository; keep it if they still matter). `docs/research/lettering-prototype/` stayed: it is 2Dope's own.
