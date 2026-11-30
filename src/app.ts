@@ -38,7 +38,7 @@ import { artClipCanvas, artClipMask, clearedPixels, stampArtClip, type ArtClip }
 import { beginTransformDrag, dragTransform, drawTransformHandles, fitParams, insideTransformFrame, paintTransform, patchParams, restoreTransform, transformChange, transformFrame, transformGrab, transformedPoints, transformSize, type TransformFrame, type TransformOptions, type TransformState } from './drawtransform';
 import { MAX_COMPS, MAX_DRAWINGS, MAX_FRAMES, MAX_LAYERS } from './io/schema';
 import type { SoundAsset } from './core/audio';
-import { playbackBounds, loopFrame, RANGE_GESTURE_KEY, readRangeGesture, type PlaybackRange } from './core/playback';
+import { playbackBounds, playFrame, PREVIEW_MODE_KEY, readPreviewMode, RANGE_GESTURE_KEY, readRangeGesture, type PlaybackRange, type PreviewMode } from './core/playback';
 import { AUTOHIDE_KEY, autoHideSentence, readAutoHide, type AutoHideChoice } from './core/autohide';
 import { FINGER_PAINT_KEY, STUDENT_UI_KEY, readStudentUI, type StudentUI, type InterfaceLevel } from './core/studentprefs';
 import { WORKSPACE_LAYOUT_KEY, readWorkspaceLayouts, type WorkspaceLayouts } from './core/workspacelayout';
@@ -501,6 +501,22 @@ export class App {
   private coalescedCount = 0;
   private statsWindow = performance.now();
   private playClock = { t0: 0, f0: 0 };
+  /** What Play does at the end of the range (this device). */
+  previewMode: PreviewMode = readPreviewMode(loadJSON<string>(PREVIEW_MODE_KEY));
+
+  setPreviewMode(mode: PreviewMode): void {
+    if (mode === this.previewMode) return;
+    this.previewMode = mode;
+    saveJSON(PREVIEW_MODE_KEY, mode);
+    if (this.playing) this.playClock = { t0: performance.now(), f0: this.frame };
+    this.onFrameChange();
+  }
+
+  /** The frame playback will show `ahead` frames from now, so its pictures can be readied. */
+  private playAhead(ahead: number): number {
+    const since = Math.floor(((performance.now() - this.playClock.t0) * this.project.fps) / 1000);
+    return playFrame(this.playClock.f0, Math.max(0, since) + ahead, this.playbackRange, this.previewMode).frame;
+  }
   private spacePanned = false;
   private fillScratch: HTMLCanvasElement | null = null;
   private readonly onionCache = new OnionCache(1920, 1080);
@@ -4936,7 +4952,9 @@ export class App {
     // playback always shows the saved shot
     if (this.playing) this.editor.parallaxCompare = false;
     const range = this.playbackRange;
-    if (this.playing && (this.frame < range.start || this.frame >= range.end)) {
+    // play-once pressed on the last frame starts over
+    const over = this.previewMode === 'once' && this.frame >= range.end - 1;
+    if (this.playing && (this.frame < range.start || this.frame >= range.end || over)) {
       this.frame = range.start; this.requestRender();
     }
     this.playClock = { t0: performance.now(), f0: this.frame };
@@ -5005,12 +5023,13 @@ export class App {
   }
 
   private tickPlayback(now: number): void {
-    const f = loopFrame(this.playClock.f0 + Math.floor(((now - this.playClock.t0) * this.project.fps) / 1000), this.playbackRange);
+    const { frame: f, done } = playFrame(this.playClock.f0, Math.floor(((now - this.playClock.t0) * this.project.fps) / 1000), this.playbackRange, this.previewMode);
     if (f !== this.frame) {
       this.frame = f;
       this.requestRender();
       this.onFrameChange();
     }
+    if (done) this.togglePlay();
   }
 
   /**
@@ -7920,7 +7939,7 @@ export class App {
         }
       if (this.playing) {
         const range = this.playbackRange;
-        for (let i = 1; i <= Math.ceil(p.fps * 1.5) && i < range.end - range.start; i++) add(loopFrame(this.frame + i, range));
+        for (let i = 1; i <= Math.ceil(p.fps * 1.5) && i < range.end - range.start; i++) add(this.playAhead(i));
       }
       return [...out];
     }
@@ -7965,7 +7984,7 @@ export class App {
       const ahead = Math.ceil(p.fps * 1.5);
       const range = this.playbackRange;
       for (let i = 1; i <= ahead && i < range.end - range.start; i++) {
-        const lf = loopFrame(this.frame + i, range) - p.layer.start;
+        const lf = this.playAhead(i) - p.layer.start;
         const id = drawingAt(p.exposures, lf);
         if (id) out.add(p.drawing(id));
       }

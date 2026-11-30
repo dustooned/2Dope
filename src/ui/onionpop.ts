@@ -1,4 +1,5 @@
 import type { App } from '../app';
+import { DEFAULT_ONION } from '../view/onion';
 import { HOLD_MS, swallowNextClick } from './contextmenu';
 import { el } from './dom';
 
@@ -43,8 +44,8 @@ function render(app: App): void {
     p.append(row);
   };
   sw('Show onion skin', 'Tap the Onion button to do the same', o.enabled, () => { o.enabled = !o.enabled; }, 'enabled');
-  count('Before', 'Earlier drawings shown (blue)', () => o.before, (n) => { o.before = n; }, 'before');
-  count('After', 'Later drawings shown (red)', () => o.after, (n) => { o.after = n; }, 'after');
+  count('Before', 'Earlier drawings shown', () => o.before, (n) => { o.before = n; }, 'before');
+  count('After', 'Later drawings shown', () => o.after, (n) => { o.after = n; }, 'after');
   const opRow = el('label', { class: 'onion-pop-row' });
   const op = el('input', { type: 'range', min: '0.1', max: '0.9', step: '0.05', 'aria-label': 'Onion opacity' });
   op.value = String(o.opacity);
@@ -55,12 +56,30 @@ function render(app: App): void {
   // Style: tinted ghosts (earlier blue, later red) or a lightbox (full colour, to match paint and texture)
   const style = el('div', { class: 'onion-pop-row onion-pop-style', role: 'group', 'aria-label': 'Onion style' });
   style.append(el('span', { class: 'onion-pop-name' }, 'Style'));
-  for (const [key, label, title, tint] of [['tinted', 'Tinted', 'Earlier drawings blue, later ones red', true], ['lightbox', 'Lightbox', 'Neighbouring frames in their own colours, to match paint and texture', false]] as const) {
+  for (const [key, label, title, tint] of [['tinted', 'Tinted', 'Earlier and later drawings each in their own colour', true], ['lightbox', 'Lightbox', 'Neighbouring frames in their own colours, to match paint and texture', false]] as const) {
     const b = el('button', { type: 'button', 'aria-pressed': String(o.tint === tint), title, 'data-onion': key }, label);
     b.addEventListener('click', () => { o.tint = tint; changed(); p.querySelector<HTMLElement>(`[data-onion="${key}"]`)?.focus(); });
     style.append(b);
   }
   p.append(style);
+  // the two tint colours; a lightbox shows the drawings' own colours, so they wait
+  const colour = (label: string, get: () => string, set: (v: string) => void, key: string) => {
+    const row = el('label', { class: 'onion-pop-row' });
+    const input = el('input', { type: 'color', 'aria-label': label, 'data-onion': key });
+    input.value = get();
+    input.disabled = !o.tint;
+    if (!o.tint) row.title = 'Choose Tinted to use colours';
+    // no re-render here: it would close the colour picker while it is open
+    input.addEventListener('input', () => { set(input.value); app.onionChanged(); const u = p.querySelector<HTMLButtonElement>('[data-onion="usual-colours"]'); if (u) u.disabled = false; });
+    row.append(el('span', { class: 'onion-pop-name' }, label), input);
+    p.append(row);
+  };
+  colour('Before colour', () => o.beforeColor, (v) => { o.beforeColor = v; }, 'before-colour');
+  colour('After colour', () => o.afterColor, (v) => { o.afterColor = v; }, 'after-colour');
+  const usual = el('button', { type: 'button', title: 'Blue before, red after', 'data-onion': 'usual-colours' }, 'Usual colours');
+  usual.disabled = !o.tint || (o.beforeColor === DEFAULT_ONION.beforeColor && o.afterColor === DEFAULT_ONION.afterColor);
+  usual.addEventListener('click', () => { o.beforeColor = DEFAULT_ONION.beforeColor; o.afterColor = DEFAULT_ONION.afterColor; changed(); p.querySelector<HTMLElement>('[data-onion="before-colour"]')?.focus(); });
+  p.append(usual);
   sw('Keys only', 'Show only drawings marked as keys', o.keysOnly, () => { o.keysOnly = !o.keysOnly; }, 'keys');
   sw('While playing', 'Keep the ghosts while scrubbing or playing', o.whileScrubbing, () => { o.whileScrubbing = !o.whileScrubbing; }, 'scrub');
   p.append(el('strong', { class: 'onion-pop-section' }, 'New frames'));

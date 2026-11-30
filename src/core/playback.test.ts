@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loopFrame, playbackBounds, readRangeGesture } from './playback';
+import { loopFrame, playbackBounds, playFrame, readPreviewMode, readRangeGesture } from './playback';
 import { newComp, compLength } from './comp';
 import { compFile, compsFromFile, validateProjectFile } from '../io/schema';
 import { mixSound } from '../io/soundmix';
@@ -56,5 +56,26 @@ describe('playback range', () => {
     expect([...left].map(n => Math.round(n * 10))).toEqual([5, 2, 3, 4, 5, 2, 3, 4]);
     times.length = 0; mixSound(voices, bank, 0, 8, 4);
     expect(times).toEqual([0, .25, .5, .75, 1, 1.25, 1.5, 1.75]);
+  });
+});
+
+describe('preview playback modes', () => {
+  const range = { start: 4, end: 8 };
+  const run = (mode: 'loop' | 'once' | 'bounce') => Array.from({ length: 9 }, (_, i) => playFrame(4, i, range, mode).frame);
+  it('reads only the saved words it knows', () => {
+    expect(['once', 'bounce', 'loop', 'pingpong', null, 2].map(readPreviewMode)).toEqual(['once', 'bounce', 'loop', 'loop', 'loop', 'loop']);
+  });
+  it('loops, stops on the last frame, or turns round without repeating the ends', () => {
+    expect(run('loop')).toEqual([4, 5, 6, 7, 4, 5, 6, 7, 4]);
+    expect(run('once')).toEqual([4, 5, 6, 7, 7, 7, 7, 7, 7]);
+    expect(run('bounce')).toEqual([4, 5, 6, 7, 6, 5, 4, 5, 6]);
+  });
+  it('is done only after the last frame has had its time', () => {
+    expect(playFrame(4, 3, range, 'once').done).toBe(false);
+    expect(playFrame(4, 4, range, 'once').done).toBe(true);
+    expect(playFrame(4, 400, range, 'bounce').done).toBe(false);
+  });
+  it('holds a one-frame range', () => {
+    expect(playFrame(9, 5, { start: 9, end: 10 }, 'bounce')).toEqual({ frame: 9, done: false });
   });
 });
