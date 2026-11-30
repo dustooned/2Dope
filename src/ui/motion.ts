@@ -2,6 +2,7 @@ import { AnchorControls } from './anchors';
 import { layerPresentation } from '../core/layerpresentation';
 import type { App } from '../app';
 import { PlaybackRangeControl } from './playbackrange';
+import { MarkerControl, markMarkers } from './markers';
 import { autoIcon, decorate, iconSvg, setLabel } from './icons';
 import { CURVES, curveOf, easingOf, EASINGS, isAnimated, spacingTicks, type Curve, type Easing, type Prop, type Vec2 } from '../core/anim';
 import { BLEND_MODES, compLength, layerEnd, PART_LABEL, PART_NAMES, partOf, playsOn, type BlendMode, type DrawingsLayer, type Layer, type PartName, type PlayMode } from '../core/comp';
@@ -108,6 +109,7 @@ export class MotionPanel {
   // toolbar bits updated on every change
   private readonly playBtn: HTMLButtonElement;
   private readonly range: PlaybackRangeControl;
+  private markers!: MarkerControl;
   private readonly frameLabel = el('button', { type: 'button', class: 'readout frame-readout', title: 'Frame / length of this comp. Tap to set the length.' });
   private readonly fpsSel: HTMLSelectElement;
   private readonly autoBtn: HTMLButtonElement;
@@ -172,6 +174,7 @@ export class MotionPanel {
     // Transport
     this.playBtn = btn('Play', 'Play / pause (Enter)', () => app.togglePlay(), 'play');
     this.range = new PlaybackRangeControl(app);
+    this.markers = new MarkerControl(app);
     this.frameLabel.addEventListener('click', async () => {
       const c = ed.comp;
       const r = await askNumbers(`${c.name}: length`, [{ label: 'Frames', value: c.duration ?? compLength(c, app.project.comps), unit: c.duration === null ? '(auto)' : '' }]);
@@ -216,7 +219,7 @@ export class MotionPanel {
     });
     const help = btn('Motion help', 'Motion help', () => app.onOpenManual('motion'), 'panel-help icon-only');
     decorate(help, 'help');
-    const transport = group(this.playBtn, btn('◀', 'Previous frame (←)', () => app.prevFrame()), this.frameLabel, btn('▶', 'Next frame (→)', () => app.nextFrame()), this.range.button);
+    const transport = group(this.playBtn, btn('◀', 'Previous frame (←)', () => app.prevFrame()), this.frameLabel, btn('▶', 'Next frame (→)', () => app.nextFrame()), this.range.button, this.markers.button);
     transport.classList.add('motion-transport');
     const heading = row(this.compName, this.crumbsEl, transport, help); heading.classList.add('motion-heading');
     this.anchors = new AnchorControls(app);
@@ -399,6 +402,8 @@ export class MotionPanel {
     setLabel(this.playBtn, app.playing ? 'Pause' : 'Play', app.playing ? 'pause' : 'play');
     this.playBtn.setAttribute('aria-pressed', String(app.playing));
     this.range.update();
+    this.markers.update();
+    if (this.rulerRight) markMarkers(app, this.rulerRight, this.cell);
     this.fpsSel.value = String(c.fps);
     this.autoBtn.setAttribute('aria-pressed', String(ed.autoKey));
     this.startBtn.setAttribute('aria-pressed', String(ed.keyAtStart));
@@ -628,6 +633,7 @@ export class MotionPanel {
     const endMark = el('div', { class: 'mend' });
     endMark.style.left = `${stop * this.cell}px`;
     rr.append(endMark);
+    markMarkers(app, rr, this.cell);
     ruler.append(corner, rr);
     this.grid.append(ruler);
 

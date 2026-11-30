@@ -2,6 +2,14 @@
 
 ## Current state (2026-11-29) — read this first
 
+### Timeline markers (2026-11-29, pushed)
+
+- **Marker** beside Range (Flipbook, Clips/Timing, Motion): name the current comp frame, rename, delete, or jump from the list. Yellow flags on all three rulers; they take no touches. Never drawn or exported.
+- Model: `core/markers.ts` (+ test) `Comp.markers?: { frame, name }[]` (sorted, one per frame, names ≤ 40 chars, ≤ 200 per comp). `App.setMarker` is one Undo step with autosave. UI: `ui/markers.ts`, wired in `ui/flipmode.ts`, `ui/strip.ts`, `ui/motion.ts`.
+- File format: optional `markers` on a comp, **no schema bump** (same as `playbackRange`). Validated on open (frames, duplicates, names). An older build opens the file and drops the markers if it saves it.
+- Ripple: drawings-timing edits (`editTimeline`, `commitExposures`) move later markers in the same Undo step; markers in removed frames gather at the edit with names joined. Not followed: Motion trims (`shiftLater`), board panel moves, edits at a layer's very end, Make unique copies keep markers but nothing else moves them.
+- Checks: `npm test` 1036 passed, 1 skipped; `npm run build`; 16 related fixtures passed (full suite not run). Desktop Chromium: add, flag on Flipbook and Motion rulers, Undo/Redo, Longer hold before the marker moved it 10 → 12 and Undo put it back, reload kept it. Not checked: iPad, phone layout of the longer Flipbook action row beyond the scroll fade, Blender/other exports (markers deliberately not included).
+
 ### Preview play once / back and forth, onion colour pickers (2026-11-29, pushed)
 
 - Range dialog (now titled Playback) has **At the end**: loop, play once, or backwards then forwards. Device key `2dope.playback.mode`; no document edit, no export change. `core/playback.ts` `playFrame`, `app.ts`, `audio.ts`, `ui/playbackrange.ts`. Back and forth is silent; play once queues no sound past the end; pressing Play on the last frame starts over. Changing only this choice writes no range into the project.
@@ -9,6 +17,31 @@
 - Manual and `UPDATES` updated.
 - Checks: `npm test` 1029 passed, 1 skipped; `npm run build`; fixtures playbackrange (both), motionfinish, quickmenu, switches, brushperformance, paintedframes, storydock, studentprofiles, autohide 10 of 10 (full suite not run). Desktop Chromium: play once stops on frame 240 and restarts; back and forth turns round; colour change and reset work at 390x844. Not checked: sound by ear, the native colour picker on iPad, Present in play-once mode.
 - Not started: timeline markers (needs a file format change).
+
+### Entering Draw: the motion (2026-11-29, docs only, not committed)
+
+- New motion design: `docs/DRAW-ENTRY-MOTION-2026-11-29.md`. Three beats — chrome leaves (120 ms:
+  top-bar groups fade and drop 8 px, strip changes to its rail height by class, an open Inspector or
+  Parallax slides away on `translateX`, an open Effects card fades in place), the page settles
+  (180 ms: only Motion ↔ a drawing mode needs a *view* tween; the canvas element resizes once), tools
+  arrive (160 ms, 25 ms stagger, cap 8; the active pill slides 220 ms). Total ≤ 360 ms; ≤ 220 ms for
+  a chrome-only switch between Draw, Animate and Timing.
+- Draw's chrome is exactly three pieces (mode row, tool bubbles, strip rail); panels open on demand
+  and close when drawing resumes, with auto-hide as the slower version of the same idea.
+- The design obeys the fit check: Effects is a card (no stage change, **no dimming of the artwork**),
+  Inspector/Parallax are columns sliding over the canvas with one resize at the end (never a width
+  tween), the canvas is never scaled (a `view` tween is drawn by `App`), there are no new keyboard
+  shortcuts, and Escape does not change mode.
+- `docs/MODE-SWITCHING-SPEC-2026-11-29.md` and `../2Dope-Mode-Switching-Claude-Prompt.md` were
+  corrected the same day for those facts, for two in-memory view records (not one per mode and not
+  `localStorage`), and for notices and focus applying only to user switches
+  (`setWorkspace(w, { user })`).
+- Evidence note: the reference package's onboarding video for drawing was sampled at nine points — it
+  is a static product shot, not a recording of the switch, so the structure is evidence-backed and
+  every duration is a proposal. Contact sheet in `.rea-work/dreams-2.0.4/videos/` (not in the repo).
+- Checks: none. Docs and one prompt file only; no app code changed.
+- Not checked: feel on a real iPad, the 25 ms stagger, whether the one strip-height change reads as a
+  jump.
 
 ### Mode switching: fit check of the contract and its prompt (2026-11-29, nothing implemented)
 

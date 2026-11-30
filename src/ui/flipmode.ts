@@ -9,6 +9,7 @@ import { frameMenu } from './framemenu';
 import { decorate } from './icons';
 import { onionHold } from './onionpop';
 import { PlaybackRangeControl, markPlaybackRange } from './playbackrange';
+import { MarkerControl, markMarkers } from './markers';
 import { PlaybackRangeGesture } from './playbackrangegesture';
 import { Splitter } from './splitter';
 import { el } from './dom';
@@ -120,6 +121,7 @@ export class FlipMode {
   /** Painting a frame of a painted track (a double-tap on it): Done goes back. */
   private readonly frameDone = el('button', { type: 'button', class: 'paint-frame-done', hidden: '', title: 'Done painting this frame: back to where you were, on this frame', 'aria-label': 'Done painting frame' }, 'Done');
   private readonly range: PlaybackRangeControl;
+  private markers!: MarkerControl;
   private rangeGesture?: PlaybackRangeGesture;
   /** How wide one frame is on the strip (zoom). */
   private cell = CELL;
@@ -139,6 +141,7 @@ export class FlipMode {
 
   constructor(private readonly app: App, stage: HTMLElement) {
     this.range = new PlaybackRangeControl(app); this.range.button.classList.add('flip-btn');
+    this.markers = new MarkerControl(app); this.markers.button.classList.add('flip-btn');
     const btn = (label: string, title: string, icon: string, run: () => void, hold?: () => void, cls = 'flip-btn', show = label) => {
       const b = el('button', { type: 'button', class: cls, title, 'aria-label': label }, show);
       decorate(b, icon);
@@ -173,7 +176,7 @@ export class FlipMode {
     onionHold(this.app, onion);
     const fit = btn('Fit', 'Fit the page to the screen', 'fit', () => this.app.fit(), undefined, 'flip-btn flip-icon flip-adv', '');
     const fitShot = btn('Fit shot', 'Fit the whole shot on the timeline (Alt+0, or pinch in quickly)', 'fit', () => this.zoomFit(), undefined, 'flip-btn flip-adv', 'Fit shot');
-    this.actions.append(prev, this.count, next, this.range.button, add, onion, track, fit, fitShot, done);
+    this.actions.append(prev, this.count, next, this.range.button, this.markers.button, add, onion, track, fit, fitShot, done);
     this.head.append(this.play, this.actions);
     this.grid.append(this.playhead);
     this.scroll.id = 'flipbook-tracks';
@@ -248,6 +251,7 @@ export class FlipMode {
   update(): void {
     const app = this.app;
     this.range.update();
+    this.markers.update();
     this.rangeGesture?.update();
     this.frameDone.hidden = !(app.paintingFrame && app.workspace === 'draw');
     const shown = this.shown;
@@ -283,6 +287,7 @@ export class FlipMode {
     }
     this.mark(len);
     markPlaybackRange(app, this.grid, this.cell, 0, this.label);
+    markMarkers(app, this.grid, this.cell, 0, this.label);
   }
 
   /** The strip: one row per track, each drawing a cell as wide as it is held. */
@@ -400,6 +405,7 @@ export class FlipMode {
     const len = Math.max(1, this.app.compEnd);
     this.mark(len);
     markPlaybackRange(this.app, this.grid, this.cell, 0, this.label);
+    markMarkers(this.app, this.grid, this.cell, 0, this.label);
   }
 
   /** A new zoom on the strip already built: resize it; the caller scrolls, then draws the window. */

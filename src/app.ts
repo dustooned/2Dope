@@ -29,6 +29,7 @@ import { deformation, type TransformMode } from './core/transformmesh';
 import { brushMask, DEFAULT_FILL, fillFrom, leftoverHoles, polygonMask, prepareFill, type Area, type FillMap, type FillOptions } from './fill/fill';
 import { currentProfile, type Profile } from './core/device';
 import { editPoint, rippleComp, rippleExposures } from './core/ripple';
+import { MAX_MARKERS, markerAt, rippleMarkers, withMarker, type Marker } from './core/markers';
 import { durationLabel, frameLabel, type FrameFormat } from './core/timecode';
 import { compLayer, compLength, drawingsLayer, frameContent, invert, newComp, opacityAt, partOf, PART_LABEL, vectorTweenAt, worldMatrix, type BlendMode, type Comp, type CompLayer, type DrawingsLayer, type Layer, type PartName } from './core/comp';
 import { tweenStrokes } from './core/vectortween';
@@ -3804,6 +3805,49 @@ export class App {
     return true;
   }
 
+  /** Name, rename or (name null) remove the marker on a comp frame: one Undo step. */
+  setMarker(frame: number, name: string | null): boolean {
+    if (this.strokeActive || !Number.isInteger(frame) || frame < 0) return false;
+    const c = this.project.comp, before = c.markers ?? [], old = markerAt(before, frame);
+    if (name === null && !old) return true;
+    if (name !== null && !old && before.length >= MAX_MARKERS) { this.onNotice?.(`A shot holds up to ${MAX_MARKERS} markers.`); return false; }
+    const after = withMarker(before, frame, name);
+    if (old && name !== null && markerAt(after, frame)!.name === old.name) return true;
+    const apply = this.markerWriter(c.id);
+    this.history.push({
+      label: name === null ? 'Delete marker' : old ? 'Rename marker' : 'Add marker',
+      do: () => { apply(after); this.onFrameChange(); this.onDocChanged(); },
+      undo: () => { apply(before); this.onFrameChange(); this.onDocChanged(); },
+    }, false);
+    return true;
+  }
+
+  private markerWriter(compId: string): (list: readonly Marker[]) => void {
+    const project = this.project;
+    return (list) => {
+      // comp-level undo can replace the object, so find it by id each time
+      const target = project.comps.get(compId);
+      if (!target) return;
+      if (list.length) target.markers = list.map((m) => ({ ...m }));
+      else delete target.markers;
+    };
+  }
+
+  /** Markers move with a ripple edit of a layer's timing (not for an edit at its very end). */
+  private rippleMarkersFor(layerId: string, before: Exposure[], after: Exposure[]): ((which: 'before' | 'after') => void) | null {
+    const comp = this.project.comp, list = comp.markers;
+    const layer = comp.layers.find((l) => l.id === layerId);
+    if (!this.rippling || !list?.length || !layer) return null;
+    const ep = editPoint(before, after);
+    if (!ep) return null;
+    const total = totalFrames(before);
+    if (ep.delta > 0 ? ep.at >= total : ep.at - ep.delta >= total) return null;
+    const moved = rippleMarkers(list, layer.start + ep.at, ep.delta);
+    if (moved === list) return null;
+    const apply = this.markerWriter(comp.id);
+    return (which) => apply(which === 'after' ? moved : list);
+  }
+
   get drawing(): Drawing {
     return this.project.drawingAtFrame(this.lf);
   }
@@ -5191,6 +5235,7 @@ export class App {
     const r = fn(beforeEx);
     if (r.ex === beforeEx) return;
     const rip = ripple ? this.rippleFor(layerId, beforeEx, r.ex) : null;
+    const marks = ripple ? this.rippleMarkersFor(layerId, beforeEx, r.ex) : null;
     // linked art layers: every layer in this cel group takes the same cels (each keeps its own art)
     const linked = celMembers(this.project.comp, layerId).map((m) => ({
       id: m.id,
@@ -5231,6 +5276,7 @@ export class App {
           this.blankPage = false;
           this.focusLayer(layerId);
           this.selection = after();
+          marks?.('after');
           if (!setLayers(rip ? rip.after : null, rip?.durAfter ?? null)) {
             const l = find();
             if (l) l.exposures = r.ex;
@@ -5245,6 +5291,7 @@ export class App {
           this.blankPage = false;
           this.focusLayer(layerId);
           this.selection = keepSelection || r.selection ? beforeSel : [];
+          marks?.('before');
           if (!setLayers(rip ? rip.before : null, rip?.durBefore ?? null)) {
             const l = find();
             if (l) l.exposures = beforeEx;
@@ -5768,6 +5815,7 @@ export class App {
     const compId = this.project.comp.id;
     const layerId = this.project.editLayer().id;
     const rip = this.rippleFor(layerId, before, after);
+    const marks = this.rippleMarkersFor(layerId, before, after);
     // linked art and painted layers follow a drag or trim too (their exposures were not previewed)
     const linked = celMembers(this.project.comp, layerId).map((m) => ({
       id: m.id,
@@ -5804,7 +5852,7 @@ export class App {
         this.onFrameChange();
         this.onDocChanged();
       };
-      this.history.push({ label: `${label} (ripple)`, do: () => set(rip.after, rip.durAfter), undo: () => set(rip.before, rip.durBefore) }, false);
+      this.history.push({ label: `${label} (ripple)`, do: () => { marks?.('after'); set(rip.after, rip.durAfter); }, undo: () => { marks?.('before'); set(rip.before, rip.durBefore); } }, false);
       return;
     }
     const set = (ex: Exposure[]) => {
