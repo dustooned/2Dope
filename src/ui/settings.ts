@@ -21,7 +21,6 @@ export const SETTINGS_PAGES = [
 export type SettingsPage = (typeof SETTINGS_PAGES)[number][0];
 /** This device's last opened page: view only, never part of a profile. */
 export const SETTINGS_PAGE_KEY = '2dope.settings.page';
-const FOCUS_PAGE = { profiles: 'profiles', quickmenu: 'quickmenu', pen: 'pen', workspace: 'workspaces' } as const;
 const lastPage = (): SettingsPage => {
   try { const v = localStorage.getItem(SETTINGS_PAGE_KEY); return SETTINGS_PAGES.find(([id]) => id === v)?.[0] ?? 'profiles'; } catch { return 'profiles'; }
 };
@@ -38,7 +37,7 @@ const pref = <T extends HTMLElement>(node: T, id: string): T => { node.dataset.p
 export class AppSettingsUI {
   private dialog: HTMLDialogElement | null = null;
   constructor(private app: App, private canvas: HTMLCanvasElement, private prefs: () => QuickMenuPrefs, private apply: (prefs: QuickMenuPrefs) => void) {}
-  show(anchor?: HTMLElement, focus?: keyof typeof FOCUS_PAGE): void {
+  show(anchor?: HTMLElement, focus?: SettingsPage | 'workspace'): void {
     if (this.dialog || this.app.strokeActive || document.querySelector('dialog[open]')) return;
     if (this.app.adjusting || this.app.gradEditing) { this.app.onNotice?.('Finish or cancel the current adjustment before opening App settings.'); return; }
     if (this.app.playing) this.app.togglePlay();
@@ -149,7 +148,7 @@ export class AppSettingsUI {
     for (const s of [toolsSection, options, section, gestures, workspace.section]) asPage(s);
     const nav = el('nav', 'settings-nav'); nav.setAttribute('aria-label', 'Settings pages');
     const main = el('div', 'app-settings-main'), pages = new Map<SettingsPage, { tab: HTMLButtonElement; page: HTMLElement }>();
-    let current = focus ? FOCUS_PAGE[focus] : lastPage();
+    let current: SettingsPage = focus === 'workspace' ? 'workspaces' : focus ?? lastPage();
     const showPage = (id: SettingsPage) => {
       current = id;
       for (const [key, p] of pages) { p.page.hidden = key !== id; if (key === id) p.tab.setAttribute('aria-current', 'page'); else p.tab.removeAttribute('aria-current'); }

@@ -1,6 +1,7 @@
 import { switchRow } from './ui/controls';
 import { modeButtons } from './ui/modebar';
 import { AutoHider } from './ui/autohide';
+import type { SettingsPage } from './ui/settings';
 import { MODES } from './core/modes';
 import { GraphUI } from './ui/graph';
 import { setEffectCacheBudget, setOutlinePictureSource, setSoundPreload, setSoundSource } from './view/effects';
@@ -682,7 +683,7 @@ app.onOpenManual = (section) => showManual(section);
 // Ask: find a tool, effect or manual page from a word (the panel and its word lists load on first use)
 function showAsk(): void {
   setMenu(false);
-  import('./ui/ask').then((m) => m.openAsk(app, { showManual }), () => app.onNotice?.('Ask could not load. Reload 2Dope to open it.'));
+  import('./ui/ask').then((m) => m.openAsk(app, { showManual, showSettings: (page) => { closeForQuickMenu(); quickMenu.close(false); quickMenu.settings.show(undefined, page as SettingsPage); } }), () => app.onNotice?.('Ask could not load. Reload 2Dope to open it.'));
 }
 setTimeout(syncNews, 1000);
 try {

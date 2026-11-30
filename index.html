@@ -108,19 +108,19 @@
           <button type="button" data-part-eye="fill" data-icon="eye" title="Show / hide this layer's Colour">Colour</button>
         </div>
         <div class="group tools icons" role="group" aria-label="Tools">
-          <button type="button" data-tool="brush" data-icon="brush" title="Brush (B). Tap again for the brush library">Brush</button>
-          <button type="button" data-tool="pen" data-icon="pen" title="Vector pen (P). Tap again for the brush library">Vector</button>
-          <button type="button" data-tool="fill" data-icon="fill" title="Bucket fill (G). Select an area, fill connected regions, or clean leftovers">Bucket fill</button>
-          <button type="button" data-tool="eraser" data-icon="eraser" title="Eraser (E). Tap again for the brush library">Eraser</button>
+          <button type="button" data-tool="brush" data-ask="tool:brush" data-icon="brush" title="Brush (B). Tap again for the brush library">Brush</button>
+          <button type="button" data-tool="pen" data-ask="tool:pen" data-icon="pen" title="Vector pen (P). Tap again for the brush library">Vector</button>
+          <button type="button" data-tool="fill" data-ask="tool:fill" data-icon="fill" title="Bucket fill (G). Select an area, fill connected regions, or clean leftovers">Bucket fill</button>
+          <button type="button" data-tool="eraser" data-ask="tool:eraser" data-icon="eraser" title="Eraser (E). Tap again for the brush library">Eraser</button>
           <button type="button" data-tool-x="smudge" data-icon="smudge" title="Smudge: drag the paint under your stroke along">Smudge</button>
-          <button type="button" data-tool-x="select" data-icon="lasso" title="Select: freehand, rectangle, ellipse or automatic; then move, copy, fill or delete it">Select</button>
+          <button type="button" data-tool-x="select" data-ask="tool:select" data-icon="lasso" title="Select: freehand, rectangle, ellipse or automatic; then move, copy, fill or delete it">Select</button>
           <button type="button" data-tool-x="adjust" data-icon="adjust" title="Adjust: hue, saturation, brightness or blur of this drawing">Adjust</button>
         </div>
         <label class="colorchip" title="Colour">
           <input id="color-chip" type="color" aria-label="Colour" />
         </label>
         <div class="group icons" role="group" aria-label="More">
-          <button type="button" id="ripple-btn" data-icon="ripple" title="Ripple (Shift+R): a change moves everything after it, on every timeline. Hold Alt to flip it for one edit.">Ripple</button>
+          <button type="button" id="ripple-btn" data-ask="control:ripple" data-icon="ripple" title="Ripple (Shift+R): a change moves everything after it, on every timeline. Hold Alt to flip it for one edit.">Ripple</button>
           <button type="button" id="panel-toggle" data-icon="panel" title="Brush settings and X-sheet">Panel</button>
           <button type="button" id="enter-quick" data-icon="quick" title="Quick Animate: just the canvas, a slim strip and the essentials (Tab)">Quick</button>
           <button type="button" id="export-seq" data-icon="export" title="Share: watch the movie, then make a video, GIF, pictures, storyboard, Blender package or project backup">Share</button>
@@ -142,8 +142,8 @@
             <div class="vslider" data-slider="size" role="slider" tabindex="0" aria-label="Brush size" title="Brush size: drag up or down ( [ and ] )"><div class="vfill"></div><span class="vval"></span></div>
             <button type="button" id="eyedrop" class="eyedrop" data-icon="eyedrop" aria-pressed="false" title="Eyedropper (I): tap, then tap the colour you want on the canvas">Eyedropper</button>
             <div class="vslider" data-slider="opacity" role="slider" tabindex="0" aria-label="Brush opacity" title="Brush opacity: drag up or down"><div class="vfill"></div><span class="vval"></span></div>
-            <button type="button" data-action="undo" data-icon="undo" title="Undo (Ctrl+Z, two-finger tap)">Undo</button>
-            <button type="button" data-action="redo" data-icon="redo" title="Redo (Ctrl+Shift+Z, three-finger tap)">Redo</button>
+            <button type="button" data-action="undo" data-ask="control:undo" data-icon="undo" title="Undo (Ctrl+Z, two-finger tap)">Undo</button>
+            <button type="button" data-action="redo" data-ask="control:redo" data-icon="redo" title="Redo (Ctrl+Shift+Z, three-finger tap)">Redo</button>
           </div>
           <div id="subtitle" class="subtitle" aria-live="polite" hidden></div>
           <div id="stats" class="stats">Draw with a pen, mouse or (with Finger paints on) a finger. Alt + mouse = tilted pencil.</div>

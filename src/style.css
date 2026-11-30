@@ -1227,6 +1227,11 @@ body.ui-hidden .dock {
   opacity: 0.45;
 }
 
+/* Ask's "Show me": a ring round the control for a moment */
+.ask-flash { outline: 3px solid var(--accent) !important; outline-offset: 2px; border-radius: var(--radius); animation: ask-flash 0.4s ease-in-out 3 alternate; }
+@keyframes ask-flash { to { outline-offset: 5px; } }
+@media (prefers-reduced-motion: reduce) { .ask-flash { animation: none; } }
+
 /* Auto-hide while drawing (ui/autohide.ts): everything keeps its place, so the page never moves */
 body.ui-auto-hidden :is(.topbar, .focusbar, #panel, #quickbar),
 body.ui-auto-hidden .stage-col > :not(.stage),

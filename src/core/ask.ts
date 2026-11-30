@@ -16,6 +16,8 @@ export interface AskEntry {
   /** Its description (or, for a manual section, its text): the weakest evidence. */
   text: string;
   words?: string;
+  /** Raises or lowers this one entry against others of its kind. */
+  boost?: number;
   /** Where it lives, for a command (the row or menu that shows it). */
   where?: string;
 }
@@ -156,7 +158,7 @@ export function searchAsk(entries: readonly AskEntry[], query: string, limit = 8
     // matching more of what was typed counts for more
     // a short name that was typed in full ("undo") beats a long one that only mentions the word
     const whole = x.name.length > 0 && x.name.every((n) => q.includes(n)) ? 1.3 : 1;
-    hits.push({ entry, score: score * Math.sqrt(matched / q.length) * BIAS[entry.kind] * whole / (1 + 0.04 * Math.max(0, x.name.length - 1)) });
+    hits.push({ entry, score: score * Math.sqrt(matched / q.length) * BIAS[entry.kind] * (entry.boost ?? 1) * whole / (1 + 0.04 * Math.max(0, x.name.length - 1)) });
   }
   return hits.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name)).slice(0, limit);
 }

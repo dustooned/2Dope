@@ -315,7 +315,7 @@ export class EffectsPanel {
       const makeTile = (t: (typeof EFFECT_TYPES)[number]) => {
         const category = categoryOf(t);
         const tile = el('div', { class: 'fx-tile' });
-        const b = el('button', { type: 'button', title: t.hint, 'aria-label': `Add ${plainName(t)}`, 'data-effect': t.id });
+        const b = el('button', { type: 'button', title: t.hint, 'aria-label': `Add ${plainName(t)}`, 'data-effect': t.id, 'data-ask': `effect:${t.id}` });
         b.disabled = list.length >= MAX_LAYER_EFFECTS || temporalEffect(t.id) && list.some(e => e.type === t.id);
         const top = el('span', { class: 'fx-add-top' });
         top.insertAdjacentHTML('afterbegin', iconSvg(effectIcon(t.id)));
