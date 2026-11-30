@@ -2,6 +2,13 @@
 
 ## Current state (2026-11-30) — read this first
 
+### Audit follow-ups (2026-11-30)
+
+- `view/videoframes.ts`: movie preview cache 150 → 36 frames (three read-ahead batches of 12; about 130 MB at most at 1280×720 instead of about 0.5 GB). Scrubbing far back decodes again.
+- `style.css`: at Full on a ≤600px screen, Motion and Timing now show the mode bubbles (Draw, Animate and Story already did); the top bar has no room for them there.
+- Deleted 30 untracked, git-ignored `*.log` files from earlier sessions in this folder.
+- Checks: `npm test` 1036 passed, 1 skipped; `npm run build`; workspacecontrols, workspacelayout, workspacelayout-responsive, movies, toolbars, autohide, studentprofiles 7 of 7. Desktop Chromium at 375×812, Full: six modes inside the bar in Motion and Timing, below the top bar, nothing overlapped; tapping Draw from Motion switched. Not checked: iPad / Safari, memory or playback smoothness with a real long movie.
+
 ### Audit and clean-up (2026-11-30, `9a75fb3`, pushed)
 
 User asked for a deep audit and clean-up. Baseline before any change: `npm test` 1036 passed, 1 skipped; `npm run build` passed.
