@@ -2,6 +2,13 @@
 
 ## Current state (2026-11-30) — read this first
 
+### Export a folder as a zip (2026-12-01, pushed)
+
+- `ui/files.ts` `exportZip(ids, zipName)`: one `.zip` of `.2dope` files (each built like Export .2dope; the open project from memory). Same-name projects get `-2`, `-3` (`io/projectzip.ts` `uniqueEntryName`, case-insensitive). Unreadable projects are named and left out. Importing the zip gives back a folder of the same name.
+- Gallery: folder ⋯ menu **Export as .zip**; Select bar **Export .zip** (file `2Dope-projects.zip`). Manual and the 2026-12-01 `UPDATES` entry extended.
+- Checks: `npm test` 1040 passed, 1 skipped; `npm run build`. Desktop Chromium on 127.0.0.1:5217: a folder of two projects both named Twin exported as `ExpTest.zip` with `Twin.2dope`, `Twin-2.2dope`; re-importing it made a second ExpTest folder with both; folder menu shows Export as .zip. Test data deleted.
+- Not checked: very large folders (everything is packed in memory before the download, so a folder of movie projects can use a lot of RAM, especially on iPad), iPad Safari download of the zip.
+
 ### Import a zip of projects; drag-and-drop import (2026-12-01, pushed)
 
 - `io/projectzip.ts` (new, pure): `parseProjectBytes`, `projectFromZip`, `isArtworkFile`, `findProjectsInZip` — every `*.2dope` in an ordinary zip, sorted, skipping `__MACOSX/` and dot-files, opening nested `.zip` entries one level deep (a zip of hand-in packages); an unreadable nested zip is reported, not fatal.

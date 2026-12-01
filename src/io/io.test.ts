@@ -4,7 +4,7 @@ import { prepareVectorStroke, selectionClip } from '../core/vectorstyle';
 import { hashBytes } from './hash';
 import { assetPaths, compFile, compsFromFile, mainLength, parseProjectFile, SCHEMA, SchemaError, stringifyProjectFile, validateProjectFile, type ProjectFile } from './schema';
 import { crc32, readZip, safeName, writeZip, ZipError, type ZipFile } from './zip';
-import { findProjectsInZip, parseProjectBytes, projectEntryLabel } from './projectzip';
+import { findProjectsInZip, parseProjectBytes, projectEntryLabel, uniqueEntryName } from './projectzip';
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 
@@ -446,5 +446,12 @@ describe('zip of .2dope projects', () => {
     const deep = writeZip([{ name: 'b.zip', data: writeZip([{ name: 'x.2dope', data: pack(sample()) }]) }]);
     const { found } = await findProjectsInZip(await readZip(writeZip([{ name: 'a.zip', data: deep }])));
     expect(found).toEqual([]);
+  });
+});
+
+describe('exporting projects as one zip', () => {
+  it('gives repeated names their own entry, ignoring case', () => {
+    const used = new Set<string>();
+    expect(['Ana.2dope', 'ana.2dope', 'Ana.2dope', 'Ben.2dope'].map((n) => uniqueEntryName(n, used))).toEqual(['Ana.2dope', 'ana-2.2dope', 'Ana-3.2dope', 'Ben.2dope']);
   });
 });

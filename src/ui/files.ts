@@ -7,7 +7,7 @@ import { captureProject, loadProjectFile } from '../io/projectio';
 import { sampleProject, type SampleId } from '../io/samples';
 import { parseProjectFile, SchemaError, stringifyProjectFile, type ProjectFile } from '../io/schema';
 import { readZip, writeZip, ZipError } from '../io/zip';
-import { findProjectsInZip, isArtworkFile, isZip, parseProjectBytes, projectEntryLabel, projectFromZip, type ParsedProject } from '../io/projectzip';
+import { findProjectsInZip, uniqueEntryName, isArtworkFile, isZip, parseProjectBytes, projectEntryLabel, projectFromZip, type ParsedProject } from '../io/projectzip';
 import { projectPreview } from '../view/projectpreview';
 import { el } from './dom';
 
@@ -529,6 +529,23 @@ export class FileUI {
     }
   }
 
+  /** The .2dope bytes of a project in the library (it does not have to be open). */
+  private async storedArchive(id: string): Promise<{ name: string; zip: Uint8Array }> {
+    if (this.current?.id === id) {
+      const { zip } = await this.buildArchive();
+      return { name: this.app.project.name, zip };
+    }
+    const head = await this.store.getHead(id);
+    if (!head) throw new Error('it is not in the library any more');
+    const file = parseProjectFile(head.json);
+    const files: { name: string; data: Uint8Array }[] = [{ name: 'project.json', data: new TextEncoder().encode(stringifyProjectFile(file)) }];
+    for (const path of assetsOf(file)) {
+      const data = await this.store.getAsset(path);
+      if (data) files.push({ name: path, data });
+    }
+    return { name: file.name, zip: writeZip(files) };
+  }
+
   /** Download any project in the library as a .2dope file (it does not have to be open). */
   async exportStored(id: string): Promise<void> {
     try {
@@ -536,18 +553,43 @@ export class FileUI {
         await this.exportProject();
         return;
       }
-      const head = await this.store.getHead(id);
-      if (!head) throw new Error('it is not in the library any more');
-      const file = parseProjectFile(head.json);
-      const files: { name: string; data: Uint8Array }[] = [{ name: 'project.json', data: new TextEncoder().encode(stringifyProjectFile(file)) }];
-      for (const path of assetsOf(file)) {
-        const data = await this.store.getAsset(path);
-        if (data) files.push({ name: path, data });
-      }
-      download(new Blob([writeZip(files) as BlobPart], { type: 'application/zip' }), fileName(file.name, '2dope'));
+      const { name, zip } = await this.storedArchive(id);
+      download(new Blob([zip as BlobPart], { type: 'application/zip' }), fileName(name, '2dope'));
       this.toast('Saved a .2dope file to your downloads.', [], 4000);
     } catch (e) {
       this.toast(`Could not export: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /**
+   * Download several projects as one .zip of .2dope files (a folder, or a selection). Importing
+   * that zip puts them back in a folder of the same name. A project that cannot be read is named
+   * and left out.
+   */
+  async exportZip(ids: string[], zipName: string): Promise<void> {
+    if (!ids.length) {
+      this.toast('There are no projects to export.', [], 3000);
+      return;
+    }
+    const busy = this.toast(`Packing ${ids.length} project${ids.length === 1 ? '' : 's'}…`);
+    try {
+      const used = new Set<string>(), entries: { name: string; data: Uint8Array }[] = [], failed: string[] = [];
+      for (const id of ids) {
+        try {
+          const { name, zip } = await this.storedArchive(id);
+          entries.push({ name: uniqueEntryName(fileName(name, '2dope'), used), data: zip });
+        } catch {
+          failed.push((await this.store.getProject(id))?.name ?? id);
+        }
+      }
+      if (!entries.length) throw new Error('none of the projects could be read');
+      download(new Blob([writeZip(entries) as BlobPart], { type: 'application/zip' }), fileName(zipName, 'zip'));
+      this.toast(`Saved ${entries.length} project${entries.length === 1 ? '' : 's'} as ${fileName(zipName, 'zip')} in your downloads. Drop it on 2Dope to bring them back as a folder.`, [], 6000);
+      if (failed.length) this.toast(`Left out ${failed.length} that could not be read: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? '…' : ''}`);
+    } catch (e) {
+      this.toast(`Could not export: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      busy.remove();
     }
   }
 
