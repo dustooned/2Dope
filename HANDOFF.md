@@ -2,6 +2,15 @@
 
 ## Current state (2026-11-30) — read this first
 
+### Import a zip of projects; drag-and-drop import (2026-12-01, pushed)
+
+- `io/projectzip.ts` (new, pure): `parseProjectBytes`, `projectFromZip`, `isArtworkFile`, `findProjectsInZip` — every `*.2dope` in an ordinary zip, sorted, skipping `__MACOSX/` and dot-files, opening nested `.zip` entries one level deep (a zip of hand-in packages); an unreadable nested zip is reported, not fatal.
+- `ui/files.ts`: `importFile(f)` now calls `importFiles(files, { folder, open, artwork })`. A zip with `project.json` at its root is still one project. A zip without one becomes a **new folder named after the zip** holding every project; unreadable entries are named in a toast; if none can be read the folder is removed. Opens the first imported project unless `open: false`.
+- `ui/projectdrop.ts` (new), wired in `main.ts`: `.2dope`/`.zip` dropped anywhere import (works offline: nothing leaves the browser). On the Projects gallery, loose files go into the folder being viewed (`Gallery.currentFolder`) and the gallery stays open. Elsewhere the first project opens, and an artwork `.2dope` from My Assets is still placed in the shot (`media.importAssets`). `ui/clipboard.ts` canvas drop now leaves `.2dope`/`.zip` to that handler. Non-project files dropped off the canvas get a hint toast; the document-level `dragover` also stops the browser navigating away to a dropped file. `body.file-dragging` shows a dashed hint (`style.css`).
+- Gallery Import tooltip, manual (Saving and backups paragraph) and `UPDATES` updated.
+- Checks: `npm test` 1039 passed, 1 skipped (3 new in `io/io.test.ts`); `npm run build`. Desktop Chromium on 127.0.0.1:5217 with synthetic drop events: zip with `Ana.2dope` + nested `ben-hand-in.zip` + `__MACOSX` junk dropped on the canvas → folder "Period 3 hand-ins" with both, first opened; loose `.2dope` dropped in the gallery inside that folder → filed there, gallery stayed open; artwork `.2dope` dropped on the canvas → placed as an asset, no project made (undone). Test projects deleted afterwards. No console errors.
+- Not checked: a real OS drag (synthetic `DragEvent`s only), iPad/Safari drag from Files, `test:offline`, very large zips (whole zip is read into memory; `readZip` caps at 1 GB total), folder-name collisions (a second import of the same zip makes a second folder of the same name).
+
 ### Audit follow-ups (2026-11-30)
 
 - `view/videoframes.ts`: movie preview cache 150 → 36 frames (three read-ahead batches of 12; about 130 MB at most at 1280×720 instead of about 0.5 GB). Scrubbing far back decodes again.

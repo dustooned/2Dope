@@ -43,6 +43,7 @@ import { openStore } from './io/persist';
 import { ExportUI } from './ui/exportdialog';
 import { FileUI } from './ui/files';
 import { Gallery } from './ui/gallery';
+import { installProjectDrop } from './ui/projectdrop';
 import { pickBox } from './ui/dialogs';
 import { sendToProject, type SendItem, type SendWhere } from './io/sendto';
 import { firstRunPending, showFirstRun } from './ui/firstrun';
@@ -960,6 +961,7 @@ if (import.meta.env.DEV) (window as unknown as { __files: FileUI }).__files = fi
 exporter = new ExportUI(app, $<HTMLDialogElement>('#export'), (msg) => files?.toast(msg));
 const newUI = new NewProjectUI(app.device.lite ? app.device.limits : null);
 const gallery = new Gallery(files, newUI, $('#gallery'));
+installProjectDrop(files, gallery, (dropped) => void media.importAssets(dropped, app.frame));
 gallery.onAbout = () => showManual('about');
 // every new project starts with its setup (size, frame rate, name), the first one too; on a
 // device's very first start, the welcome screen comes first (interface, then blank or a sample)

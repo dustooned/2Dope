@@ -1,3 +1,4 @@
+import { isProjectDrop } from './projectdrop';
 import type { App } from '../app';
 import { frameContent, type Layer } from '../core/comp';
 import type { Drawing, FontAsset, Project } from '../core/project';
@@ -305,6 +306,7 @@ export function installClipboard(app: App, stage: HTMLElement, importAssets: (fi
   });
   stage.addEventListener('drop', e => {
     if (!e.dataTransfer?.types.includes('Files')) return;
+    if ([...e.dataTransfer.files].some(isProjectDrop)) return; // projects and zips: ui/projectdrop.ts
     e.preventDefault();
     if (!blocked()) placeFiles(mediaFiles(e.dataTransfer));
   });
