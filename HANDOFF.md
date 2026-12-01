@@ -14,6 +14,12 @@
 - Follow-up (not done): those four fixtures need to answer or avoid the import question (for example `importFiles` with a choice, or unique names).
 - Not checked: iPad / Safari / touch, a screen reader by ear, phone layouts, whether a notice on every mode tap is too chatty for students (contract R3 asks for it; worth watching in step 0).
 
+### Fix: Open as project never asks Replace (2026-12-01, pushed)
+
+- Found by the mode-switch session's full fixture run: `inkpaint`, `playbackrange` (and `-responsive`) hung on the Replace matching / Keep both question from `1dc0ad6`, because they re-import a project whose name already exists. The same question also appeared for My Assets → **Open as project**, which is meant to always make a new project.
+- `FileUI.importFile(f, match)` / `importFiles(..., { match: 'keep' })` skips the question and keeps both. Used by `main.ts` `artworkUI.library.openProject` and the fixtures `inkpaint`, `playbackrange`, `artworklibrary`. Menu Import and drag-and-drop still ask.
+- Checks: `npm test` 1043 passed, 1 skipped; `npm run build`; fixtures inkpaint, inkpaint-responsive, playbackrange, playbackrange-responsive, artworklibrary, artworklibrary-responsive, modeswitch: 7 of 7. Committed after the mode-switch step-1 commit `a417dec`.
+
 ### Big zips with less memory (2026-12-01, pushed)
 
 - Import (`io/projectzip.ts` `inspectImport`, `readProjectHeader`; `ui/files.ts` `importFiles`): a picked or dropped file is no longer read into memory whole. `@zip.js/zip.js` (`useWebWorkers: false`, as in `brushimport.ts`) reads the outer zip's directory from the `File`; each `.2dope` (and one level of nested zips) is pulled out as a `Blob` only when needed. Pass 1 reads just each project's `project.json` (for names, Untitled naming and the Replace / Keep both question); pass 2 reads one whole project at a time through the strict `readZip` and saves it. `findProjectsInZip(Map)` was removed.

@@ -26,7 +26,7 @@ const store: ArtworkStore = { list: () => device.list(), put: async e => { if (f
   rename: (id, name) => device.rename(id, name), remove: async id => { if (failRemove) throw new Error('Test removal failed'); return device.remove(id); },
   get: async id => { reads++; if (delayRead) await new Promise<void>(r => { holdRead = r; }); return device.get(id); } };
 const assets = new ArtworkAssetsUI(app, document.querySelector<HTMLElement>('.painting-header')!, store);
-const projects = new MemoryStore(), files = new FileUI(app, projects, false); assets.library.openProject = f => files.importFile(f);
+const projects = new MemoryStore(), files = new FileUI(app, projects, false); assets.library.openProject = f => files.importFile(f, 'keep');
 const notices: string[] = []; app.onNotice = m => { notices.push(m); };
 function refresh() { painting.update(); assets.update(); }
 app.onFrameChange = () => { flip.update(); refresh(); }; app.onCompChange = refresh; app.onWorkspaceChange = () => { flip.update(); refresh(); }; app.editor.onChange = refresh; app.history.onChange = refresh; flip.onChange = refresh;
