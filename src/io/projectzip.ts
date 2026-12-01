@@ -75,3 +75,12 @@ export async function findProjectsInZip(zip: Map<string, Uint8Array>, depth = NE
 export function projectEntryLabel(path: string): string {
   return (path.split('/').pop() ?? path).replace(/\.2dope$/i, '');
 }
+
+/** `Ana.2dope`, then `Ana-2.2dope`, … so two projects with the same name both fit in one zip. */
+export function uniqueEntryName(name: string, used: Set<string>): string {
+  const dot = name.lastIndexOf('.'), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
+  let out = name;
+  for (let n = 2; used.has(out.toLowerCase()); n++) out = `${base}-${n}${ext}`;
+  used.add(out.toLowerCase());
+  return out;
+}

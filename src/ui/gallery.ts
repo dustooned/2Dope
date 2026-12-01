@@ -356,6 +356,7 @@ export class Gallery {
 
   private folderMenu(f: FolderRecord, items: ProjectMeta[]): MenuItem[] {
     return [
+      { label: 'Export as .zip', run: () => this.files.exportZip(items.map((p) => p.id), f.name) },
       {
         label: 'Rename',
         run: async () => {
@@ -525,6 +526,7 @@ export class Gallery {
         for (const id of [...this.picked]) await this.files.duplicateProject(id);
         this.picked.clear();
       }),
+      mk('Export .zip', () => this.files.exportZip([...this.picked], '2Dope projects')),
       mk('Delete', () => this.remove([...this.picked]), 'danger'),
     );
     f.append(bar);
