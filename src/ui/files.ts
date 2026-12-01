@@ -369,8 +369,8 @@ export class FileUI {
   }
 
   /** Bring a .2dope (or project.json, or a zip of .2dope files) into the library and open it. */
-  async importFile(f: File): Promise<void> {
-    await this.importFiles([f]);
+  async importFile(f: File, match: 'ask' | 'keep' = 'ask'): Promise<void> {
+    await this.importFiles([f], { match });
   }
 
   /**
@@ -383,7 +383,7 @@ export class FileUI {
    * folder, one question asks whether to replace the matching projects (each old one is kept as a
    * restore point) or keep both (a new folder for a zip, a second card for loose files).
    */
-  async importFiles(files: File[], opts: { folder?: string | null; open?: boolean; artwork?: (files: File[]) => void } = {}): Promise<void> {
+  async importFiles(files: File[], opts: { folder?: string | null; open?: boolean; artwork?: (files: File[]) => void; match?: 'ask' | 'keep' } = {}): Promise<void> {
     const groups: ImportGroup[] = [], artwork: File[] = [];
     const loose: ImportGroup = { label: '', zip: null, entries: [], failed: [] };
     const progress = this.progress();
@@ -442,7 +442,8 @@ export class FileUI {
         return { group: g, existing, target, matches };
       });
       let replace = false;
-      const clashes = plans.filter((p) => p.existing || p.matches.size);
+      // `keep`: always new projects, never a question (My Assets' Open as project, a round trip)
+      const clashes = opts.match === 'keep' ? [] : plans.filter((p) => p.existing || p.matches.size);
       if (clashes.length) {
         progress.set('');
         const names = clashes.flatMap((p) => [...p.matches.values()].map((m) => m.name));

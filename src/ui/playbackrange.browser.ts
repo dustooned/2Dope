@@ -104,7 +104,7 @@ try {
   check('Autosave keeps independent shot/source ranges', head.comps[parent.id]!.playbackRange?.start === 4 && head.comps.child!.playbackRange?.end === 3);
   const snapshot = await captureProject(app.project,{mode:'archive',source:k=>store.getAsset(k)}).settle();
   const bytes = writeZip([{name:'project.json',data:new TextEncoder().encode(stringifyProjectFile(snapshot.file))},...[...snapshot.assets].map(([name,data])=>({name,data}))]);
-  await files.importFile(new File([bytes as BlobPart],'range.2dope')); await settle();
+  await files.importFile(new File([bytes as BlobPart],'range.2dope'),'keep'); await settle();
   check('Portable project import restores range without trimming content', hasRange(4,8) && app.compEnd === 24);
 /** The Flipbook's track header width (the frames start after it). */
 function flipLabel(): number { return parseFloat(getComputedStyle(document.querySelector('.flip-grid')!).getPropertyValue('--flip-label')) || 46; }

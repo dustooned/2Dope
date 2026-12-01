@@ -70,7 +70,7 @@ try {
   check('Normal autosave retains independent Line and Fill images', Object.values(head.drawings).some(d => !!d.line && !!d.fill));
   const backup = await captureProject(app.project,{mode:'archive',source:k=>store.getAsset(k)}).settle();
   const bytes = writeZip([{name:'project.json',data:new TextEncoder().encode(stringifyProjectFile(backup.file))},...[...backup.assets].map(([name,data])=>({name,data}))]);
-  await files.importFile(new File([bytes as BlobPart],'inkpaint.2dope')); await app.residency.ensure(app.drawing); await settle();
+  await files.importFile(new File([bytes as BlobPart],'inkpaint.2dope'),'keep'); await app.residency.ensure(app.drawing); await settle();
   const out = document.createElement('canvas'); out.width=out.height=128; drawComp(out.getContext('2d')!,app.project,app.project.comp,0,{export:true});
   check('Portable project reload renders the same paint through the shared compositor', equals(pixel(64,64),[230,57,70]) && equals([...out.getContext('2d')!.getImageData(64,64,1,1).data],[230,57,70]) && pixel(20,64,'line')[3]! > 0);
   await fresh('pen'); stroke(square); await settle();

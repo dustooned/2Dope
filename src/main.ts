@@ -963,7 +963,7 @@ app.modeFocus = (w) => w === 'motion' ? document.querySelector<HTMLElement>('#mo
 app.history.onChange = chain(app.history.onChange, () => captionEditor.refresh());
 app.onFrameChange = chain(app.onFrameChange, () => captionEditor.frameChanged());
 files = new FileUI(app, store, persistent);
-artworkUI.library.openProject = file => files!.importFile(file);
+artworkUI.library.openProject = file => files!.importFile(file, 'keep'); // Open as project always makes a new one
 app.onDocChanged = chain(app.onDocChanged, () => audioPlayback.invalidate());
 app.onDocChanged = chain(app.onDocChanged, () => reference.refresh());
 app.onDocChanged = chain(app.onDocChanged, () => timelapse.changed());
