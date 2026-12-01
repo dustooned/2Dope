@@ -3,7 +3,8 @@ import { PRESETS } from '../core/brush';
 import { prepareVectorStroke, selectionClip } from '../core/vectorstyle';
 import { hashBytes } from './hash';
 import { assetPaths, compFile, compsFromFile, mainLength, parseProjectFile, SCHEMA, SchemaError, stringifyProjectFile, validateProjectFile, type ProjectFile } from './schema';
-import { crc32, readZip, safeName, writeZip, ZipError } from './zip';
+import { crc32, readZip, safeName, writeZip, ZipError, type ZipFile } from './zip';
+import { findProjectsInZip, parseProjectBytes, projectEntryLabel } from './projectzip';
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 
@@ -414,5 +415,36 @@ describe('project schema', () => {
     expect(ok.drawings.d2!.vectors[0]!.brush.flowDyn.control).toBeTruthy();
     p.drawings.d2.vectors[0]!.color = 'red';
     expect(() => validateProjectFile(p)).toThrow(/#rrggbb/);
+  });
+});
+
+describe('zip of .2dope projects', () => {
+  const pack = (f: ProjectFile, extra: ZipFile[] = []) => writeZip([{ name: 'project.json', data: bytes(stringifyProjectFile(f)) }, ...extra]);
+  it('reads a .2dope or a bare project.json as one project', async () => {
+    const f = sample(), one = await parseProjectBytes(pack(f));
+    expect(one.file.name).toBe(f.name);
+    expect((await parseProjectBytes(bytes(stringifyProjectFile(f)))).file.name).toBe(f.name);
+  });
+  it('finds every .2dope, including inside a nested zip, and skips OS clutter', async () => {
+    const a = sample(), b = sample(); a.name = 'Ana'; b.name = 'Ben';
+    const inner = writeZip([{ name: 'Ben.2dope', data: pack(b) }, { name: 'Ben.mp4', data: bytes('x') }]);
+    const outer = await readZip(writeZip([
+      { name: 'class/Ana.2DOPE', data: pack(a) },
+      { name: 'class/ben-hand-in.zip', data: inner },
+      { name: '__MACOSX/class/._Ana.2DOPE', data: bytes('junk') },
+      { name: 'class/.hidden.2dope', data: bytes('junk') },
+      { name: 'broken.zip', data: bytes('PK not really') },
+      { name: 'notes.txt', data: bytes('hi') },
+    ]));
+    const { found, unreadable } = await findProjectsInZip(outer);
+    expect(found.map((x) => x.name)).toEqual(['class/Ana.2DOPE', 'class/ben-hand-in.zip/Ben.2dope']);
+    expect(unreadable).toEqual(['broken.zip']);
+    expect((await Promise.all(found.map((x) => parseProjectBytes(x.data)))).map((p) => p.file.name)).toEqual(['Ana', 'Ben']);
+    expect(projectEntryLabel(found[1]!.name)).toBe('Ben');
+  });
+  it('does not open zips nested two deep', async () => {
+    const deep = writeZip([{ name: 'b.zip', data: writeZip([{ name: 'x.2dope', data: pack(sample()) }]) }]);
+    const { found } = await findProjectsInZip(await readZip(writeZip([{ name: 'a.zip', data: deep }])));
+    expect(found).toEqual([]);
   });
 });

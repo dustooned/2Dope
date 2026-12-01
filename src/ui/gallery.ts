@@ -84,6 +84,11 @@ export class Gallery {
     document.addEventListener('touchmove', (e) => this.drag && e.cancelable && e.preventDefault(), { passive: false });
   }
 
+  /** The folder being viewed (null: the top level). */
+  get currentFolder(): string | null {
+    return this.folder;
+  }
+
   get visible(): boolean {
     return this.isOpen;
   }
@@ -196,7 +201,7 @@ export class Gallery {
       if (name !== null) await this.files.newFolder(name);
     });
 
-    const imp = el('button', { type: 'button', title: 'Bring a .2dope file into your projects' }, 'Import');
+    const imp = el('button', { type: 'button', title: 'Bring a .2dope file, or a zip of .2dope files, into your projects' }, 'Import');
     imp.addEventListener('click', () => document.querySelector<HTMLInputElement>('#openfile')?.click());
 
     const samples = el('button', { type: 'button', title: 'Open a copy of a finished example to play and take apart' }, 'Samples');

@@ -7,8 +7,13 @@ import { captureProject, loadProjectFile } from '../io/projectio';
 import { sampleProject, type SampleId } from '../io/samples';
 import { parseProjectFile, SchemaError, stringifyProjectFile, type ProjectFile } from '../io/schema';
 import { readZip, writeZip, ZipError } from '../io/zip';
+import { findProjectsInZip, isArtworkFile, isZip, parseProjectBytes, projectEntryLabel, projectFromZip, type ParsedProject } from '../io/projectzip';
 import { projectPreview } from '../view/projectpreview';
 import { el } from './dom';
+
+function errorText(e: unknown): string {
+  return e instanceof SchemaError || e instanceof ZipError || e instanceof Error ? e.message : String(e);
+}
 
 const BACKUP_AFTER_MS = 30 * 60_000;
 const BACKUP_MIN_CHANGES = 15;
@@ -350,35 +355,91 @@ export class FileUI {
     }
   }
 
-  /** Bring a .2dope (or project.json) into the library as a new project and open it. */
+  /** Bring a .2dope (or project.json, or a zip of .2dope files) into the library and open it. */
   async importFile(f: File): Promise<void> {
-    try {
-      const buf = new Uint8Array(await f.arrayBuffer());
-      let file: ProjectFile;
-      const assets = new Map<string, Uint8Array>();
-      if (buf[0] === 0x50 && buf[1] === 0x4b) {
-        const zip = await readZip(buf);
-        const json = zip.get('project.json');
-        if (!json) throw new SchemaError('this zip has no project.json, so it is not a 2Dope project');
-        file = parseProjectFile(new TextDecoder().decode(json));
-        for (const path of assetsOf(file)) {
-          const b = zip.get(path);
-          if (b) assets.set(path, b);
+    await this.importFiles([f]);
+  }
+
+  /**
+   * Import picked or dropped files. A .2dope or project.json becomes a project in `folder`. An
+   * ordinary zip holding .2dope files (hand-ins, a zipped backup folder) becomes a new folder named
+   * after the zip with every project inside. With `artwork`, .2dope files saved from My Assets go
+   * there instead of becoming projects. `open` (default true) opens the first imported project.
+   */
+  async importFiles(files: File[], opts: { folder?: string | null; open?: boolean; artwork?: (files: File[]) => void } = {}): Promise<void> {
+    const folder = opts.folder ?? null;
+    const loose: string[] = [], artwork: File[] = [];
+    let first: string | null = null;
+    for (const f of files) {
+      try {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        let parsed: ParsedProject;
+        if (isZip(buf)) {
+          const zip = await readZip(buf);
+          if (!zip.has('project.json')) {
+            first ??= await this.importZipFolder(f.name, zip);
+            continue;
+          }
+          parsed = projectFromZip(zip);
+        } else {
+          parsed = await parseProjectBytes(buf);
         }
-      } else {
-        file = parseProjectFile(new TextDecoder().decode(buf));
+        if (opts.artwork && isArtworkFile(parsed.file)) {
+          artwork.push(f);
+          continue;
+        }
+        const r = await this.storeImported(parsed.file, parsed.assets, folder);
+        first ??= r.id;
+        loose.push(f.name);
+        if (r.missing) this.toast(`${r.missing} image${r.missing === 1 ? ' is' : 's are'} missing from ${f.name}; those drawings open blank.`);
+      } catch (e) {
+        this.toast(`Could not open ${f.name}: ${errorText(e)}`);
       }
-      const missing = [...assetsOf(file)].filter((p) => !assets.has(p));
-      const id = newId('p');
-      const now = Date.now();
-      const meta = metaFromFile(id, file, { folder: null, created: now, modified: now, opened: now });
-      await this.store.saveHead(meta, { id, json: stringifyProjectFile(file), savedAt: now }, assets, [...assetsOf(file)]);
-      if (await this.openProject(id, true)) this.toast(`Imported ${f.name} into your projects.`, [], 4000);
-      if (missing.length) this.toast(`${missing.length} image${missing.length === 1 ? ' is' : 's are'} missing from ${f.name}; those drawings open blank.`);
-    } catch (e) {
-      const why = e instanceof SchemaError || e instanceof ZipError ? e.message : e instanceof Error ? e.message : String(e);
-      this.toast(`Could not open ${f.name}: ${why}`);
     }
+    if (artwork.length) opts.artwork?.(artwork);
+    if (!first) return;
+    this.onLibraryChanged();
+    if (opts.open !== false && !(await this.openProject(first, true))) return;
+    if (loose.length) this.toast(loose.length === 1 ? `Imported ${loose[0]} into your projects.` : `Imported ${loose.length} projects.`, [], 4000);
+  }
+
+  /** Store an imported project as a new library card. Returns its id and how many assets it lacks. */
+  private async storeImported(file: ProjectFile, assets: Map<string, Uint8Array>, folder: string | null): Promise<{ id: string; missing: number }> {
+    const missing = [...assetsOf(file)].filter((p) => !assets.has(p)).length;
+    const id = newId('p');
+    const now = Date.now();
+    const meta = metaFromFile(id, file, { folder, created: now, modified: now, opened: now });
+    await this.store.saveHead(meta, { id, json: stringifyProjectFile(file), savedAt: now }, assets, [...assetsOf(file)]);
+    return { id, missing };
+  }
+
+  /** Every .2dope inside an ordinary zip, into one new folder. A bad file is skipped and named. Returns the first project's id. */
+  private async importZipFolder(zipName: string, zip: Map<string, Uint8Array>): Promise<string> {
+    const { found, unreadable } = await findProjectsInZip(zip);
+    if (!found.length) throw new SchemaError('this zip has no .2dope projects in it');
+    const folder = await this.newFolder(zipName.replace(/\.zip$/i, '') || 'Imported');
+    const failed = unreadable.map((p) => p.split('/').pop() ?? p);
+    let first: string | null = null, imported = 0, missing = 0;
+    for (const entry of found) {
+      try {
+        const { file, assets } = await parseProjectBytes(entry.data);
+        const r = await this.storeImported(file, assets, folder.id);
+        first ??= r.id;
+        imported++;
+        missing += r.missing;
+      } catch {
+        failed.push(projectEntryLabel(entry.name));
+      }
+    }
+    if (!first) {
+      await this.deleteFolder(folder.id);
+      throw new SchemaError(`none of the ${found.length} projects in it could be read`);
+    }
+    const s = (n: number) => (n === 1 ? '' : 's');
+    this.toast(`Imported ${imported} project${s(imported)} from ${zipName} into the folder ${folder.name}.`, [], 5000);
+    if (failed.length) this.toast(`Could not read ${failed.length} file${s(failed.length)} in ${zipName}: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? '…' : ''}`);
+    if (missing) this.toast(`${missing} image${s(missing)} ${missing === 1 ? 'is' : 'are'} missing from those projects; those drawings open blank.`);
+    return first;
   }
 
   async renameProject(id: string, name: string): Promise<void> {

@@ -6176,3 +6176,14 @@ body.ws-motion .minspector:not([hidden]) { display: flex; }
 @media (max-width: 600px) {
   body.ui-full:is(.ws-motion,.ws-time):not(.quick):not(.ui-hidden):not(.presenting) .bub-modes { display: flex !important; }
 }
+
+/* Files dragged over 2Dope (ui/projectdrop.ts): .2dope and .zip import anywhere. */
+body.file-dragging::after {
+  content: 'Drop .2dope or .zip to import · pictures on the canvas';
+  position: fixed; inset: 8px; z-index: 9999; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px dashed var(--accent); border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  text-shadow: 0 1px 3px #000;
+  font: 600 14px/1.3 system-ui, sans-serif; color: var(--accent);
+}
