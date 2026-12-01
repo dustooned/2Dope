@@ -210,6 +210,7 @@ export const MANUAL: ManualSection[] = [
       },
       { figure: 'workspaces' },
       'All of them show the same shot and the same clock. A change in one shows up in the others straight away.',
+      'Each view comes back where you left it. Draw, Animate and Timing share one view of the page; Motion keeps its own view of the shot. Go to Motion and back and your drawing is at the same zoom, pan and turn, and Motion is where you left it too. Story uses the view it was given. These views last until you open another project or shot, or reload. Tapping a mode says where you are and moves the keyboard to the canvas (Motion: its layer list, Story: its panels). If you leave with a transform or adjustment still open, it is kept and the message offers Undo.',
       {
         list: [
           'How much the screen shows: tap the round button at the top right (○ ◐ ●). Focus reduces the interface; Simple uses the mode and tool bubbles; Full exposes classic panels and detailed timeline controls. Draw and Animate keep their canvas-first toolbars at every level, with additional tools in More tools and per-mode arrangements in Workspace.',
@@ -643,6 +644,7 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-12-01', title: 'Modes keep their view', items: ['Each mode comes back where you left it: go from Draw to Motion and back and the drawing keeps its zoom, pan and turn, and Motion keeps its own. Story no longer passes its view on to Draw.', 'Tapping a mode shows a short message saying which mode you are in and moves the keyboard to the canvas (in Motion, the layer list). If leaving finished a transform or adjustment, the message has Undo.'] },
   { date: '2026-12-01', title: 'Import a zip of projects', items: ['Drag .2dope files onto 2Dope to import them, or choose Import. A .zip full of .2dope files (hand-ins or a backup folder) becomes its own folder in Projects with every project inside.', 'A folder’s ⋯ menu in Projects has Export as .zip, and Select has Export .zip, to download many projects at once.', 'Importing a zip again asks whether to replace the matching projects or keep both. Untitled projects take their file’s name. Drop files on a folder card to put them in that folder.'] },
   { date: '2026-11-30', title: 'Small fixes', items: ['Pressing Enter in a name or number box no longer opens the same box again.', 'In Projects, Enter on a card’s ⋯ button opens its menu instead of opening the project or folder. Space now opens a card too.', 'Alt with 1–4 no longer changes the hold of the selected drawings.', 'Opening another project frees the memory its movies used, and movie layers use less memory while you work.', 'On a phone with the Full layout, Motion and Timing show the mode buttons too.'] },
   { date: '2026-11-29', title: 'Timeline markers', items: ['Marker, beside Range, names the frame you are on (“jump starts here”) and lists every marker so you can jump to one. Markers show as yellow flags on the timeline rulers, never in the picture or exports, and move along when ripple adds or removes frames.'] },

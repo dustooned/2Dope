@@ -259,12 +259,16 @@ app.onColorChange = chain(app.onColorChange, () => {
   // the same message at most once every few seconds, so a gesture can never flood the screen
   let last = '';
   let lastAt = 0;
-  app.onNotice = (m, action) => {
+  // a notice with a slot replaces the previous one in that slot (switching modes quickly shows one)
+  const slots = new Map<string, HTMLElement>();
+  app.onNotice = (m, action, slot) => {
     const now = Date.now();
-    if (m === last && now - lastAt < 4000) return;
+    if (!slot && m === last && now - lastAt < 4000) return;
     last = m;
     lastAt = now;
-    files?.toast(m, action ? [action] : [], action ? 6000 : 4000);
+    if (slot) slots.get(slot)?.remove();
+    const t = files?.toast(m, action ? [action] : [], action ? 6000 : 4000);
+    if (slot && t) slots.set(slot, t);
   };
 }
 const layersPop = new LayersPopover(app);
@@ -577,7 +581,9 @@ const applyWorkspace = () => {
   } catch {
     // not remembered
   }
-  setTimeout(() => app.refit(), 60);
+  // a later switch makes this refit stale: that switch schedules its own
+  const generation = app.modeGeneration;
+  setTimeout(() => { if (generation === app.modeGeneration) app.refit(); }, 60);
 };
 app.onWorkspaceChange = applyWorkspace;
 new AutoHider(app);
@@ -586,7 +592,7 @@ for (const b of wsButtons)
   b.addEventListener('click', () => {
     // Quick Animate is a Draw view: picking another workspace leaves it
     if (document.body.classList.contains('quick') && b.dataset.ws !== 'draw') quick.set(false);
-    app.setWorkspace(b.dataset.ws as Workspace);
+    app.setWorkspace(b.dataset.ws as Workspace, { user: true });
   });
 document.body.classList.add('ws-draw');
 for (const b of wsButtons) b.setAttribute('aria-pressed', String(b.dataset.ws === 'draw'));
@@ -950,6 +956,10 @@ setVideoHooks({ redraw: () => app.requestRender(), source: (path) => app.assets(
 // the Letter tool opens the caption editor (new captions and double-taps)
 const captionEditor = new CaptionEditor(app);
 app.letters.onEdit = (id, isNew) => captionEditor.open(id, isNew);
+// a mode switch keeps the words being typed (as Done does) instead of leaving the box behind
+app.finishPanels = () => { if (captionEditor.openLayer) captionEditor.close(); return captionEditor.openLayer === null; };
+// a tap on a mode button lands on that mode's main list: Motion's layers, Story's panels (else the canvas)
+app.modeFocus = (w) => w === 'motion' ? document.querySelector<HTMLElement>('#motion .mscroll') : w === 'board' ? document.querySelector<HTMLElement>('.board-cards') : null;
 app.history.onChange = chain(app.history.onChange, () => captionEditor.refresh());
 app.onFrameChange = chain(app.onFrameChange, () => captionEditor.frameChanged());
 files = new FileUI(app, store, persistent);

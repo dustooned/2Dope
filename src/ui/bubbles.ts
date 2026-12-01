@@ -114,7 +114,7 @@ export class Bubbles {
     // Share comes last: watch the movie, then make it
     for (const { mode, button: b } of modeButtons({ icons: true, className: 'bub' })) {
       b.addEventListener('click', () => {
-        app.setWorkspace(mode.id);
+        app.setWorkspace(mode.id, { user: true });
         this.sig = '';
         this.update();
       });

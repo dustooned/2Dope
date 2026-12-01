@@ -38,7 +38,7 @@ export class BoardPanel {
   private readonly canvasStatus = el('div', { class: 'story-canvas-status', 'aria-label': 'Current story sketch' });
   private readonly panelWorkspace = el('div', { class: 'story-panel-workspace' });
   private readonly navigator: StoryNavigator;
-  private readonly cards = el('div', { class: 'board-cards', role: 'list', 'aria-label': 'Panels' });
+  private readonly cards = el('div', { class: 'board-cards', role: 'list', 'aria-label': 'Panels', tabindex: '-1' });
   private readonly info = el('span', { class: 'hint board-info' });
   private readonly playBtn: HTMLButtonElement;
   private readonly readout = el('span', { class: 'story-readout', 'aria-live': 'off' });
