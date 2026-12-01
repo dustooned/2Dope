@@ -240,6 +240,13 @@ export interface InputStats {
 export type { Workspace } from './core/workspace';
 import { isPaintingWorkspace, type Workspace } from './core/workspace';
 import { gestureOn } from './ui/gesturestore';
+import { MODES } from './core/modes';
+
+/** Which remembered view a mode uses: the drawing view, Motion's comp view, or none (Story). */
+type ViewGroup = 'drawing' | 'motion';
+const viewGroup = (w: Workspace): ViewGroup | null => w === 'motion' ? 'motion' : w === 'board' ? null : 'drawing';
+interface ViewRecord { project: Project; comp: string; view: { x: number; y: number; zoom: number; rot: number; flipped: boolean }; fitSig: string }
+const modeLabel = (w: Workspace): string => MODES.find((m) => m.id === w)?.label ?? w;
 
 export class App {
   project = new Project(1920, 1080);
@@ -248,7 +255,20 @@ export class App {
   readonly editor = new CompEditor(this);
   onWorkspaceChange: () => void = () => {};
   private motionPointer: number | null = null;
-  private paintingView: { project: Project; comp: string; x: number; y: number; zoom: number; rot: number; flipped: boolean; fitSig: string } | null = null;
+  /**
+   * Where each view was left: one record for the drawing view (Draw, Animate and Timing share it)
+   * and one for Motion's comp view. In memory only (a Project has no id and comp ids repeat), and
+   * dropped when another project opens; a record for another comp is not restored.
+   */
+  private viewRecords: Partial<Record<ViewGroup, ViewRecord>> = {};
+  /** Goes up on every mode switch; late work started for an older switch checks it and stops. */
+  modeGeneration = 0;
+  /** True while setWorkspace is changing mode (render and input see the switch as one step). */
+  changingMode = false;
+  /** UI hook: run before a switch to finish edits the app cannot see (caption words). False keeps the mode. */
+  finishPanels: () => boolean = () => true;
+  /** UI hook: the element a user switch focuses (null: the canvas). */
+  modeFocus: (w: Workspace) => HTMLElement | null = () => null;
   private arrangeProject: Project | null = null;
   private arrangeComp = '';
   get arrangingAssets(): boolean {
@@ -314,13 +334,52 @@ export class App {
     this.onCompChanged();
   }
 
-  /** Switch workspace (Draw / Time / Motion): the same project, a different arrangement. */
-  setWorkspace(w: Workspace): void {
+  /**
+   * Switch workspace (Story / Draw / Animate / Timing / Motion): the same project, a different
+   * arrangement. `user` is a tap on a mode button: only then does the switch say so (one notice,
+   * with Undo when finishing an edit made an undo step) and move focus to the mode's main target.
+   * Share, the asset shelf, the Inspector, symbols and the flipbook switch quietly. Returns false
+   * when the mode did not change.
+   */
+  setWorkspace(w: Workspace, o: { user?: boolean } = {}): boolean {
     if (this.gradEdit) this.applyGradEdit();
-    if (w === this.workspace || this.live) return;
+    if (w === this.workspace || this.live || this.changingMode) return false;
+    const top = this.history.peekUndo();
+    if (!this.finishModes()) {
+      if (o.user) this.onNotice?.(`Finish the current edit first (Apply or Cancel), then switch to ${modeLabel(w)}.`);
+      return false;
+    }
+    this.changingMode = true;
+    try { this.changeMode(w); } finally { this.changingMode = false; }
+    this.requestRender();
+    this.onFrameChange();
+    this.onWorkspaceChange();
+    if (o.user) {
+      const made = this.history.peekUndo();
+      const undo = made && made !== top ? { label: 'Undo', run: () => { if (this.history.peekUndo() === made) this.undo(); } } : undefined;
+      this.onNotice?.(undo ? `Switched to ${modeLabel(w)}. Kept: ${made!.label}.` : `Switched to ${modeLabel(w)}.`, undo, 'mode');
+      const target = this.modeFocus(w);
+      (target?.offsetParent ? target : this.canvas).focus({ preventScroll: true });
+    }
+    return true;
+  }
+
+  /**
+   * Finish what is half done before leaving a mode: the gradient, a transform, an adjustment,
+   * point edits (one undo step each, as Apply / Done would), then edits held by panels (caption
+   * words). False when something could not be finished; the mode then stays.
+   */
+  finishModes(): boolean {
+    if (this.gradEdit) this.applyGradEdit();
+    this.settleTemporaryEdits();
+    if (!this.finishPanels()) return false;
+    return !this.gradEdit && !this.xf && !this.adjusting && !this.ve;
+  }
+
+  private changeMode(w: Workspace): void {
+    this.modeGeneration++;
     // leaving Draw another way ends painting a frame (Done is no longer there)
     if (w !== 'draw') this.paintingFrame = null;
-    this.settleTemporaryEdits();
     this.lassoDraft = [];
     if (this.editor.anchorEditing) this.editor.setAnchorEditing(false);
     if (this.editor.pathEditing) this.editor.setPathEditing(false);
@@ -332,18 +391,22 @@ export class App {
     this.arrangeProject = null;
     this.motionPointer = null;
     const was = this.workspace;
-    if(w === 'motion') this.paintingView = {project:this.project,comp:this.project.activeComp,x:this.view.x,y:this.view.y,zoom:this.view.zoom,rot:this.view.rot,flipped:this.view.flipped,fitSig:this.fitSig};
+    // Draw, Animate and Timing look at the same page; Motion looks at the comp; Story has no
+    // record (it carries the view it was given). Arranging assets frames the comp, not the page.
+    const from = viewGroup(was), to = viewGroup(w);
+    if (from && from !== to && !arranged) this.viewRecords[from] = this.viewRecord();
     this.workspace = w;
     if (w === 'board') this.enterBoard();
     else if (was === 'board') this.leaveBoard();
-    // Draw and Time look at the same page; Motion looks at the comp
-    const saved=this.paintingView;
-    if(was==='motion' && saved?.project===this.project && saved.comp===this.project.activeComp) {
-      const {x,y,zoom,rot,flipped}=saved;Object.assign(this.view,{x,y,zoom,rot,flipped});this.fitSig=saved.fitSig;this.paintingView=null;
+    const saved = to && from !== to ? this.viewRecords[to] : undefined;
+    if (saved && saved.project === this.project && saved.comp === this.project.activeComp) {
+      Object.assign(this.view, saved.view); this.fitSig = saved.fitSig;
     } else if ((was === 'motion') !== (w === 'motion') || arranged) this.fit();
-    this.requestRender();
-    this.onFrameChange();
-    this.onWorkspaceChange();
+  }
+
+  private viewRecord(): ViewRecord {
+    const { x, y, zoom, rot, flipped } = this.view;
+    return { project: this.project, comp: this.project.activeComp, view: { x, y, zoom, rot, flipped }, fitSig: this.fitSig };
   }
 
   /**
@@ -3493,7 +3556,8 @@ export class App {
   importAssetArchive: ((file: File, frame: number) => Promise<void>) | null = null;
 
   /** Shows a short message to the person (the file UI sets it to a toast), with an optional fix button. */
-  onNotice: ((message: string, action?: { label: string; run: () => void }) => void) | null = null;
+  /** `slot`: a newer notice with the same slot replaces this one (mode switches do not pile up). */
+  onNotice: ((message: string, action?: { label: string; run: () => void }, slot?: string) => void) | null = null;
   editTitle: ((id?: string) => void) | null = null;
   openSymbol: ((id: string) => void) | null = null;
   openVectorObjects: ((id?: string) => void) | null = null;
@@ -3708,7 +3772,7 @@ export class App {
 
   /** Replace the whole project (open, restore, new). Clears undo and per-project view state. */
   loadProject(p: Project): void {
-    this.paintingView=null;
+    this.viewRecords = {};
     clearVectorRenderCache();
     // the previous project's movie decoders and cached frames (they reopen on demand)
     if (p !== this.project) releaseVideos();
