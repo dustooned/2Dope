@@ -5,10 +5,10 @@
  */
 import { assetsOf } from './persist';
 import { parseProjectFile, SchemaError, type ProjectFile } from './schema';
+import { BlobReader, BlobWriter, TextWriter, Uint8ArrayReader, ZipReader, ZipWriter, type Entry, type FileEntry } from '@zip.js/zip.js';
 import { readZip } from './zip';
 
 export interface ParsedProject { file: ProjectFile; assets: Map<string, Uint8Array> }
-export interface FoundProject { name: string; data: Uint8Array }
 
 /** Nested zips are opened this many levels deep (a zip of hand-in zips, each holding a .2dope). */
 const NESTED_ZIP_DEPTH = 1;
@@ -46,29 +46,74 @@ function isClutter(path: string): boolean {
   return path.startsWith('__MACOSX/') || path.split('/').some((part) => part.startsWith('.'));
 }
 
+/** A `.2dope` inside a zip, read only when asked for. */
+export interface ZipProject { name: string; blob(): Promise<Blob> }
+
+const zipOptions = { useWebWorkers: false } as const;
+
+async function startsAsZip(blob: Blob): Promise<boolean> {
+  return isZip(new Uint8Array(await blob.slice(0, 4).arrayBuffer()));
+}
+
 /**
- * Every `.2dope` inside an ordinary zip, sorted by path. Zips inside it are opened too (one level),
+ * What a picked file holds: one project (a .2dope, or a project.json), or — an ordinary zip — the
+ * `.2dope` files inside it. Only the zip's directory is read here, never the whole file, so a zip of
+ * a class's projects does not have to fit in memory at once.
+ */
+export async function inspectImport(file: Blob): Promise<{ kind: 'project' } | { kind: 'zip'; found: ZipProject[]; unreadable: string[] }> {
+  if (!(await startsAsZip(file))) return { kind: 'project' };
+  const entries = await new ZipReader(new BlobReader(file), zipOptions).getEntries();
+  if (entries.some((e) => e.filename === 'project.json')) return { kind: 'project' };
+  return { kind: 'zip', ...(await projectsIn(entries, NESTED_ZIP_DEPTH, '')) };
+}
+
+/**
+ * Every `.2dope` among a zip's entries, sorted by path. Zips inside it are opened too (one level),
  * their projects named `outer.zip/inner.2dope`. A nested zip that cannot be read is reported in
  * `unreadable` rather than failing the rest.
  */
-export async function findProjectsInZip(zip: Map<string, Uint8Array>, depth = NESTED_ZIP_DEPTH, prefix = ''): Promise<{ found: FoundProject[]; unreadable: string[] }> {
-  const found: FoundProject[] = [];
+async function projectsIn(entries: Entry[], depth: number, prefix: string): Promise<{ found: ZipProject[]; unreadable: string[] }> {
+  const found: ZipProject[] = [];
   const unreadable: string[] = [];
-  const paths = [...zip.keys()].filter((p) => !isClutter(p)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  for (const path of paths) {
-    const data = zip.get(path)!;
-    if (/\.2dope$/i.test(path)) found.push({ name: prefix + path, data });
+  const files = entries.filter((e): e is FileEntry => !e.directory && !isClutter(e.filename)).sort((a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true }));
+  for (const entry of files) {
+    const path = entry.filename;
+    if (/\.2dope$/i.test(path)) found.push({ name: prefix + path, blob: () => entry.getData(new BlobWriter()) });
     else if (depth > 0 && /\.zip$/i.test(path)) {
       try {
-        const inner = await findProjectsInZip(await readZip(data), depth - 1, `${prefix}${path}/`);
-        found.push(...inner.found);
-        unreadable.push(...inner.unreadable);
+        const inner = await new ZipReader(new BlobReader(await entry.getData(new BlobWriter())), zipOptions).getEntries();
+        const more = await projectsIn(inner, depth - 1, `${prefix}${path}/`);
+        found.push(...more.found);
+        unreadable.push(...more.unreadable);
       } catch {
         unreadable.push(prefix + path);
       }
     }
   }
   return { found, unreadable };
+}
+
+/** Just the project.json of a .2dope (or a bare project.json), without reading its pictures. */
+export async function readProjectHeader(blob: Blob): Promise<ProjectFile> {
+  if (!(await startsAsZip(blob))) return parseProjectFile(await blob.text());
+  const entries = await new ZipReader(new BlobReader(blob), zipOptions).getEntries();
+  const json = entries.find((e): e is FileEntry => e.filename === 'project.json' && !e.directory);
+  if (!json) throw new SchemaError('this zip has no project.json, so it is not a 2Dope project');
+  return parseProjectFile(await json.getData(new TextWriter()));
+}
+
+/**
+ * One zip of .2dope files, added one at a time so only one project is in memory while it is
+ * packed. The .2dope files are stored, not compressed again (their pictures are PNGs already).
+ */
+export async function zipProjects(next: AsyncIterable<{ name: string; data: Uint8Array }>): Promise<{ blob: Blob; count: number }> {
+  const writer = new ZipWriter(new BlobWriter('application/zip'), { ...zipOptions, level: 0 });
+  let count = 0;
+  for await (const p of next) {
+    await writer.add(p.name, new Uint8ArrayReader(p.data), { level: 0 });
+    count++;
+  }
+  return { blob: await writer.close(), count };
 }
 
 /** The last part of an entry path without `.2dope`, for messages. */

@@ -6,19 +6,22 @@ import { assetsOf, hasContent, metaFromFile, newId, requestPersistence, storageE
 import { captureProject, loadProjectFile } from '../io/projectio';
 import { sampleProject, type SampleId } from '../io/samples';
 import { parseProjectFile, SchemaError, stringifyProjectFile, type ProjectFile } from '../io/schema';
-import { readZip, writeZip, ZipError } from '../io/zip';
-import { findProjectsInZip, nameUntitled, uniqueEntryName, isArtworkFile, isZip, parseProjectBytes, projectEntryLabel, projectFromZip, type ParsedProject } from '../io/projectzip';
+import { writeZip, ZipError } from '../io/zip';
+import { inspectImport, isArtworkFile, nameUntitled, parseProjectBytes, projectEntryLabel, readProjectHeader, uniqueEntryName, zipProjects, type ParsedProject } from '../io/projectzip';
 import { projectPreview } from '../view/projectpreview';
 import { el } from './dom';
 import { pickBox } from './dialogs';
 
-interface ImportEntry { label: string; parsed: ParsedProject }
+/** One project to import: its name is known up front, its pictures are read only when it is saved. */
+interface ImportEntry { label: string; name: string; blob: () => Promise<Blob> }
 /** Loose files (`zip: null`) or the .2dope files of one zip, which goes into a folder named `zip`. */
 interface ImportGroup { label: string; zip: string | null; entries: ImportEntry[]; failed: string[] }
 
-function named(parsed: ParsedProject, label: string): ImportEntry {
-  nameUntitled(parsed.file, label);
-  return { label: label.trim() || parsed.file.name, parsed };
+/** The whole project, read when it is saved, named the same way as its header was. */
+async function loadEntry(e: ImportEntry): Promise<ParsedProject> {
+  const parsed = await parseProjectBytes(new Uint8Array(await (await e.blob()).arrayBuffer()));
+  nameUntitled(parsed.file, e.label);
+  return parsed;
 }
 
 function errorText(e: unknown): string {
@@ -388,32 +391,33 @@ export class FileUI {
       for (const f of files) {
         try {
           progress.set(`Reading ${f.name}…`);
-          const buf = new Uint8Array(await f.arrayBuffer());
-          let parsed: ParsedProject;
-          if (isZip(buf)) {
-            const zip = await readZip(buf);
-            if (!zip.has('project.json')) {
-              const { found, unreadable } = await findProjectsInZip(zip);
-              if (!found.length) throw new SchemaError('this zip has no .2dope projects in it');
-              const group: ImportGroup = { label: f.name, zip: f.name.replace(/\.zip$/i, '').trim().slice(0, 80) || 'Imported', entries: [], failed: unreadable.map((p) => p.split('/').pop() ?? p) };
-              for (const [i, entry] of found.entries()) {
-                progress.set(`Reading ${f.name}: ${i + 1} of ${found.length}…`);
-                try {
-                  group.entries.push(named(await parseProjectBytes(entry.data), projectEntryLabel(entry.name)));
-                } catch {
-                  group.failed.push(projectEntryLabel(entry.name));
-                }
+          const what = await inspectImport(f);
+          if (what.kind === 'zip') {
+            const { found, unreadable } = what;
+            if (!found.length) throw new SchemaError('this zip has no .2dope projects in it');
+            const group: ImportGroup = { label: f.name, zip: f.name.replace(/\.zip$/i, '').trim().slice(0, 80) || 'Imported', entries: [], failed: unreadable.map((p) => p.split('/').pop() ?? p) };
+            for (const [i, entry] of found.entries()) {
+              progress.set(`Reading ${f.name}: ${i + 1} of ${found.length}…`);
+              const label = projectEntryLabel(entry.name);
+              try {
+                // only project.json is read now; the pictures wait until this project is saved
+                const header = await readProjectHeader(await entry.blob());
+                nameUntitled(header, label);
+                group.entries.push({ label, name: header.name, blob: entry.blob });
+              } catch {
+                group.failed.push(label);
               }
-              if (!group.entries.length) throw new SchemaError(`none of the ${found.length} projects in it could be read`);
-              groups.push(group);
-              continue;
             }
-            parsed = projectFromZip(zip);
-          } else {
-            parsed = await parseProjectBytes(buf);
+            if (!group.entries.length) throw new SchemaError(`none of the ${found.length} projects in it could be read`);
+            groups.push(group);
+            continue;
           }
-          if (opts.artwork && isArtworkFile(parsed.file)) artwork.push(f);
-          else loose.entries.push(named(parsed, f.name.replace(/\.(2dope|json)$/i, '')));
+          const header = await readProjectHeader(f), label = f.name.replace(/\.(2dope|json)$/i, '').trim();
+          if (opts.artwork && isArtworkFile(header)) artwork.push(f);
+          else {
+            nameUntitled(header, label);
+            loose.entries.push({ label: label || header.name, name: header.name, blob: async () => f });
+          }
         } catch (e) {
           this.toast(`Could not open ${f.name}: ${errorText(e)}`);
         }
@@ -432,7 +436,7 @@ export class FileUI {
         const there = g.zip === null || existing ? inFolder(target) : [];
         const matches = new Map<ImportEntry, ProjectMeta>();
         for (const e of g.entries) {
-          const m = there.find((p) => p.name.trim().toLowerCase() === e.parsed.file.name.trim().toLowerCase() && ![...matches.values()].includes(p));
+          const m = there.find((p) => p.name.trim().toLowerCase() === e.name.trim().toLowerCase() && ![...matches.values()].includes(p));
           if (m) matches.set(e, m);
         }
         return { group: g, existing, target, matches };
@@ -465,7 +469,8 @@ export class FileUI {
           progress.set(`Importing ${++done} of ${total}…`);
           try {
             const old = replace ? plan.matches.get(e) : undefined;
-            const r = old ? await this.replaceImported(old, e.parsed) : await this.storeImported(e.parsed.file, e.parsed.assets, folder);
+            const parsed = await loadEntry(e);
+            const r = old ? await this.replaceImported(old, parsed) : await this.storeImported(parsed.file, parsed.assets, folder);
             if (old) replaced++;
             first ??= r.id;
             added++;
@@ -663,20 +668,27 @@ export class FileUI {
     }
     const progress = this.progress();
     try {
-      const used = new Set<string>(), entries: { name: string; data: Uint8Array }[] = [], failed: string[] = [];
-      for (const [i, id] of ids.entries()) {
-        progress.set(`Packing ${i + 1} of ${ids.length}…`);
-        try {
-          const { name, zip } = await this.storedArchive(id);
-          entries.push({ name: uniqueEntryName(fileName(name, '2dope'), used), data: zip });
-        } catch {
-          failed.push((await this.store.getProject(id))?.name ?? id);
+      const used = new Set<string>(), failed: string[] = [];
+      const self = this;
+      // one project's .2dope at a time goes into the zip, then is let go
+      const { blob, count } = await zipProjects((async function* () {
+        for (const [i, id] of ids.entries()) {
+          progress.set(`Packing ${i + 1} of ${ids.length}…`);
+          let one: { name: string; zip: Uint8Array };
+          try {
+            one = await self.storedArchive(id);
+          } catch {
+            failed.push((await self.store.getProject(id))?.name ?? id);
+            continue;
+          }
+          yield { name: uniqueEntryName(fileName(one.name, '2dope'), used), data: one.zip };
         }
-      }
-      if (!entries.length) throw new Error('none of the projects could be read');
-      progress.set('Making the zip…');
-      download(new Blob([writeZip(entries) as BlobPart], { type: 'application/zip' }), fileName(zipName, 'zip'));
-      this.toast(`Saved ${entries.length} project${entries.length === 1 ? '' : 's'} as ${fileName(zipName, 'zip')} in your downloads. Drop it on 2Dope to bring them back as a folder.`, [], 6000);
+      })());
+      if (!count) throw new Error('none of the projects could be read');
+      // keep spaces: importing the zip again matches the folder by this name
+      const zipFile = `${zipName.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').trim() || '2Dope projects'}.zip`;
+      download(blob, zipFile);
+      this.toast(`Saved ${count} project${count === 1 ? '' : 's'} as ${zipFile} in your downloads. Drop it on 2Dope to bring them back as a folder.`, [], 6000);
       if (failed.length) this.toast(`Left out ${failed.length} that could not be read: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? '…' : ''}`);
     } catch (e) {
       this.toast(`Could not export: ${e instanceof Error ? e.message : String(e)}`);
