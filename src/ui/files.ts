@@ -7,9 +7,19 @@ import { captureProject, loadProjectFile } from '../io/projectio';
 import { sampleProject, type SampleId } from '../io/samples';
 import { parseProjectFile, SchemaError, stringifyProjectFile, type ProjectFile } from '../io/schema';
 import { readZip, writeZip, ZipError } from '../io/zip';
-import { findProjectsInZip, uniqueEntryName, isArtworkFile, isZip, parseProjectBytes, projectEntryLabel, projectFromZip, type ParsedProject } from '../io/projectzip';
+import { findProjectsInZip, nameUntitled, uniqueEntryName, isArtworkFile, isZip, parseProjectBytes, projectEntryLabel, projectFromZip, type ParsedProject } from '../io/projectzip';
 import { projectPreview } from '../view/projectpreview';
 import { el } from './dom';
+import { pickBox } from './dialogs';
+
+interface ImportEntry { label: string; parsed: ParsedProject }
+/** Loose files (`zip: null`) or the .2dope files of one zip, which goes into a folder named `zip`. */
+interface ImportGroup { label: string; zip: string | null; entries: ImportEntry[]; failed: string[] }
+
+function named(parsed: ParsedProject, label: string): ImportEntry {
+  nameUntitled(parsed.file, label);
+  return { label: label.trim() || parsed.file.name, parsed };
+}
 
 function errorText(e: unknown): string {
   return e instanceof SchemaError || e instanceof ZipError || e instanceof Error ? e.message : String(e);
@@ -362,45 +372,136 @@ export class FileUI {
 
   /**
    * Import picked or dropped files. A .2dope or project.json becomes a project in `folder`. An
-   * ordinary zip holding .2dope files (hand-ins, a zipped backup folder) becomes a new folder named
-   * after the zip with every project inside. With `artwork`, .2dope files saved from My Assets go
-   * there instead of becoming projects. `open` (default true) opens the first imported project.
+   * ordinary zip holding .2dope files (hand-ins, a zipped backup folder) goes into a folder named
+   * after the zip. With `artwork`, .2dope files saved from My Assets go there instead of becoming
+   * projects. `open` (default true) opens the first imported project.
+   *
+   * When the zip's folder already exists, or a project of the same name is already in the target
+   * folder, one question asks whether to replace the matching projects (each old one is kept as a
+   * restore point) or keep both (a new folder for a zip, a second card for loose files).
    */
   async importFiles(files: File[], opts: { folder?: string | null; open?: boolean; artwork?: (files: File[]) => void } = {}): Promise<void> {
-    const folder = opts.folder ?? null;
-    const loose: string[] = [], artwork: File[] = [];
-    let first: string | null = null;
-    for (const f of files) {
-      try {
-        const buf = new Uint8Array(await f.arrayBuffer());
-        let parsed: ParsedProject;
-        if (isZip(buf)) {
-          const zip = await readZip(buf);
-          if (!zip.has('project.json')) {
-            first ??= await this.importZipFolder(f.name, zip);
-            continue;
+    const groups: ImportGroup[] = [], artwork: File[] = [];
+    const loose: ImportGroup = { label: '', zip: null, entries: [], failed: [] };
+    const progress = this.progress();
+    try {
+      for (const f of files) {
+        try {
+          progress.set(`Reading ${f.name}…`);
+          const buf = new Uint8Array(await f.arrayBuffer());
+          let parsed: ParsedProject;
+          if (isZip(buf)) {
+            const zip = await readZip(buf);
+            if (!zip.has('project.json')) {
+              const { found, unreadable } = await findProjectsInZip(zip);
+              if (!found.length) throw new SchemaError('this zip has no .2dope projects in it');
+              const group: ImportGroup = { label: f.name, zip: f.name.replace(/\.zip$/i, '').trim().slice(0, 80) || 'Imported', entries: [], failed: unreadable.map((p) => p.split('/').pop() ?? p) };
+              for (const [i, entry] of found.entries()) {
+                progress.set(`Reading ${f.name}: ${i + 1} of ${found.length}…`);
+                try {
+                  group.entries.push(named(await parseProjectBytes(entry.data), projectEntryLabel(entry.name)));
+                } catch {
+                  group.failed.push(projectEntryLabel(entry.name));
+                }
+              }
+              if (!group.entries.length) throw new SchemaError(`none of the ${found.length} projects in it could be read`);
+              groups.push(group);
+              continue;
+            }
+            parsed = projectFromZip(zip);
+          } else {
+            parsed = await parseProjectBytes(buf);
           }
-          parsed = projectFromZip(zip);
-        } else {
-          parsed = await parseProjectBytes(buf);
+          if (opts.artwork && isArtworkFile(parsed.file)) artwork.push(f);
+          else loose.entries.push(named(parsed, f.name.replace(/\.(2dope|json)$/i, '')));
+        } catch (e) {
+          this.toast(`Could not open ${f.name}: ${errorText(e)}`);
         }
-        if (opts.artwork && isArtworkFile(parsed.file)) {
-          artwork.push(f);
-          continue;
-        }
-        const r = await this.storeImported(parsed.file, parsed.assets, folder);
-        first ??= r.id;
-        loose.push(f.name);
-        if (r.missing) this.toast(`${r.missing} image${r.missing === 1 ? ' is' : 's are'} missing from ${f.name}; those drawings open blank.`);
-      } catch (e) {
-        this.toast(`Could not open ${f.name}: ${errorText(e)}`);
       }
+      if (loose.entries.length) groups.unshift(loose);
+      if (artwork.length) opts.artwork?.(artwork);
+      if (!groups.length) return;
+
+      // Where each group goes, and which of its projects are already there.
+      const [projects, folders] = await Promise.all([this.store.listProjects(), this.store.listFolders()]);
+      const known = new Set(folders.map((f) => f.id));
+      const inFolder = (folder: string | null) => projects.filter((p) => (folder ? p.folder === folder : !p.folder || !known.has(p.folder)));
+      const plans = groups.map((g) => {
+        const existing = g.zip === null ? null : folders.find((f) => f.name.trim().toLowerCase() === g.zip!.toLowerCase()) ?? null;
+        const target = g.zip === null ? opts.folder ?? null : existing?.id ?? null;
+        const there = g.zip === null || existing ? inFolder(target) : [];
+        const matches = new Map<ImportEntry, ProjectMeta>();
+        for (const e of g.entries) {
+          const m = there.find((p) => p.name.trim().toLowerCase() === e.parsed.file.name.trim().toLowerCase() && ![...matches.values()].includes(p));
+          if (m) matches.set(e, m);
+        }
+        return { group: g, existing, target, matches };
+      });
+      let replace = false;
+      const clashes = plans.filter((p) => p.existing || p.matches.size);
+      if (clashes.length) {
+        progress.set('');
+        const names = clashes.flatMap((p) => [...p.matches.values()].map((m) => m.name));
+        const folderNames = clashes.filter((p) => p.existing).map((p) => `“${p.existing!.name}”`);
+        const what = [folderNames.length ? `The folder ${folderNames.join(', ')} is already in Projects.` : '', names.length ? `Already there: ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` and ${names.length - 6} more` : ''}.` : 'None of its projects have the same names.'].filter(Boolean).join(' ');
+        const choice = await pickBox<'replace' | 'keep'>(`Already in your projects`, [
+          { value: 'replace', label: names.length ? `Replace matching (${names.length})` : 'Add to that folder', hint: `${what} ${names.length ? 'Each old one is kept as a restore point in Versions.' : ''}`.trim() },
+          { value: 'keep', label: 'Keep both', hint: folderNames.length ? 'Makes a new folder with the same name.' : 'Adds the imported ones as new projects.' },
+        ]);
+        if (!choice) return;
+        replace = choice === 'replace';
+      }
+
+      // Store.
+      const total = plans.reduce((n, p) => n + p.group.entries.length, 0);
+      let done = 0, first: string | null = null, missing = 0, replaced = 0;
+      const s = (n: number) => (n === 1 ? '' : 's');
+      for (const plan of plans) {
+        const g = plan.group;
+        let folder = plan.target;
+        if (g.zip !== null && !(replace && plan.existing)) folder = (await this.newFolder(g.zip)).id;
+        let added = 0;
+        for (const e of g.entries) {
+          progress.set(`Importing ${++done} of ${total}…`);
+          try {
+            const old = replace ? plan.matches.get(e) : undefined;
+            const r = old ? await this.replaceImported(old, e.parsed) : await this.storeImported(e.parsed.file, e.parsed.assets, folder);
+            if (old) replaced++;
+            first ??= r.id;
+            added++;
+            missing += r.missing;
+          } catch (err) {
+            g.failed.push(`${e.label} (${errorText(err)})`);
+          }
+        }
+        if (g.zip !== null) {
+          const folderName = plan.existing && replace ? plan.existing.name : g.zip;
+          this.toast(`Imported ${added} project${s(added)} from ${g.label} into the folder ${folderName}.`, [], 5000);
+        }
+        if (g.failed.length) this.toast(`Could not read ${g.failed.length} file${s(g.failed.length)}${g.label ? ` in ${g.label}` : ''}: ${g.failed.slice(0, 5).join(', ')}${g.failed.length > 5 ? '…' : ''}`);
+      }
+      progress.set('');
+      if (!first) return;
+      this.onLibraryChanged();
+      if (opts.open !== false && !(await this.openProject(first, true))) return;
+      if (loose.entries.length) this.toast(loose.entries.length === 1 ? `Imported ${loose.entries[0]!.label} into your projects.` : `Imported ${loose.entries.length} projects.`, [], 4000);
+      if (replaced) this.toast(`Replaced ${replaced} project${s(replaced)}. Each old one is in its Versions list if you need it back.`, [], 6000);
+      if (missing) this.toast(`${missing} image${s(missing)} ${missing === 1 ? 'is' : 'are'} missing from the imported projects; those drawings open blank.`);
+    } finally {
+      progress.set('');
     }
-    if (artwork.length) opts.artwork?.(artwork);
-    if (!first) return;
-    this.onLibraryChanged();
-    if (opts.open !== false && !(await this.openProject(first, true))) return;
-    if (loose.length) this.toast(loose.length === 1 ? `Imported ${loose[0]} into your projects.` : `Imported ${loose.length} projects.`, [], 4000);
+  }
+
+  /** One status toast whose text changes; an empty text removes it. */
+  private progress(): { set(text: string): void } {
+    let t: HTMLElement | null = null;
+    return {
+      set: (text) => {
+        if (!text) { t?.remove(); t = null; return; }
+        if (!t || !t.isConnected) t = this.toast(text);
+        else t.querySelector('span')!.textContent = text;
+      },
+    };
   }
 
   /** Store an imported project as a new library card. Returns its id and how many assets it lacks. */
@@ -413,33 +514,22 @@ export class FileUI {
     return { id, missing };
   }
 
-  /** Every .2dope inside an ordinary zip, into one new folder. A bad file is skipped and named. Returns the first project's id. */
-  private async importZipFolder(zipName: string, zip: Map<string, Uint8Array>): Promise<string> {
-    const { found, unreadable } = await findProjectsInZip(zip);
-    if (!found.length) throw new SchemaError('this zip has no .2dope projects in it');
-    const folder = await this.newFolder(zipName.replace(/\.zip$/i, '') || 'Imported');
-    const failed = unreadable.map((p) => p.split('/').pop() ?? p);
-    let first: string | null = null, imported = 0, missing = 0;
-    for (const entry of found) {
-      try {
-        const { file, assets } = await parseProjectBytes(entry.data);
-        const r = await this.storeImported(file, assets, folder.id);
-        first ??= r.id;
-        imported++;
-        missing += r.missing;
-      } catch {
-        failed.push(projectEntryLabel(entry.name));
-      }
+  /** Put an imported project in place of a library one. The old one stays as a restore point. */
+  private async replaceImported(old: ProjectMeta, parsed: ParsedProject): Promise<{ id: string; missing: number }> {
+    const open = this.current?.id === old.id;
+    if (open) await this.autosaver.flush();
+    const head = await this.store.getHead(old.id);
+    const now = Date.now();
+    if (head) {
+      const was = parseProjectFile(head.json);
+      await this.store.putVersion({ id: newId('v'), project: old.id, name: 'Before import', auto: false, at: now, json: head.json }, new Map(), [...assetsOf(was)]);
     }
-    if (!first) {
-      await this.deleteFolder(folder.id);
-      throw new SchemaError(`none of the ${found.length} projects in it could be read`);
-    }
-    const s = (n: number) => (n === 1 ? '' : 's');
-    this.toast(`Imported ${imported} project${s(imported)} from ${zipName} into the folder ${folder.name}.`, [], 5000);
-    if (failed.length) this.toast(`Could not read ${failed.length} file${s(failed.length)} in ${zipName}: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? '…' : ''}`);
-    if (missing) this.toast(`${missing} image${s(missing)} ${missing === 1 ? 'is' : 'are'} missing from those projects; those drawings open blank.`);
-    return first;
+    const { file, assets } = parsed;
+    const missing = [...assetsOf(file)].filter((p) => !assets.has(p)).length;
+    const meta = metaFromFile(old.id, file, { folder: old.folder, created: old.created, modified: now, opened: now });
+    await this.store.saveHead(meta, { id: old.id, json: stringifyProjectFile(file), savedAt: now }, assets, [...assetsOf(file)]);
+    if (open) await this.openProject(old.id, true);
+    return { id: old.id, missing };
   }
 
   async renameProject(id: string, name: string): Promise<void> {
@@ -571,10 +661,11 @@ export class FileUI {
       this.toast('There are no projects to export.', [], 3000);
       return;
     }
-    const busy = this.toast(`Packing ${ids.length} project${ids.length === 1 ? '' : 's'}…`);
+    const progress = this.progress();
     try {
       const used = new Set<string>(), entries: { name: string; data: Uint8Array }[] = [], failed: string[] = [];
-      for (const id of ids) {
+      for (const [i, id] of ids.entries()) {
+        progress.set(`Packing ${i + 1} of ${ids.length}…`);
         try {
           const { name, zip } = await this.storedArchive(id);
           entries.push({ name: uniqueEntryName(fileName(name, '2dope'), used), data: zip });
@@ -583,13 +674,14 @@ export class FileUI {
         }
       }
       if (!entries.length) throw new Error('none of the projects could be read');
+      progress.set('Making the zip…');
       download(new Blob([writeZip(entries) as BlobPart], { type: 'application/zip' }), fileName(zipName, 'zip'));
       this.toast(`Saved ${entries.length} project${entries.length === 1 ? '' : 's'} as ${fileName(zipName, 'zip')} in your downloads. Drop it on 2Dope to bring them back as a folder.`, [], 6000);
       if (failed.length) this.toast(`Left out ${failed.length} that could not be read: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? '…' : ''}`);
     } catch (e) {
       this.toast(`Could not export: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
-      busy.remove();
+      progress.set('');
     }
   }
 
