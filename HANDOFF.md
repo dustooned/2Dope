@@ -2,6 +2,17 @@
 
 ## Current state (2026-11-30) — read this first
 
+### Import polish: names, progress, replace or keep both, folder-card drop (2026-12-01, pushed)
+
+- `ui/files.ts` `importFiles` now parses everything first, then plans each group (loose files → `opts.folder`; a zip → an existing folder of the same name, case-insensitive, else a new one). If the zip's folder exists or a project of the same name (case-insensitive) is in the target folder, one `pickBox` asks **Replace matching (n)** / **Keep both** / Cancel. Replace (`replaceImported`) saves the old head as a manual restore point named "Before import", writes the new project under the old id, folder and created date, and reopens it if it was open (autosave flushed first). Keep both makes a new folder for a zip, a second card for loose files.
+- Untitled or unnamed projects take their file name (`io/projectzip.ts` `nameUntitled`), before matching.
+- Progress: one status toast that updates (`Reading x: 3 of 30…`, `Importing 12 of 30…`, export `Packing 4 of 9…`, `Making the zip…`), removed when done (`FileUI.progress`).
+- `ui/projectdrop.ts`: in the gallery, files dropped on a folder card or a path crumb (`[data-drop]`) go into that folder; the card gets `drop-hover` while dragged over.
+- Manual and the 2026-12-01 `UPDATES` entry extended.
+- Checks: `npm test` 1041 passed, 1 skipped; `npm run build`. Desktop Chromium on 127.0.0.1:5217: zip of two Untitled projects → folder with garcia, lee; same zip again → dialog listed the folder and both names; real click on Replace matching → still one folder, two projects, each with a "Before import" version; Keep both → second folder; loose Untitled `solo.2dope` dropped on a folder card at the top level → card highlighted, project named solo in that folder; Replace while garcia was open → garcia reopened, second restore point. Test data deleted; no console errors.
+- Not checked: the progress toast on a genuinely large zip (only small ones here), real OS drags, iPad. Matching is by name only, so two different students' projects both called "Walk cycle" in one folder would be offered for replacement (the restore point keeps the old one).
+- Still proposed, not started: streaming zip read/write with `@zip.js/zip.js` to cut memory on big folders.
+
 ### Export a folder as a zip (2026-12-01, pushed)
 
 - `ui/files.ts` `exportZip(ids, zipName)`: one `.zip` of `.2dope` files (each built like Export .2dope; the open project from memory). Same-name projects get `-2`, `-3` (`io/projectzip.ts` `uniqueEntryName`, case-insensitive). Unreadable projects are named and left out. Importing the zip gives back a folder of the same name.

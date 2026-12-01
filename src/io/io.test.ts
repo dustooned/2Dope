@@ -4,7 +4,7 @@ import { prepareVectorStroke, selectionClip } from '../core/vectorstyle';
 import { hashBytes } from './hash';
 import { assetPaths, compFile, compsFromFile, mainLength, parseProjectFile, SCHEMA, SchemaError, stringifyProjectFile, validateProjectFile, type ProjectFile } from './schema';
 import { crc32, readZip, safeName, writeZip, ZipError, type ZipFile } from './zip';
-import { findProjectsInZip, parseProjectBytes, projectEntryLabel, uniqueEntryName } from './projectzip';
+import { findProjectsInZip, nameUntitled, parseProjectBytes, projectEntryLabel, uniqueEntryName } from './projectzip';
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 
@@ -453,5 +453,14 @@ describe('exporting projects as one zip', () => {
   it('gives repeated names their own entry, ignoring case', () => {
     const used = new Set<string>();
     expect(['Ana.2dope', 'ana.2dope', 'Ana.2dope', 'Ben.2dope'].map((n) => uniqueEntryName(n, used))).toEqual(['Ana.2dope', 'ana-2.2dope', 'Ana-3.2dope', 'Ben.2dope']);
+  });
+});
+
+describe('naming imported projects', () => {
+  it('names an Untitled project after its file and leaves named ones alone', () => {
+    const a = sample(); a.name = 'Untitled'; nameUntitled(a, 'garcia_maria_walk'); expect(a.name).toBe('garcia_maria_walk');
+    const b = sample(); b.name = ''; nameUntitled(b, ' Ben '); expect(b.name).toBe('Ben');
+    const c = sample(); c.name = 'Walk cycle'; nameUntitled(c, 'garcia'); expect(c.name).toBe('Walk cycle');
+    const d = sample(); d.name = 'untitled'; nameUntitled(d, '  '); expect(d.name).toBe('untitled');
   });
 });

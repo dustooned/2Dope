@@ -84,3 +84,9 @@ export function uniqueEntryName(name: string, used: Set<string>): string {
   used.add(out.toLowerCase());
   return out;
 }
+
+/** A project that was never named takes its file's name, so a class's hand-ins are not all "Untitled". */
+export function nameUntitled(file: ProjectFile, label: string): void {
+  const clean = label.trim().slice(0, 120);
+  if (clean && (!file.name?.trim() || /^untitled$/i.test(file.name.trim()))) file.name = clean;
+}
