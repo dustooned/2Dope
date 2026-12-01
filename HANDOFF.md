@@ -2,6 +2,14 @@
 
 ## Current state (2026-11-30) — read this first
 
+### Big zips with less memory (2026-12-01, pushed)
+
+- Import (`io/projectzip.ts` `inspectImport`, `readProjectHeader`; `ui/files.ts` `importFiles`): a picked or dropped file is no longer read into memory whole. `@zip.js/zip.js` (`useWebWorkers: false`, as in `brushimport.ts`) reads the outer zip's directory from the `File`; each `.2dope` (and one level of nested zips) is pulled out as a `Blob` only when needed. Pass 1 reads just each project's `project.json` (for names, Untitled naming and the Replace / Keep both question); pass 2 reads one whole project at a time through the strict `readZip` and saves it. `findProjectsInZip(Map)` was removed.
+- Export (`zipProjects`): `ZipWriter` → `BlobWriter`, stored (level 0), one project's `.2dope` added and released at a time instead of all held then `writeZip`. 2Dope's own `readZip` accepts what zip.js writes (unit test).
+- Fixed: the exported zip's name kept no spaces (`fileName` makes `Big-Class.zip`), so importing it back made a new "Big-Class" folder instead of matching "Big Class". The zip name now keeps spaces and drops only characters file systems refuse; the selection export is `2Dope projects.zip`.
+- Checks: `npm test` 1043 passed, 1 skipped; `npm run build`. Desktop Chromium on 127.0.0.1:5217: a 160 MB zip of 20 Untitled `.2dope` files (8 MB padding each) imported in 2.1 s into "Big Class" as student01…student20, progress toasts seen; "Round Trip" folder exported as `Round Trip.zip`, re-imported → dialog found the folder and both names, Replace kept one folder with a "Before import" restore point. Test data deleted.
+- Not measured: actual peak memory before and after (desktop Chromium's heap figure does not count file data reliably), iPad Safari. The outer zip no longer goes through `readZip`'s 1 GB total cap; each `.2dope` still does (512 MB per file).
+
 ### Import polish: names, progress, replace or keep both, folder-card drop (2026-12-01, pushed)
 
 - `ui/files.ts` `importFiles` now parses everything first, then plans each group (loose files → `opts.folder`; a zip → an existing folder of the same name, case-insensitive, else a new one). If the zip's folder exists or a project of the same name (case-insensitive) is in the target folder, one `pickBox` asks **Replace matching (n)** / **Keep both** / Cancel. Replace (`replaceImported`) saves the old head as a manual restore point named "Before import", writes the new project under the old id, folder and created date, and reopens it if it was open (autosave flushed first). Keep both makes a new folder for a zip, a second card for loose files.

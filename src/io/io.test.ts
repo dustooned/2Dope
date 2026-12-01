@@ -4,7 +4,7 @@ import { prepareVectorStroke, selectionClip } from '../core/vectorstyle';
 import { hashBytes } from './hash';
 import { assetPaths, compFile, compsFromFile, mainLength, parseProjectFile, SCHEMA, SchemaError, stringifyProjectFile, validateProjectFile, type ProjectFile } from './schema';
 import { crc32, readZip, safeName, writeZip, ZipError, type ZipFile } from './zip';
-import { findProjectsInZip, nameUntitled, parseProjectBytes, projectEntryLabel, uniqueEntryName } from './projectzip';
+import { inspectImport, nameUntitled, parseProjectBytes, projectEntryLabel, readProjectHeader, uniqueEntryName, zipProjects } from './projectzip';
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 
@@ -428,24 +428,35 @@ describe('zip of .2dope projects', () => {
   it('finds every .2dope, including inside a nested zip, and skips OS clutter', async () => {
     const a = sample(), b = sample(); a.name = 'Ana'; b.name = 'Ben';
     const inner = writeZip([{ name: 'Ben.2dope', data: pack(b) }, { name: 'Ben.mp4', data: bytes('x') }]);
-    const outer = await readZip(writeZip([
+    const outer = new Blob([writeZip([
       { name: 'class/Ana.2DOPE', data: pack(a) },
       { name: 'class/ben-hand-in.zip', data: inner },
       { name: '__MACOSX/class/._Ana.2DOPE', data: bytes('junk') },
       { name: 'class/.hidden.2dope', data: bytes('junk') },
       { name: 'broken.zip', data: bytes('PK not really') },
       { name: 'notes.txt', data: bytes('hi') },
-    ]));
-    const { found, unreadable } = await findProjectsInZip(outer);
-    expect(found.map((x) => x.name)).toEqual(['class/Ana.2DOPE', 'class/ben-hand-in.zip/Ben.2dope']);
-    expect(unreadable).toEqual(['broken.zip']);
-    expect((await Promise.all(found.map((x) => parseProjectBytes(x.data)))).map((p) => p.file.name)).toEqual(['Ana', 'Ben']);
-    expect(projectEntryLabel(found[1]!.name)).toBe('Ben');
+    ]) as BlobPart]);
+    const what = await inspectImport(outer);
+    if (what.kind !== 'zip') throw new Error('expected a zip of projects');
+    expect(what.found.map((x) => x.name)).toEqual(['class/Ana.2DOPE', 'class/ben-hand-in.zip/Ben.2dope']);
+    expect(what.unreadable).toEqual(['broken.zip']);
+    expect(await Promise.all(what.found.map(async (x) => (await readProjectHeader(await x.blob())).name))).toEqual(['Ana', 'Ben']);
+    const full = await parseProjectBytes(new Uint8Array(await (await what.found[1]!.blob()).arrayBuffer()));
+    expect(full.file.name).toBe('Ben');
+    expect(projectEntryLabel(what.found[1]!.name)).toBe('Ben');
+  });
+  it('treats a .2dope or a project.json as one project, and reads only its header', async () => {
+    const f = sample();
+    expect(await inspectImport(new Blob([pack(f) as BlobPart]))).toEqual({ kind: 'project' });
+    expect(await inspectImport(new Blob([stringifyProjectFile(f)]))).toEqual({ kind: 'project' });
+    expect((await readProjectHeader(new Blob([pack(f) as BlobPart]))).name).toBe(f.name);
+    expect((await readProjectHeader(new Blob([stringifyProjectFile(f)]))).name).toBe(f.name);
+    await expect(readProjectHeader(new Blob([writeZip([{ name: 'x.txt', data: bytes('x') }]) as BlobPart]))).rejects.toThrow(/project.json/);
   });
   it('does not open zips nested two deep', async () => {
     const deep = writeZip([{ name: 'b.zip', data: writeZip([{ name: 'x.2dope', data: pack(sample()) }]) }]);
-    const { found } = await findProjectsInZip(await readZip(writeZip([{ name: 'a.zip', data: deep }])));
-    expect(found).toEqual([]);
+    const what = await inspectImport(new Blob([writeZip([{ name: 'a.zip', data: deep }]) as BlobPart]));
+    expect(what.kind === 'zip' && what.found).toEqual([]);
   });
 });
 
@@ -453,6 +464,17 @@ describe('exporting projects as one zip', () => {
   it('gives repeated names their own entry, ignoring case', () => {
     const used = new Set<string>();
     expect(['Ana.2dope', 'ana.2dope', 'Ana.2dope', 'Ben.2dope'].map((n) => uniqueEntryName(n, used))).toEqual(['Ana.2dope', 'ana-2.2dope', 'Ana-3.2dope', 'Ben.2dope']);
+  });
+  it('packs projects one at a time into a zip that imports back as the same projects', async () => {
+    const a = sample(), b = sample(); a.name = 'Ana'; b.name = 'Ben';
+    const pack = (f: ProjectFile) => writeZip([{ name: 'project.json', data: bytes(stringifyProjectFile(f)) }]);
+    const { blob, count } = await zipProjects((async function* () { yield { name: 'Ana.2dope', data: pack(a) }; yield { name: 'Ben.2dope', data: pack(b) }; })());
+    expect(count).toBe(2);
+    const what = await inspectImport(blob);
+    if (what.kind !== 'zip') throw new Error('expected a zip of projects');
+    expect(await Promise.all(what.found.map(async (x) => (await readProjectHeader(await x.blob())).name))).toEqual(['Ana', 'Ben']);
+    // our own strict reader accepts what zip.js wrote
+    expect([...(await readZip(new Uint8Array(await blob.arrayBuffer()))).keys()]).toEqual(['Ana.2dope', 'Ben.2dope']);
   });
 });
 
