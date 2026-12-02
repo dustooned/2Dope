@@ -1,3 +1,4 @@
+import { keepProportions, linkedScale, stepScale } from '../core/valueedit';
 import { AnchorControls } from './anchors';
 import { layerPresentation } from '../core/layerpresentation';
 import type { App } from '../app';
@@ -864,6 +865,12 @@ export class MotionPanel {
       ),
     );
     (left.lastElementChild as HTMLElement).title = 'Drag left / right to change (Shift ×10, Alt fine). Tap to type a value.';
+    // Scale's Keep proportions lock: X and Y change together by the same ratio while it is on
+    if (n === 'scale') {
+      const linked = !l.scaleFree;
+      left.append(el('button', { type: 'button', class: `pstar plink${linked ? ' on' : ''}`, 'data-act': 'scalelink', 'aria-pressed': String(linked), 'aria-label': 'Keep scale proportions',
+        title: linked ? 'Keep proportions is on: X and Y scale together. Tap to change them separately.' : 'Keep proportions is off: X and Y change separately. Tap to keep them in proportion.' }, linked ? '⛓' : '⇹'));
+    }
     if (isPin(n) && ed.isOverridden(l, n)) left.append(el('button', { type: 'button', class: 'pstar', 'data-act': 'reset', 'data-row': n, title: "Back to the comp's own value" }, '↺'));
     else if (!isPin(n) && !isPar(n) && n !== 'remap' && !isPartProp(n) && inside) {
       const on = ed.isPinned(l.id, n as PropName);
@@ -1001,12 +1008,14 @@ export class MotionPanel {
     }
     const kind = this.ed.rowProp(s.prop);
     const per = kind === 'position' || kind === 'anchor' || s.prop === 'par:panX' || s.prop === 'par:panY' ? 1 : kind === 'remap' ? 1 / 8 : 0.5;
-    const mod = e.shiftKey ? 10 : e.altKey || e.ctrlKey || e.metaKey ? 0.1 : 1;
+    const mod = stepScale(e);
     const d = dx * per * mod;
     let v: number | Vec2;
     if (Array.isArray(s.start)) {
       const [x, y] = s.start;
-      if (kind === 'scale' && Math.abs(x - y) < 1e-6) v = [x + d, y + d];
+      const l = this.ed.layer(s.layer);
+      // Scale with Keep proportions on: the part dragged sets the ratio for both
+      if (kind === 'scale' && s.prop === 'scale' && l && !l.scaleFree) v = linkedScale([x, y], s.part, (s.part ? y : x) + d);
       else v = s.part === 0 ? [x + d, y] : [x, y + d];
     } else {
       v = s.start + d;
@@ -1050,6 +1059,14 @@ export class MotionPanel {
     if (!l) return;
     const ed = this.ed;
     switch (act.dataset.act) {
+      case 'scalelink': {
+        const free = !l.scaleFree;
+        ed.edit(free ? 'Scale X and Y separately' : 'Keep scale proportions', (c) => { const x = c.layers.find((y) => y.id === id); if (!x) return; if (free) x.scaleFree = true; else delete x.scaleFree; });
+        this.app.onNotice?.(free ? 'Keep proportions off: X and Y scale separately' : 'Keep proportions on: X and Y scale together');
+        this.signature = '';
+        this.update();
+        break;
+      }
       case 'twirl':
         if (ed.open.has(id)) ed.open.delete(id);
         else ed.open.add(id);
@@ -1153,7 +1170,7 @@ export class MotionPanel {
         { label: 'X', value: v[0], unit },
         { label: 'Y', value: v[1], unit },
       ]);
-      if (r) this.ed.setValue(l.id, n, [r[0]!, r[1]!], `Change ${PROP_LABEL[kind].toLowerCase()}`);
+      if (r) this.ed.setValue(l.id, n, n === 'scale' ? keepProportions([v[0], v[1]], [r[0]!, r[1]!], !l.scaleFree) : [r[0]!, r[1]!], `Change ${PROP_LABEL[kind].toLowerCase()}`);
     } else if (isPar(n)) {
       const r = await askNumbers(title, [{ label: this.ed.rowLabel(l, n), value: v, unit: n === 'par:strength' ? '%' : 'px' }]);
       if (r) this.ed.setValue(l.id, n, r[0]!, `Change ${this.ed.rowLabel(l, n)}`);

@@ -107,6 +107,8 @@ export interface PartFile {
 
 export interface LayerFile {
   anchorFixed?: boolean;
+  /** Scale's Keep proportions lock is off. Optional: older files and builds keep proportions. */
+  scaleFree?: boolean;
   title?: TitleSpec;
   /** A live caption (format 10). */
   caption?: CaptionSpec;
@@ -515,6 +517,7 @@ function layer(v: unknown, what: string, drawings: Record<string, DrawingFile>, 
   };
   if (v.anchorFixed !== undefined && typeof v.anchorFixed !== 'boolean') throw new SchemaError(`${what}: invalid anchor choice`);
   if (v.anchorFixed === true) out.anchorFixed = true;
+  if (v.scaleFree === true) out.scaleFree = true;
   if (v.guide === true) out.guide = true;
   if (v.guideExport === true) out.guideExport = true;
   if (v.notes === true) out.notes = true;
@@ -903,6 +906,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
         blend: l.blend,
         transform: transformOf(l.transform),
         ...(l.anchorFixed ? { anchorFixed: true } : {}),
+        ...(l.scaleFree ? { scaleFree: true } : {}),
         ...(l.guide ? { guide: true } : {}),
         ...(l.guideExport ? { guideExport: true } : {}),
         ...(l.notes ? { notes: true } : {}),
@@ -990,6 +994,7 @@ export function compFile(c: Comp): CompFile {
         transform: transformFile(l.transform),
       };
       if (l.anchorFixed) base.anchorFixed = true;
+      if (l.scaleFree) base.scaleFree = true;
       if (l.guide) base.guide = true;
       if (l.guideExport) base.guideExport = true;
       if (l.notes) base.notes = true;

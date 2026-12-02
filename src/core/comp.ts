@@ -52,6 +52,8 @@ export function rotationAt(t: Transform, f: number): number {
 interface LayerBase {
   /** The user chose this pivot; do not automatically recenter it on the first transform. */
   anchorFixed?: boolean;
+  /** Scale's Keep proportions lock is off (X and Y change separately). Absent: the lock is on. */
+  scaleFree?: boolean;
   id: string;
   name: string;
   /** Comp frame where the layer's frame 0 sits. */

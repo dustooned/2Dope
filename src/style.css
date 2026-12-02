@@ -6278,3 +6278,12 @@ body.ui-hidden .onstrip, body.presenting .onstrip, body.quick .onstrip { display
   pointer-events: none; z-index: 1;
 }
 .vpoint::before { content: ''; position: absolute; left: -4px; top: -2px; width: 0; height: 0; border: 3px solid transparent; border-left-color: var(--text); }
+/* QuickShape hold time: greyed out while QuickShape is off (ui/settings.ts) */
+.app-settings-field.quickshape-delay.off { opacity: 0.5; }
+
+/* Motion values: drag a label to change it, and Scale's Keep proportions lock (ui/inspector.ts, ui/motion.ts) */
+.mi-drag { cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mi-drag.scrubbing { color: var(--state-text); }
+.mi-link { min-height: 28px; min-width: 32px; padding: 0 6px; margin-left: 4px; font-size: 14px; }
+.mi-link.on, .pstar.plink.on { background: var(--state-bg); border-color: var(--state-line); color: var(--state-text); }
+@media (pointer: coarse) { .mi-link { min-height: 40px; min-width: 40px; } }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROFILE_LIMIT, STUDENT_TOOLS, profileName, readStudentProfiles, readStudentSetup, readStudentUI } from './studentprefs';
+import { PROFILE_LIMIT, STUDENT_TOOLS, profileName, readStudentProfiles, readStudentSetup, readStudentUI, readQuickShapeDelay, QUICKSHAPE_DELAYS } from './studentprefs';
 
 describe('student profiles and visibility', () => {
   it('defaults to existing tool visibility and keeps Brush available', () => {
@@ -35,5 +35,14 @@ describe('student profiles and visibility', () => {
     expect(store.profiles[1]!.setup.workspaces.draw.tools).not.toContain('pen');
     expect(setup.workspaces.draw.tools).not.toContain('pen');
     expect(store.profiles[1]!.setup.ui.tools.pen).toBe(false);expect(setup.ui.tools.pen).toBe(false);expect(setup.quickMenu.actions[0]).toBe('undo');
+  });
+});
+
+describe('QuickShape hold time', () => {
+  it('keeps one of the four choices and falls back to Normal', () => {
+    expect(readStudentSetup({}).quickShapeDelay).toBe(450);
+    expect(readStudentSetup({ quickShapeDelay: 1000 }).quickShapeDelay).toBe(1000);
+    for (const bad of [0, 451, '300', null, -5, Infinity]) expect(readQuickShapeDelay(bad)).toBe(450);
+    expect(QUICKSHAPE_DELAYS).toEqual([300, 450, 700, 1000]);
   });
 });

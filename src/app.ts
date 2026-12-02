@@ -42,7 +42,7 @@ import { MAX_COMPS, MAX_DRAWINGS, MAX_FRAMES, MAX_LAYERS } from './io/schema';
 import type { SoundAsset } from './core/audio';
 import { playbackBounds, playFrame, PREVIEW_MODE_KEY, readPreviewMode, RANGE_GESTURE_KEY, readRangeGesture, type PlaybackRange, type PreviewMode } from './core/playback';
 import { AUTOHIDE_KEY, autoHideSentence, readAutoHide, type AutoHideChoice } from './core/autohide';
-import { FINGER_PAINT_KEY, STUDENT_UI_KEY, readStudentUI, type StudentUI, type InterfaceLevel } from './core/studentprefs';
+import { FINGER_PAINT_KEY, STUDENT_UI_KEY, readStudentUI, type StudentUI, type InterfaceLevel, readQuickShapeDelay, type QuickShapeDelay } from './core/studentprefs';
 import { WORKSPACE_LAYOUT_KEY, readWorkspaceLayouts, type WorkspaceLayouts } from './core/workspacelayout';
 import { canvasCursorCss, ERASER_BUTTONS, mapPressure, PEN_PREFS_KEY, PenProbe, readPenPrefs, type PenPrefs, type PenSample } from './core/pen';
 import { BRUSH_PREFS_KEY, readBrushPreferences, rememberBrush, recalledBrush, usedBrush, favoriteBrush, forgetBrush, renameBrush } from './core/brushprefs';
@@ -124,8 +124,8 @@ const TIME_FORMAT_KEY = '2dope.m1.framefmt';
 const LAYERS_ALPHA_KEY = '2dope.draw.layersAlpha';
 const VECTOR_ERASE_KEY = '2dope.eraser.vector';
 const QUICKSHAPE_KEY = '2dope.quickshape';
-/** QuickShape: how long the pen must rest (ms) and how far it may wander (screen px) to snap. */
-const SHAPE_HOLD_MS = 450;
+/** QuickShape: how far the pen may wander (screen px) while it rests; how long is `quickShapeDelay`. */
+const QUICKSHAPE_DELAY_KEY = '2dope.quickshape.delay';
 /** Two one-finger taps this close in time (ms) and space (px) are a double-tap: the canvas menu. */
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_PX = 30;
@@ -929,6 +929,14 @@ export class App {
     this.onToolChange();
   }
 
+  /** How long the pen must rest before QuickShape snaps (App settings → Drawing options). */
+  quickShapeDelay: QuickShapeDelay = readQuickShapeDelay(loadJSON<unknown>(QUICKSHAPE_DELAY_KEY));
+
+  setQuickShapeDelay(ms: QuickShapeDelay): void {
+    this.quickShapeDelay = readQuickShapeDelay(ms);
+    saveJSON(QUICKSHAPE_DELAY_KEY, this.quickShapeDelay);
+  }
+
   /** (Re)start the hold timer while the pen moves; a resting pen snaps the stroke. */
   private armShape(e: PointerEvent): void {
     const live = this.live;
@@ -939,7 +947,7 @@ export class App {
     this.shapeTimer = window.setTimeout(() => {
       this.shapeTimer = 0;
       this.snapShape();
-    }, SHAPE_HOLD_MS);
+    }, this.quickShapeDelay);
   }
 
   private snapShape(): void {
