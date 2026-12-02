@@ -961,7 +961,7 @@ export class FlipMode {
       { title: 'Colour' },
       { chips: TAG_DOTS.map((dot, i) => ({ label: dot, title: i ? 'Colour tag' : 'No colour', on: (l.label ?? 0) === i, run: () => ed.setLabel(l.id, i) })) },
       { sep: true },
-      { label: 'Clipping mask (show only over the track below)', checked: l.clip === true, run: () => set(l.clip ? 'Clipping mask off' : 'Clipping mask', (x) => { x.clip = !x.clip; }) },
+      { label: 'Clipping mask (show only over the track below)', checked: l.clip === true, run: () => { const on = !l.clip; set(on ? 'Clipping mask' : 'Clipping mask off', (x) => { x.clip = !x.clip; }); app.announceLayerFlag('clip', on); } },
       ...(l.mask
         ? [
             { label: 'Paint the mask (paint hides, eraser shows)', checked: painting, run: mine(() => app.setMaskEditing(!painting)) },

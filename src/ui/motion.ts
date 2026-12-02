@@ -262,7 +262,7 @@ export class MotionPanel {
     this.animatedBtn.setAttribute('aria-pressed', 'false');
     decorate(this.animatedBtn, 'filter');
     this.autoBtn = btn('Auto-key', 'Every change you make writes a keyframe at the playhead', () => {
-      ed.autoKey = !ed.autoKey;
+      app.setAutoKey(!ed.autoKey);
       this.update();
     });
     decorate(this.autoBtn, 'key');
@@ -326,7 +326,10 @@ export class MotionPanel {
     this.resizeLeft();
     root.style.setProperty('--row-h', `${this.rowH}px`);
     this.bind();
-    ed.onChange = () => this.update();
+    // add to the hook, never replace it: this panel is built on first use, after the other
+    // listeners (layer cards, graph, assets, the settings strip) were added
+    const before = ed.onChange;
+    ed.onChange = () => { before(); this.update(); };
   }
 
   private slider(label: string, title: string, min: number, max: number, value: number, set: (n: number) => void): HTMLElement {
@@ -1488,7 +1491,7 @@ export class MotionPanel {
       { title: 'Comp' },
       { label: '+ Title…', run: () => this.app.editTitle?.() },
       { chips: [add('drawings', '+ Drawing'), add('null', '+ Anchor'), add('camera', '+ Camera'), add('adjustment', '+ Adjustment')] },
-      { label: 'Auto-key', checked: ed.autoKey, run: () => ((ed.autoKey = !ed.autoKey), ed.onChange()) },
+      { label: 'Auto-key', checked: ed.autoKey, run: () => this.app.setAutoKey(!ed.autoKey) },
       ...(ed.hasCamera() ? [{ label: 'Look through camera', checked: ed.throughCamera, run: () => ((ed.throughCamera = !ed.throughCamera), this.app.requestRender(), ed.onChange()) }] : []),
       ...(ed.crumbs().length > 1 ? [{ label: 'Back out of this comp', run: () => ed.exit(ed.crumbs().length - 2) }] : []),
     ];

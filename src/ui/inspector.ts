@@ -372,7 +372,7 @@ export class MotionInspector {
     this.button(this.actions(box), 'Duplicate', () => ed.duplicate(l.id), locked);
     if (l.kind === 'drawings') {
       const g = this.group(box, 'Drawing layer options');
-      const flip = (key: 'clip' | 'alphaLock', label: string) => (v: boolean) => this.editLayer(l, v ? label : `${label} off`, (x) => { if (x.kind !== 'drawings') return; if (v) x[key] = true; else delete x[key]; });
+      const flip = (key: 'clip' | 'alphaLock', label: string) => (v: boolean) => { this.editLayer(l, v ? label : `${label} off`, (x) => { if (x.kind !== 'drawings') return; if (v) x[key] = true; else delete x[key]; }); app.announceLayerFlag(key, v); };
       if (!l.guide && !l.adjust) this.check(g, 'Clipping mask', !!l.clip, flip('clip', 'Clipping mask'), locked, 'Show only where the layer below has paint');
       if (!l.adjust && !l.caption && !l.title) this.check(g, 'Alpha lock', !!l.alphaLock, flip('alphaLock', 'Alpha Lock'), locked, 'Brushes change only pixels that already have paint');
       if (!l.adjust && !l.caption) this.check(g, 'Reference', !!l.reference, (v) => app.setReference(l.id, v), locked, 'Fill and ColorDrop on any layer use this layer’s lines as edges');

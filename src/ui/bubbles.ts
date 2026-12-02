@@ -575,7 +575,7 @@ export class Bubbles {
       case 'camera': a.editor.addLayer('camera'); break;
       case 'group': this.hooks.motion?.group(); break;
       case 'split': this.hooks.motion?.split(); break;
-      case 'autokey': a.editor.autoKey = !a.editor.autoKey; a.editor.onChange(); break;
+      case 'autokey': a.setAutoKey(!a.editor.autoKey); break;
       case 'look': a.editor.throughCamera = !a.editor.throughCamera; a.requestRender(); a.editor.onChange(); break;
       case 'reference': this.hooks.reference?.(); break;
       case 'flipbook': {
