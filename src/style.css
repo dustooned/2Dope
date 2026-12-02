@@ -6270,3 +6270,11 @@ body.ui-hidden .onstrip, body.presenting .onstrip, body.quick .onstrip { display
 .menu-panel[hidden] { display: none; }
 .menu-panel h3 { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .menu-more::before, .menu-group::before { transition: none; } }
+
+/* saved points on the brush sliders (ui/sidebar.ts): a tick per point; hold to save or remove */
+.vpoint {
+  position: absolute; left: 6px; right: 6px; height: 2px; transform: translateY(50%);
+  background: var(--text); border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  pointer-events: none; z-index: 1;
+}
+.vpoint::before { content: ''; position: absolute; left: -4px; top: -2px; width: 0; height: 0; border: 3px solid transparent; border-left-color: var(--text); }

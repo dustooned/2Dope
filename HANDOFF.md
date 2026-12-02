@@ -2,6 +2,17 @@
 
 ## Current state (2026-11-30) — read this first
 
+### Saved size and opacity points (2026-12-01, UX plan step 6 first item, pushed)
+
+The first of step 6's small habits (the research audit lists "Brush size/opacity memory points on the sliders" as partly built: per-brush memory only).
+
+- `core/sliderpoints.ts` (+ test, 5): `togglePoint` (add, or remove the one within a distance; at most 4), `snapTo`, `stepPoint`, `readPoints` (defensive). Values in px and %.
+- `ui/sidebar.ts`: per slider, kept in `localStorage` `2dope.slider.points` (`{ size, opacity }`, device-wide, not per brush). Holding still 500 ms (no vertical move, not a fine drag) saves the value under the finger, or removes the point there, with a sentence and a short vibration where supported; the release then does not also tap-jump. A tap within 4% of the travel of a mark lands exactly on it; a normal drag snaps within 2%; a fine (sideways-first) drag never snaps. Keyboard: P saves or removes the value shown, Page Up / Page Down step between points. Marks are `.vpoint` ticks (`aria-hidden`); `aria-valuetext` adds ", a saved point" on one. Tooltips in `index.html` mention holding.
+- New fixture `tests/sliderpoints.html` (`src/ui/sliderpoints.browser.ts`, 13 checks, restores its storage key). Manual (brush sliders section) and `UPDATES` "Saved brush sizes".
+- Checks: `npm test` 1052 passed, 1 skipped; `npm run build`; full browser suite 101 of 101 (sliderpoints 13/13, brushcontrols 26/26). Desktop Chromium on 127.0.0.1:5217: three size and two opacity points showed as ticks; test points and brush values restored afterwards.
+- Not checked: the half-second hold with a real finger or Apple Pencil (it must not fire while someone pauses mid-drag: any vertical move of more than 3 px cancels it), iPad Safari vibration (unsupported there; the sentence still shows).
+- Next in step 6, in the chosen order: a QuickShape delay setting, then palette import, then feather / saved selections / colour wand.
+
 ### A simpler Menu (2026-12-01, UX plan step 3, pushed)
 
 User's choices: three big actions (New project, Projects, Share), four groups (View · Drawing · Interface and device · Help), and the project's files as a small always-visible row with the export shortcuts under "More exports".
