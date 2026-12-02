@@ -2,6 +2,17 @@
 
 ## Current state (2026-11-30) — read this first
 
+### Colour roles (2026-12-01, UX plan step 4, pushed)
+
+From the UI review's item 3 ("Pink is doing four jobs"): **action** = filled accent (`button.primary`, Share's go button — unchanged); **state** = `--state-bg` (accent 28% into `--panel-2`) with a `--state-line` accent edge and `--state-text` #ffcbdb; **data** = `--data` #d4d4de, neutral. Tokens at the top of `style.css`.
+
+- State: every rule for a pressed / selected / checked control that filled with `var(--accent)` (25 rules, including the global `button[aria-pressed='true']`, `.bub`, tabs, the QuickMenu ring, caption panel, board views, Effects/Grain segments, the canvas view popover, switches) now uses the state tokens; the step 2 mode highlight too. Switches: tinted track with an accent edge and an accent dot (`.lc-switch.on`, `.fx-switch.on`, `.switch[aria-checked=true]`). Left alone on purpose: `.bub-color` (shows the colour), flipbook eye (track kind colour), selections (already an edge or light tint).
+- Data: playheads (strip, Motion, Story timeline, flipbook and its frame tab, audio lane), every range `accent-color`, the export progress bar, the brush Size/Opacity fill (`.vfill`) and the bubble meter now use `--data`.
+- Contrast (computed): state text on state background 6.3:1; accent edge vs panel 5.1:1; data on panel 10.2:1. **Seen, not changed:** white text on the filled accent (`button.primary`) is 2.97:1, under 4.5:1 for normal text; dark text would fix it but changes the brand look — the user's call.
+- Manual (after the strip paragraph) and a 2026-12-01 `UPDATES` entry "Clearer colours".
+- Checks: `npm test` 1047 passed, 1 skipped; `npm run build`; full browser suite: 100 of 100. Desktop Chromium on 127.0.0.1:5217: Draw (tool, mode, Canvas/View tinted; sliders grey), Projects (+ New project is the only filled pink), Motion (the four on view guides tinted, correctly), Animate (playhead grey, measured rgb(212, 212, 222)).
+- Not checked: iPad screen in daylight, colour-blind simulation, every popover and dialog by eye (the change is by rule, so some rare panels may still use the old filled look via their own rules not matched).
+
 ### See what is switched on (2026-12-01, UX plan step 5, pushed)
 
 Order chosen by the user for the rest of the plan: 5, 4, 3, 6 (recorded in `docs/UX-PLAN-2026-11-29.md` with the step 3 choices: four groups, Share a big action; step 6 starts with size/opacity points).
