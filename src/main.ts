@@ -1,5 +1,6 @@
 import { switchRow } from './ui/controls';
-import { modeButtons } from './ui/modebar';
+import { modeButtons, slidePill } from './ui/modebar';
+import { modeArrival } from './ui/modemotion';
 import { AutoHider } from './ui/autohide';
 import { startScrollCues } from './ui/scrollcue';
 import type { SettingsPage } from './ui/settings';
@@ -556,6 +557,7 @@ const applyWorkspace = () => {
   document.body.classList.remove('ws-board', 'ws-draw', 'ws-animate', 'ws-time', 'ws-motion');
   document.body.classList.add(`ws-${w}`);
   for (const b of wsButtons) b.setAttribute('aria-pressed', String(b.dataset.ws === w));
+  slidePill($('#ws'));
   if (w === 'time') {
     if (prevWs !== 'time') lastTab = $('#tab-xsheet').hidden ? 'brush' : 'xsheet';
     showTab('xsheet');
@@ -866,6 +868,9 @@ app.onThumbs = () => { strip.update(); flipMode.update(); layerCards.update(); }
 const canvasViewUI = new CanvasViewUI(app, $('#stage'));
 paintingUI.addViewButton(canvasViewUI.button);
 for (const k of ['onThumbs', 'onFrameChange', 'onToolChange', 'onWorkspaceChange'] as const) app[k] = chain(app[k], () => canvasViewUI.update());
+// last, once every bar has its new tools: they arrive (docs/DRAW-ENTRY-MOTION-2026-11-29.md)
+const arrive = modeArrival(app.workspace, () => app.reduceMotion());
+app.onWorkspaceChange = chain(app.onWorkspaceChange, () => arrive(app.workspace));
 app.history.onChange = chain(app.history.onChange, () => canvasViewUI.update());
 canvasViewUI.update();
 // Inside a precomp: the toolbar shows where you are, and ☰ has a way back out.

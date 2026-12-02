@@ -245,7 +245,10 @@ import { MODES } from './core/modes';
 /** Which remembered view a mode uses: the drawing view, Motion's comp view, or none (Story). */
 type ViewGroup = 'drawing' | 'motion';
 const viewGroup = (w: Workspace): ViewGroup | null => w === 'motion' ? 'motion' : w === 'board' ? null : 'drawing';
-interface ViewRecord { project: Project; comp: string; view: { x: number; y: number; zoom: number; rot: number; flipped: boolean }; fitSig: string }
+type ViewState = { x: number; y: number; zoom: number; rot: number; flipped: boolean };
+interface ViewRecord { project: Project; comp: string; view: ViewState; fitSig: string }
+/** A view easing from one framing to another (docs/DRAW-ENTRY-MOTION-2026-11-29.md, beat 2). */
+interface Glide { from: ViewState; to: ViewState; t0: number; ms: number }
 const modeLabel = (w: Workspace): string => MODES.find((m) => m.id === w)?.label ?? w;
 
 export class App {
@@ -261,6 +264,10 @@ export class App {
    * dropped when another project opens; a record for another comp is not restored.
    */
   private viewRecords: Partial<Record<ViewGroup, ViewRecord>> = {};
+  /** The view easing to a new framing after Motion ↔ a drawing mode; null when still. */
+  private glide: Glide | null = null;
+  /** Reduced motion: switches jump straight to their end (the system setting; replaceable in tests). */
+  reduceMotion: () => boolean = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** Goes up on every mode switch; late work started for an older switch checks it and stops. */
   modeGeneration = 0;
   /** True while setWorkspace is changing mode (render and input see the switch as one step). */
@@ -378,6 +385,9 @@ export class App {
 
   private changeMode(w: Workspace): void {
     this.modeGeneration++;
+    // a glide still running ends where it was going, so the view record below is the real one
+    this.finishGlide();
+    const before = this.viewState();
     // leaving Draw another way ends painting a frame (Done is no longer there)
     if (w !== 'draw') this.paintingFrame = null;
     this.lassoDraft = [];
@@ -402,6 +412,60 @@ export class App {
     if (saved && saved.project === this.project && saved.comp === this.project.activeComp) {
       Object.assign(this.view, saved.view); this.fitSig = saved.fitSig;
     } else if ((was === 'motion') !== (w === 'motion') || arranged) this.fit();
+    // the framing changes only between Motion and a drawing mode: ease there instead of jumping
+    if (from && to && from !== to) this.glideFrom(before);
+  }
+
+  private viewState(): ViewState {
+    const { x, y, zoom, rot, flipped } = this.view;
+    return { x, y, zoom, rot, flipped };
+  }
+
+  /**
+   * Ease the view from `from` to where it is now, drawn by the app each frame (the canvas element
+   * is never scaled, so the drawing stays sharp). A flip, reduced motion or no change jumps.
+   */
+  private glideFrom(from: ViewState, ms = 180): void {
+    const to = this.viewState();
+    const same = from.x === to.x && from.y === to.y && from.zoom === to.zoom && from.rot === to.rot;
+    if (same || from.flipped !== to.flipped || this.reduceMotion()) return;
+    Object.assign(this.view, from);
+    // the clock starts on the first frame: building the new mode's controls can take longer than the glide
+    const glide: Glide = { from, to, t0: -1, ms };
+    this.glide = glide;
+    const step = (now: number) => {
+      if (this.glide !== glide) return;
+      if (glide.t0 < 0) glide.t0 = now;
+      const k = Math.min(1, (now - glide.t0) / glide.ms);
+      if (k >= 1) { this.finishGlide(); return; }
+      const e = 1 - Math.pow(1 - k, 3);
+      const f = glide.from, t = glide.to; // `to` moves if the layout re-fits while gliding
+      const turn = ((((t.rot - f.rot) % 360) + 540) % 360) - 180;
+      this.view.x = f.x + (t.x - f.x) * e;
+      this.view.y = f.y + (t.y - f.y) * e;
+      this.view.zoom = f.zoom + (t.zoom - f.zoom) * e;
+      this.view.rot = f.rot + turn * e;
+      this.requestRender();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    // a background tab gets few or no frames: land anyway
+    setTimeout(() => { if (this.glide === glide) this.finishGlide(); }, ms + 400);
+    this.requestRender();
+  }
+
+  /** Jump a glide to its end: a touch, a wheel, a key or another switch never waits for it. */
+  finishGlide(): void {
+    const g = this.glide;
+    if (!g) return;
+    this.glide = null;
+    Object.assign(this.view, g.to);
+    this.requestRender();
+  }
+
+  /** True while the view is easing after a mode switch. */
+  get gliding(): boolean {
+    return this.glide !== null;
   }
 
   private viewRecord(): ViewRecord {
@@ -5941,6 +6005,9 @@ export class App {
   }
 
   fit(): void {
+    // while a glide runs, fit its end point and let it keep easing there
+    const glide = this.glide, now = glide ? this.viewState() : null;
+    if (glide) Object.assign(this.view, glide.to);
     // the simple screen's bubble rows float over the top of the stage: fit the page below them
     // (at Full they stand in while the top bar is hidden or its tools folded)
     const b = document.body.classList;
@@ -5980,6 +6047,10 @@ export class App {
       const bottom = r.bottom - s.top + 6, right = r.right - s.left;
       if (this.view.x < right && this.view.y < bottom) fitPage(bottom - this.view.y);
     }
+    if (glide && now && this.glide === glide) {
+      glide.to = this.viewState();
+      Object.assign(this.view, now);
+    }
     this.fitSig = this.viewSig();
     this.requestRender();
   }
@@ -5987,7 +6058,8 @@ export class App {
   /** The view as last fitted ('' before the first fit). */
   private fitSig = '';
   private viewSig(): string {
-    const v = this.view;
+    // during a glide the view is where it is going
+    const v = this.glide?.to ?? this.view;
     return `${v.x.toFixed(1)},${v.y.toFixed(1)},${v.zoom.toFixed(4)},${v.rot},${v.flipped}`;
   }
 
@@ -6399,6 +6471,10 @@ export class App {
     }
     window.addEventListener('resize', () => this.resize());
     new ResizeObserver(() => this.resize()).observe(this.stage);
+    // input wins: a touch, wheel or key during a glide finishes it first (capture: before any tool)
+    window.addEventListener('pointerdown', () => this.finishGlide(), true);
+    window.addEventListener('wheel', () => this.finishGlide(), { capture: true, passive: true });
+    window.addEventListener('keydown', () => this.finishGlide(), true);
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     window.addEventListener('blur', () => {
