@@ -99,6 +99,7 @@ import { drawVectorStroke, clearVectorRenderCache, hasVisibleVectorStroke } from
 import { DEFAULT_ONION, OnionCache, type OnionSettings } from './view/onion';
 import type { ScriptPanel } from './core/script';
 import { renumberScenes } from './core/scenes';
+import { copyStoryPanels, identifyPanels, migrateStoryComp, storyId, storyShots } from './core/story';
 import { snapRotation, Viewport } from './view/viewport';
 
 const BRUSH_KEY = '2dope.m0.brush';
@@ -3862,6 +3863,7 @@ export class App {
 
   /** Replace the whole project (open, restore, new). Clears undo and per-project view state. */
   loadProject(p: Project): void {
+    for (const comp of p.comps.values()) migrateStoryComp(comp);
     this.viewRecords = {};
     clearVectorRenderCache();
     // the previous project's movie decoders and cached frames (they reopen on demand)
@@ -4862,6 +4864,7 @@ export class App {
   }
 
   private enterBoard(): void {
+    migrateStoryComp(this.project.comp);
     const b = this.board;
     if (!b) return;
     if (this.project.activeLayer !== b.id) this.beforeBoard = this.project.activeLayer;
@@ -4887,7 +4890,7 @@ export class App {
     const len = Math.max(1, Math.round(p.comp.fps * 2));
     this.editor.edit('Start storyboard', (c) => {
       const d = p.newDrawing();
-      const l = drawingsLayer(p.newId('L'), 'Board', [{ drawing: d.id, length: len }], p.width, p.height, c.width, c.height);
+      const l = drawingsLayer(p.newId('L'), 'Board', [{ drawing: d.id, length: len, panelId: storyId() }], p.width, p.height, c.width, c.height);
       l.guide = true;
       c.layers.push(l);
     });
@@ -4908,10 +4911,61 @@ export class App {
 
   /** A new blank panel (two seconds) after the selected or current one. */
   addPanel(): void {
+    if (this.live || this.playing || !this.board || this.project.activeLayer !== this.board.id) return;
     const t = this.targets;
     const d = this.project.newDrawing();
     const at = t.length ? t[t.length - 1]! + 1 : this.project.exposures.length;
-    this.editTimeline('New panel', (ex) => insertAt(ex, at, [{ drawing: d.id, length: Math.max(1, Math.round(this.project.fps * 2)) }]));
+    const current = this.project.exposures[at - 1];
+    this.editTimeline('New panel', (ex) => insertAt(ex, at, [{ drawing: d.id, length: Math.max(1, Math.round(this.project.fps * 2)), ...(current?.shotId ? { shotId: current.shotId, ...(current.shotName ? { shotName: current.shotName } : {}) } : {}) }]));
+  }
+
+  /** Optional organization: only consecutive selected panels form a shot. Captions stay untouched. */
+  groupStoryPanels(): void {
+    if (this.live || this.playing || !this.board || this.project.activeLayer !== this.board.id) return;
+    const indices = this.targets;
+    if (indices.length < 2 || indices.some((n, i) => i > 0 && n !== indices[i - 1]! + 1)) {
+      this.onNotice?.('Select two or more neighbouring panels to group into a shot.'); return;
+    }
+    const existing = storyShots(this.board.exposures).find(s => s.start === indices[0] && s.end === indices.at(-1));
+    if (existing) { this.onNotice?.(`These panels already belong to ${existing.name}.`); return; }
+    const shotId = storyId();
+    this.editTimeline('Group into shot', ex => ({ ex: ex.map((e, i) => {
+      if (!indices.includes(i)) return e;
+      const copy = { ...e, shotId }; delete copy.shotName; return copy;
+    }), frame: this.lf }), { keepSelection: true, ripple: false });
+  }
+
+  selectStoryShot(index: number): void {
+    const shot = storyShots(this.board?.exposures ?? []).find(s => index >= s.start && index <= s.end);
+    if (!shot) return;
+    this.goPanel(shot.start); this.setSelection(Array.from({ length: shot.end - shot.start + 1 }, (_, i) => shot.start + i));
+  }
+
+  ungroupStoryShot(id: string): void {
+    if (this.live || this.playing || this.project.activeLayer !== this.board?.id) return;
+    this.editTimeline('Ungroup shot', ex => ({ ex: ex.map(e => {
+      if (e.shotId !== id) return e;
+      const copy = { ...e }; delete copy.shotId; delete copy.shotName; return copy;
+    }), frame: this.lf }), { keepSelection: true, ripple: false });
+  }
+
+  renameStoryShot(id: string, name: string): void {
+    if (this.live || this.playing || this.project.activeLayer !== this.board?.id) return;
+    const value = name.trim().slice(0, 60);
+    this.editTimeline('Rename shot', ex => ({ ex: ex.map(e => {
+      if (e.shotId !== id || (e.shotName ?? '') === value) return e;
+      const copy = { ...e }; if (value) copy.shotName = value; else delete copy.shotName; return copy;
+    }), frame: this.lf }), { keepSelection: true, ripple: false });
+  }
+
+  /** Same sketch and timing, new pose: leave written dialogue/action on the previous panel. */
+  async nextStoryPose(): Promise<void> {
+    if (this.live || this.playing || this.project.activeLayer !== this.board?.id) return;
+    const ex = this.project.exposures, index = this.targets.at(-1), p = this.project;
+    const e = index === undefined ? null : ex[index]; if (!e || index === undefined) return;
+    const copies = await this.copyDrawings([e.drawing]);
+    if (!copies || this.live || this.playing || p !== this.project || ex !== p.exposures || p.activeLayer !== this.board?.id) return;
+    this.editTimeline('Next pose', old => insertAt(old, index + 1, [{ drawing: copies[0]!, length: e.length, ...(e.shotId ? { shotId: e.shotId, ...(e.shotName ? { shotName: e.shotName } : {}) } : {}) }]));
   }
 
   /** Go to a panel (its first frame) and select it. */
@@ -4920,6 +4974,18 @@ export class App {
     if (index < 0 || index >= ex.length) return;
     this.setLayerFrame(startOf(ex, index));
     this.setSelection([index]);
+  }
+
+  selectStoryPanel(index: number, mode: 'replace' | 'toggle' | 'range' = 'replace'): void {
+    if (mode === 'replace') { this.goPanel(index); return; }
+    const before = [...this.selection];
+    if (mode === 'range') {
+      const anchor = before[0] ?? locate(this.project.exposures, this.lf)?.index ?? index;
+      this.setLayerFrame(startOf(this.project.exposures, index));
+      this.setSelection(Array.from({ length: Math.abs(index - anchor) + 1 }, (_, i) => Math.min(index, anchor) + i));
+    } else {
+      this.setSelection(before.includes(index) ? before.filter(i => i !== index) : [...before, index]);
+    }
   }
 
   setPanelDuration(index: number, frames: number): void {
@@ -5014,10 +5080,14 @@ export class App {
   }
 
   /** From the board to animation: Draw on the shot's first real layer, with the board faintly underneath. */
-  animateShot(): void {
+  animateShot(wholeBoard = false): void {
     if (this.live) return;
     const p = this.project;
     const b = this.board;
+    const current = b ? locate(b.exposures, this.frame - b.start)?.index ?? 0 : 0;
+    const shot = !wholeBoard && b ? storyShots(b.exposures).find(s => current >= s.start && current <= s.end) : undefined;
+    const panels = b ? shot ? b.exposures.slice(shot.start, shot.end + 1) : b.exposures : [];
+    const panelStart = b ? b.start + (shot ? startOf(b.exposures, shot.start) : 0) : 0;
     // the panel you were on is where you start drawing
     const at = this.frame;
     this.setWorkspace('draw');
@@ -5034,8 +5104,8 @@ export class App {
       this.editor.edit('Animate this shot', (c) => {
         const l = c.layers.find((x) => x.id === id);
         if (!l || l.kind !== 'drawings') return;
-        l.exposures = b.exposures.map((e, i) => ({ drawing: i === 0 ? first : p.newDrawing().id, length: e.length }));
-        l.start = b.start;
+        l.exposures = panels.map((e, i) => ({ drawing: i === 0 ? first : p.newDrawing().id, length: e.length }));
+        l.start = l.in = panelStart;
       });
     } else if (!layer && b) {
       // A first animation layer starts in step with the board: one blank drawing per panel, each
@@ -5043,9 +5113,9 @@ export class App {
       // animation under it follows; add in-betweens and the board makes room).
       const id = p.newId('L');
       this.editor.edit('Animate this shot', (c) => {
-        const ex = b.exposures.map((e) => ({ drawing: p.newDrawing().id, length: e.length }));
+        const ex = panels.map((e) => ({ drawing: p.newDrawing().id, length: e.length }));
         const l = drawingsLayer(id, 'Animation', ex, p.width, p.height, c.width, c.height);
-        l.start = b.start;
+        l.start = l.in = panelStart;
         c.layers.push(l);
       });
       layer = p.comp.layers.find((l) => l.id === id);
@@ -5383,6 +5453,7 @@ export class App {
   private editTimeline(label: string, fn: (ex: Exposure[]) => Edit, { keepSelection = false, ripple = true } = {}): void {
     if (this.titlePaintBlocked(false)) return;
     if (this.live) return;
+    migrateStoryComp(this.project.comp);
     const layer = this.project.editLayer();
     const compId = this.project.comp.id;
     const layerId = layer.id;
@@ -5391,6 +5462,7 @@ export class App {
     const beforeSel = [...this.selection];
     const r = fn(beforeEx);
     if (r.ex === beforeEx) return;
+    if (layer.guide) r.ex = identifyPanels(r.ex);
     const rip = ripple ? this.rippleFor(layerId, beforeEx, r.ex) : null;
     const marks = ripple ? this.rippleMarkersFor(layerId, beforeEx, r.ex) : null;
     // linked art layers: every layer in this cel group takes the same cels (each keeps its own art)
@@ -5500,7 +5572,7 @@ export class App {
     const copy = copies?.[0];
     if (!copy || this.project.exposures !== ex) return;
     this.editTimeline('Split hold', (old) => ({
-      ex: [...old.slice(0, i), { ...old[i]!, length: k }, { drawing: copy, length: old[i]!.length - k }, ...old.slice(i + 1)],
+      ex: [...old.slice(0, i), { ...old[i]!, length: k }, { drawing: copy, length: old[i]!.length - k, ...(e.shotId ? { shotId: e.shotId, ...(e.shotName ? { shotName: e.shotName } : {}) } : {}) }, ...old.slice(i + 1)],
       frame: at,
       selection: [i + 1],
     }));
@@ -5615,6 +5687,7 @@ export class App {
 
   /** Exposures copied with Copy / Cut (drawing references and holds). Lives for the session. */
   clipboard: Exposure[] = [];
+  private storyCutLayer: string | null = null;
   /**
    * Copied from a painted track: each copied drawing's whole frame, its layers' drawings bottom
    * first, so Paste gives every frame layer its own paint back (here or in another project).
@@ -5663,8 +5736,12 @@ export class App {
     const t = this.targets;
     if (this.live || !t.length) return;
     const ex = this.project.exposures;
+    const p = this.project, board = this.workspace === 'board' && p.activeLayer === this.board?.id;
     const copies = await this.copyDrawings(t.map((i) => ex[i]!.drawing));
-    if (copies && this.project.exposures === ex) this.editTimeline(t.length > 1 ? 'Duplicate drawings' : 'Duplicate frame', (e) => duplicateBlock(e, t, copies));
+    if (copies && !this.live && p === this.project && this.project.exposures === ex && (!board || this.workspace === 'board' && !this.playing)) {
+      this.editTimeline(board ? 'Duplicate panels' : t.length > 1 ? 'Duplicate drawings' : 'Duplicate frame', e => board
+        ? insertAt(e, t.at(-1)! + 1, copyStoryPanels(t.map(i => e[i]!), copies)) : duplicateBlock(e, t, copies));
+    }
   }
 
   /**
@@ -5708,8 +5785,9 @@ export class App {
    * `token` is the text the system clipboard holds for it, when it went through a clipboard event.
    */
   copySelection(token: string | null = null): number {
+    this.storyCutLayer = null;
     const ex = this.project.exposures;
-    this.clipboard = this.targets.map((i) => ({ drawing: ex[i]!.drawing, length: ex[i]!.length }));
+    this.clipboard = this.targets.map((i) => this.workspace === 'board' ? { ...ex[i]! } : ({ drawing: ex[i]!.drawing, length: ex[i]!.length }));
     const layer = this.project.isPlaceholder ? null : this.project.layer;
     this.clipStack = null;
     if (layer && isPainted(layer)) {
@@ -5732,8 +5810,10 @@ export class App {
 
   cutSelection(token: string | null = null): void {
     if (!this.copySelection(token)) return;
+    const layer = this.workspace === 'board' ? this.board?.id ?? null : null;
     this.selection = [...this.targets];
     this.deleteFrame();
+    this.storyCutLayer = layer;
   }
 
   /**
@@ -5752,9 +5832,10 @@ export class App {
     const at = t.length ? t[t.length - 1]! + 1 : this.project.exposures.length;
     const ex = this.project.exposures;
     let ids = items.map((e) => e.drawing);
+    const restoreCut = !copies && this.workspace === 'board' && this.storyCutLayer === this.board?.id && this.clipFrom?.project.deref() === this.project && items.every(it => it.panelId && !ex.some(e => e.panelId === it.panelId));
     const clip = this.clipStack;
     let stack: Map<string, string[]> | null = clip && this.stackPosition(this.project.activeLayer) >= 0 ? new Map(items.map((it) => [it.drawing, clip.get(it.drawing) ?? []])) : null;
-    if (copies) {
+    if (copies || this.workspace === 'board' && !restoreCut) {
       const made = await this.copyDrawings(ids);
       if (!made || this.project.exposures !== ex) return;
       // every layer of a painted frame gets its own copy too
@@ -5771,7 +5852,7 @@ export class App {
       insertAt(
         e,
         at,
-        items.map((it, k) => ({ drawing: ids[k]!, length: it.length })),
+        this.workspace === 'board' ? restoreCut ? items.map((it, k) => ({ ...it, drawing: ids[k]! })) : copyStoryPanels(items, ids) : items.map((it, k) => ({ drawing: ids[k]!, length: it.length })),
       ),
     ));
   }
@@ -5789,7 +5870,7 @@ export class App {
     const at = t.length ? t[t.length - 1]! + 1 : ex.length;
     // a painted frame copied there: its layers land on this painted track's layers, bottom first
     const stack = clip && this.stackPosition(p.activeLayer) >= 0 ? new Map(items.map((it) => [ids.get(it.drawing)!, (clip.get(it.drawing) ?? []).map((d) => ids.get(d) ?? '')])) : null;
-    this.withPasteStack(stack, () => this.editTimeline('Paste from another project', (e) => insertAt(e, at, items.map((it) => ({ drawing: ids.get(it.drawing)!, length: it.length })))));
+    this.withPasteStack(stack, () => this.editTimeline('Paste from another project', (e) => insertAt(e, at, this.workspace === 'board' ? copyStoryPanels(items, items.map(it => ids.get(it.drawing)!)) : items.map((it) => ({ drawing: ids.get(it.drawing)!, length: it.length })))));
     const w = snaps.values().next().value;
     if (w && (w.w !== p.width || w.h !== p.height)) this.onNotice?.(`Pasted ${items.length} frame${items.length === 1 ? '' : 's'} from a ${w.w}×${w.h} project, centred at the same pixel size.`);
   }
@@ -5813,7 +5894,14 @@ export class App {
       this.onNotice?.(delta < 0 ? `That is already the first ${what}.` : `That is already the last ${what}.`);
       return;
     }
-    this.editTimeline(delta < 0 ? 'Move earlier' : 'Move later', (ex) => shiftBlock(ex, t, delta));
+    const shots = this.workspace === 'board' ? storyShots(this.project.exposures) : [];
+    const shot = shots.find(s => t.length === s.end - s.start + 1 && t[0] === s.start && t.at(-1) === s.end);
+    if (shot) {
+      const neighbour = delta < 0 ? shot.start - 1 : shot.end + 1;
+      const other = shots.find(s => neighbour >= s.start && neighbour <= s.end);
+      const to = delta < 0 ? other?.start ?? neighbour : (other?.end ?? neighbour) + 1 - t.length;
+      this.editTimeline(delta < 0 ? 'Move shot earlier' : 'Move shot later', ex => moveBlock(ex, t, to));
+    } else this.editTimeline(delta < 0 ? 'Move earlier' : 'Move later', (ex) => shiftBlock(ex, t, delta));
   }
 
   /** Drop the selected block so it starts at `to` (an index among the exposures left without it). */

@@ -19,8 +19,8 @@ export interface SoundClip {
   trimOut: number;
   gain: number;
   muted: boolean;
-  /** A board drawing is a panel identity; repeated references are disambiguated by occurrence. */
-  link: { layer: string; drawing: string; occurrence: number; offset: number } | null;
+  /** Stable editorial panel ID; drawing/occurrence remain for legacy readers and non-board links. */
+  link: { layer: string; drawing: string; occurrence: number; offset: number; panelId?: string } | null;
 }
 
 /** The clips without one sound; an unknown id changes nothing. The sound's stored audio stays in the project for Undo. */
@@ -35,7 +35,7 @@ export function soundStart(clip: SoundClip, comp: Comp): number | null {
   const layer = comp.layers.find(l => l.id === link.layer);
   if (!layer || layer.kind !== 'drawings') return null;
   let occurrence = 0;
-  const index = layer.exposures.findIndex(e => e.drawing === link.drawing && occurrence++ === link.occurrence);
+  const index = link.panelId ? layer.exposures.findIndex(e => e.panelId === link.panelId) : layer.exposures.findIndex(e => e.drawing === link.drawing && occurrence++ === link.occurrence);
   return index < 0 ? null : layer.start + startOf(layer.exposures, index) + link.offset;
 }
 

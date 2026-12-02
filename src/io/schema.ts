@@ -1,5 +1,6 @@
 import { readVideo, VIDEO_MAX_SECONDS, VIDEO_PATH, type VideoSpec } from '../core/video';
 import { readPurpose, type ProjectPurpose } from '../core/projectstarter';
+import { migrateStoryComp } from '../core/story';
 import { MAX_MARKERS, markerName } from '../core/markers';
 import { FORMAT10_EFFECTS, FORMAT12_EFFECTS, FORMAT14_EFFECTS, FORMAT15_EFFECTS, FORMAT16_EFFECTS, isPaperFinish, readEffectStyleOrigin, temporalEffect, type EffectStyleOrigin } from '../core/effects';
 import { readTitle, type TitleSpec } from '../core/title';
@@ -45,10 +46,13 @@ import { readVectorStyle, readVectorClips, readVectorControls, MAX_STAMPS, MAX_S
  * - Anything else bumps SCHEMA and adds a step to `migrate`, which upgrades older files on open.
  * - Files from a NEWER schema are refused with a clear message, never half-read.
  */
-export const SCHEMA = 19;
+export const SCHEMA = 20;
 export const FORMAT = '2dope';
 
 export interface ExposureFile {
+  panelId?: string;
+  shotId?: string;
+  shotName?: string;
   drawing: string;
   length: number;
   /** Optional exposure-sheet note (added without a schema bump). */
@@ -206,6 +210,7 @@ export interface DrawingFile {
 
 /** Keep ordinary archives readable by older builds; imported path paint requires format 5. */
 export function minimumDrawingSchema(drawings: Record<string, DrawingFile>, comps?: Record<string, CompFile>): number {
+  if (comps && Object.values(comps).some(c => c.layers.some(l => l.exposures?.some(e => e.panelId || e.shotId)) || c.audio?.some(a => a.link?.panelId))) return 20;
   const uses = (test: (effect: LayerEffect) => boolean) => !!comps && Object.values(comps).some(c => c.layers.some(l => l.effects?.some(test) || l.styleOrigin?.effects.some(test)));
   if (comps && Object.values(comps).some(c => c.layers.some(l => l.shapeMasks?.length))) return 19;
   if (comps && Object.values(comps).some(c => c.layers.some(l => l.parallax || l.depth !== undefined))) return 18;
@@ -474,6 +479,13 @@ function exposureList(v: unknown, what: string, drawings: Record<string, Drawing
     frames += length;
     if (frames > MAX_FRAMES) throw new SchemaError('the timeline is too long');
     const out: ExposureFile = { drawing, length };
+    for (const key of ['panelId', 'shotId'] as const) {
+      if (e[key] !== undefined) {
+        if (typeof e[key] !== 'string' || e[key].length > 64 || !ID.test(e[key])) throw new SchemaError(`invalid story ${key}`);
+        out[key] = e[key];
+      }
+    }
+    if (out.shotId && typeof e.shotName === 'string' && e.shotName.trim()) out.shotName = e.shotName.trim().slice(0, 60);
     for (const f of CAPTION_FIELDS) {
       const t = e[f.key];
       if (typeof t === 'string' && t.trim()) out[f.key] = t.trim().slice(0, f.max);
@@ -661,6 +673,7 @@ export function migrate(input: unknown): Record<string, unknown> {
   if ((raw.schema as number) < 18) raw = from17to18(raw);
   // Shape masks are additive; only files using them need 19 (older readers would drop them).
   if ((raw.schema as number) < 19) raw = { ...raw, schema: 19 };
+  if ((raw.schema as number) < 20) raw = { ...raw, schema: 20 };
   return raw;
 }
 
@@ -803,6 +816,10 @@ export function validateProjectFile(rawIn: unknown): ProjectFile {
           const a = rawClip.link;
           if (!isObj(a) || typeof a.layer !== 'string' || !ID.test(a.layer) || typeof a.drawing !== 'string' || !ID.test(a.drawing)) throw new SchemaError('invalid audio panel link');
           link = { layer: a.layer, drawing: a.drawing, occurrence: int(a.occurrence ?? 0, 'audio panel occurrence', 0, MAX_FRAMES), offset: int(a.offset, 'audio panel offset', -MAX_FRAMES, MAX_FRAMES) };
+          if (a.panelId !== undefined) {
+            if (typeof a.panelId !== 'string' || a.panelId.length > 64 || !ID.test(a.panelId)) throw new SchemaError('invalid audio panel identity');
+            link.panelId = a.panelId;
+          }
         }
         return { id: rawClip.id, asset, name: str(rawClip.name, 'clip name'), start: int(rawClip.start, 'audio start', 0, MAX_FRAMES), trimIn, trimOut, gain: num(rawClip.gain, 'audio volume', 0, 2), muted: rawClip.muted === true, link };
       });
@@ -977,6 +994,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
       ...(c.audio?.length ? { audio: structuredClone(c.audio) } : {}),
     });
   }
+  for (const comp of out.values()) migrateStoryComp(comp);
   return out;
 }
 

@@ -25,6 +25,7 @@ type Drag =
  * it, tap to go there. Pinch or Ctrl + wheel zooms time.
  */
 export class BoardTimeline {
+  selecting = false;
   readonly root = el('div', { class: 'btl', role: 'region', 'aria-label': 'Storyboard timeline' });
   private readonly inner = el('div', { class: 'btl-inner' });
   private readonly playhead = el('div', { class: 'btl-playhead' });
@@ -107,6 +108,10 @@ export class BoardTimeline {
     );
 
     const x = (e: PointerEvent) => e.clientX - this.inner.getBoundingClientRect().left;
+    this.inner.addEventListener('click', e => {
+      const panel = (e.target as HTMLElement).closest<HTMLElement>('.btl-panel');
+      if (panel && (this.selecting || e.shiftKey || e.ctrlKey || e.metaKey)) app.selectStoryPanel(Number(panel.dataset.i), e.shiftKey ? 'range' : 'toggle');
+    });
     this.inner.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || pinch) return;
       const t = e.target as HTMLElement;
@@ -115,6 +120,7 @@ export class BoardTimeline {
       const edge = t.closest<HTMLElement>('.btl-edge');
       const panel = t.closest<HTMLElement>('.btl-panel');
       const sound = t.closest<HTMLElement>('.btl-sound');
+      if (panel && (this.selecting || e.shiftKey || e.ctrlKey || e.metaKey)) return;
       try {
         this.inner.setPointerCapture(e.pointerId);
       } catch {

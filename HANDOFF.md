@@ -1,5 +1,58 @@
 # 2Dope maintenance handoff
 
+## Simple Story shots (2026-12-02)
+
+User approved the student-focused first slice after the SBP study: panel identity, reliable
+full-panel copies, optional shot groups and a cleaner contextual interface. This implementation
+is separate from the release checkpoint below. User authorized committing and pushing this
+Story slice on 2026-12-02. The main-branch push triggers Pages deployment; consult the exact
+commit's Actions result for publication status. The separate `io/ditherpalette.ts` memory-limit
+adjustment is outside this commit. Local preview runs on port 5225; proof artifacts stay ignored.
+
+- `core/story.ts`: layer-scoped stable panel IDs, optional contiguous `shotId`/`shotName`, derived
+  shot ranges/totals, full-copy remapping and deterministic legacy migration. `core/audio.ts`
+  follows stable panel references, with old drawing-occurrence links resolved once. Deletion
+  silences the removed panel's clip; Undo restores it. Audio clips are not duplicated with panels.
+- `App`: board timeline commands identify new/repeated/split exposures before History commit;
+  groups can be selected, named, ungrouped and moved past adjacent shots as a unit. Full Story
+  duplication and clipboard preserve every caption and copy artwork through Residency. Next pose
+  keeps the sketch/duration with empty writing. In-board cut/paste retains absent cut IDs.
+  Animate this shot scopes an untouched animation track to the current group; Animate whole
+  board retains the original handoff. Existing animation artwork is not overwritten.
+- `io/schema.ts`: schema 20 validates/preserves identities and audio references. Archives with
+  them require reader 20 to prevent older builds dropping groups/links; plain projects keep their
+  prior minimum. `normalize` no longer merges identified panels sharing the same drawing.
+  `docs/project-format.md` and `ARCHITECTURE.md` document migration and fragment/copy rules.
+- Story UI: split New panel/options control; labelled Select toggle; touch/keyboard selection;
+  contextual Group into shot and selection actions; quiet shot headers with totals, collapse,
+  select and current-shot rename/move/ungroup menu. Grid, navigator and Timeline share selection.
+  Collapse is session-only. Dialogue/Action stay visible; details remain folded. Compact tablet
+  headers and 44px actions preserve canvas room. Manual/UPDATES updated.
+- Checks: `npm test` **1105 passed, 1 skipped**, 129 files; production build passed with existing
+  mixed-import/chunk-size warnings. `storygroups` **15/15**, responsive **60/60** (375×812,
+  768×1024, 812×375, 1180×820), `storydock-responsive` **45/45**. Coverage includes text/pixel
+  copy, real parked-image decoding after standalone reload, Undo/Redo IDs, grouping/rename/fold,
+  whole-shot move, snapshot/archive, sound, cut/paste, repeat/split, scattered-selection refusal,
+  ungroup and scoped animation. Existing Story UI/export and caption checks passed. Full browser
+  run completed **109/111**: drawperf timed out with partial no-stroke assertions (the release
+  checkpoint also records a software-run timeout), and spritesheet failed its opt-in assertion.
+  A separate spritesheet rerun passed **10/10**. This is not a clean full-suite pass.
+  Main-entry screenshots at 1440×960, 375×812 and 1024×768 were inspected; no page
+  overflow. Ignored proof script/images: `.rea-work/story-ui-proof.mjs` / `.rea-work/story-ui-proof/`.
+- Resume checks: Story groups **15/15**, responsive **60/60**, spritesheet **10/10**;
+  unit suite **1105 passed, 1 skipped** and production build passed on the resumed tree.
+  `ui/drawperf.browser.ts` now waits for FileUI startup (canceling the disposable New dialog)
+  and sets its benchmark workspace explicitly rather than clicking a possibly hidden selector.
+  The isolated blank-page probe passed with real strokes and no open dialog. The complete
+  software-rendered drawperf rerun then passed **3/3**, including seven timeline/layer scenarios,
+  all sixteen brushes, immediate and delayed Undo/Redo, and no page errors. This changes test
+  setup, not drawing behavior. Together with the prior 109/111 run and passing spritesheet rerun,
+  **all 111 distinct fixtures passed across runs**; a single clean full-suite rerun was not done.
+- Not verified: physical iPad/Pencil/Safari, screen-reader speech, production camera/marker
+  attachment policies or large-board performance. Camera framing, review annotations and PDF
+  overflow improvements remain later slices. Splitting a shot by moving individual panels makes
+  separated fragments independent groups; captions remain untouched. Concurrent edits preserved.
+
 ## Release checkpoint (2026-12-02)
 
 - User authorized committing and pushing the completed feature batch: pen-drawn Bezier masks and point insertion/deletion; palette import; page-anchored and creative dither controls with custom palettes/extraction, threshold pulse and woodcut/crosshatch; sprite-sheet export; illustrated customizable project starters and destination guides; exact image output sizing/previews; Storyboard Pro study documentation.

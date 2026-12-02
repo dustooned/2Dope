@@ -994,7 +994,10 @@ await check('Archives keep captions and imported fonts and need reader 10; plain
   await captionFontsReady(app.project);
   expect(captionFontReady(cap(first)), 'imported font did not load');
   const saved = await captureProject(app.project, { mode: 'archive' }).settle();
-  expect(saved.file.schema === 10, 'caption project not gated at 10: ' + saved.file.schema);
+  expect(saved.file.schema === 20, 'caption project with a storyboard needs reader 20: ' + saved.file.schema);
+  const captionsOnly = structuredClone(saved.file.comps);
+  for (const c of Object.values(captionsOnly)) c.layers = c.layers.filter(l => !l.guide);
+  expect(minimumDrawingSchema(saved.file.drawings, captionsOnly) === 10, 'captions without a storyboard still need reader 10');
   const back = loadProjectFile(validateProjectFile(saved.file)).project;
   const bl = back.comp.layers.find(x => x.id === first);
   expect(bl?.kind === 'drawings' && bl.caption?.font === 'custom:ftest' && bl.caption.text.startsWith('Hey!'), 'caption lost on reload');

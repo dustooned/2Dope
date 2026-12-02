@@ -46,7 +46,17 @@ const timed = (target: any, key: string, label: string) => {
 };
 // main.ts chains its handlers before files.start(), so wait for the app to be fully wired
 for (let i = 0; i < 200 && !w.__files; i++) await sleep(50);
-await sleep(800);
+// FileUI.start() may still be restoring a prior fixture's workspace or waiting in New project.
+// Do not benchmark against a half-started app or let startup replace a measured project later.
+for (let i = 0; i < 200 && !w.__files?.current; i++) {
+  for (const dialog of w.document.querySelectorAll('dialog[open]') as NodeListOf<HTMLDialogElement>) {
+    const cancel = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === 'Cancel');
+    cancel?.click();
+  }
+  await sleep(50);
+}
+if (!w.__files?.current) throw new Error('Drawing benchmark startup did not finish');
+await sleep(100);
 timed(app, 'render', 'render');
 timed(app, 'beginStroke', 'down');
 timed(app, 'onMove', 'move');
@@ -145,7 +155,8 @@ async function measure(label: string, strokes = 3): Promise<{ gap: number; up: n
   if (app.history.peekUndo() === history) check(`${label}: the strokes were drawn`, false);
   return { gap: pct(gaps, 0.5), up: pct(m('up'), 0.5) };
 }
-const ws = (name: string) => (w.document.querySelector(`.wsbar [data-ws="${name}"], [data-ws="${name}"]`) as HTMLElement | null)?.click();
+// This measures drawing, not navigation. Hidden/changed toolbar selectors must not leave it in Motion.
+const ws = (name: string) => app.setWorkspace(name);
 const brush = (name: string, size?: number) => {
   const b = cloneBrush(PRESETS.find((x: any) => x.name === name));
   if (size) b.size = size;

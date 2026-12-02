@@ -4,6 +4,7 @@ import { frameMenu } from './framemenu';
 import { parseDialogue } from '../core/dialogue';
 import { MOVE_STICKERS, parseShot, sceneColour, scenesOf, stickersOf } from '../core/scenes';
 import { el } from './dom';
+import { storyShots } from '../core/story';
 
 /**
  * Story → Grid: the board as a wall of pictures (the panels' order at a glance). Each tile shows its
@@ -23,6 +24,9 @@ export function tileLine(dialogue: string | undefined, action: string | undefine
 }
 
 export class BoardGrid {
+  selecting = false;
+  private foldedShots = new Set<string>();
+  private project: App['project'] | null = null;
   readonly root = el('div', { class: 'bgrid-wrap' });
   private readonly list = el('div', { class: 'bgrid', role: 'list', 'aria-label': 'Panels as a grid' });
   private readonly colsOut = el('output', { class: 'bgrid-cols', 'aria-live': 'polite' });
@@ -70,7 +74,7 @@ export class BoardGrid {
     // tap, hold, drag (one pointer; the hold menu is the same as the cards')
     this.list.addEventListener('pointerdown', (e) => {
       const tile = (e.target as HTMLElement).closest<HTMLElement>('.btile');
-      if (!tile || e.button !== 0 || pinch) return;
+      if (!tile || e.button !== 0 || pinch || this.selecting || e.shiftKey || e.ctrlKey || e.metaKey) return;
       const i = Number(tile.dataset.i);
       const at = { x: e.clientX, y: e.clientY };
       const hold = window.setTimeout(() => {
@@ -112,6 +116,13 @@ export class BoardGrid {
     this.list.addEventListener('pointerup', (e) => end(e, false));
     this.list.addEventListener('pointercancel', (e) => end(e, true));
     this.list.addEventListener('click', (e) => {
+      const shotHead = (e.target as HTMLElement).closest<HTMLElement>('.bgrid-shot');
+      if (shotHead) {
+        const id = shotHead.dataset.shot!;
+        if ((e.target as HTMLElement).closest('[data-select-shot]')) app.selectStoryShot(Number(shotHead.dataset.start));
+        else { if (this.foldedShots.has(id)) this.foldedShots.delete(id); else this.foldedShots.add(id); this.sig = ''; this.update(); this.list.querySelector<HTMLElement>(`[data-shot="${id}"] button`)?.focus(); }
+        return;
+      }
       const head = (e.target as HTMLElement).closest<HTMLElement>('.bgrid-scene');
       if (head) {
         const sc = Number(head.dataset.scene);
@@ -123,7 +134,7 @@ export class BoardGrid {
         return;
       }
       const tile = (e.target as HTMLElement).closest<HTMLElement>('.btile');
-      if (tile) app.goPanel(Number(tile.dataset.i));
+      if (tile) app.selectStoryPanel(Number(tile.dataset.i), e.shiftKey ? 'range' : this.selecting || e.ctrlKey || e.metaKey ? 'toggle' : 'replace');
     });
     this.list.addEventListener('dblclick', (e) => {
       const tile = (e.target as HTMLElement).closest<HTMLElement>('.btile');
@@ -133,12 +144,13 @@ export class BoardGrid {
       const tile = (e.target as HTMLElement).closest<HTMLElement>('.btile');
       if (!tile) return;
       const i = Number(tile.dataset.i);
-      const n = this.list.querySelectorAll('.btile').length;
+      const n = app.board?.exposures.length ?? 0;
       const go = (j: number) => { if (j < 0 || j >= n) return; e.preventDefault(); e.stopPropagation(); app.goPanel(j); this.list.querySelector<HTMLElement>(`.btile[data-i="${j}"]`)?.focus(); };
       if (e.key === 'ArrowRight') go(i + 1);
       else if (e.key === 'ArrowLeft') go(i - 1);
       else if (e.key === 'ArrowDown') go(Math.min(n - 1, i + this.cols));
       else if (e.key === 'ArrowUp') go(Math.max(0, i - this.cols));
+      else if (e.key === ' ' || e.key === 'Enter' && this.selecting) { e.preventDefault(); e.stopPropagation(); app.selectStoryPanel(i, 'toggle'); }
       else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); this.edit(i); }
     });
     attachContextMenu(this.list, ({ target }) => {
@@ -179,12 +191,14 @@ export class BoardGrid {
     const b = app.board;
     if (!b || this.root.hidden) return;
     const p = app.project;
+    if (this.project !== p) { this.project = p; this.folded.clear(); this.foldedShots.clear(); this.sig = ''; }
     const ex = b.exposures;
-    const sig = `${b.id}|${p.comp.fps}|${app.timeFormat}|${[...this.folded].join(',')}|` + ex.map((e) => `${e.drawing}:${e.length}:${e.dialogue ?? ''}:${e.action ?? ''}:${e.shot ?? ''}:${e.camera ?? ''}:${p.drawings.get(e.drawing)?.thumbRev ?? 0}`).join('|');
+    const sig = `${b.id}|${p.comp.fps}|${app.timeFormat}|${[...this.folded].join(',')}|${[...this.foldedShots].join(',')}|` + ex.map((e) => `${e.panelId}:${e.shotId}:${e.shotName}:${e.drawing}:${e.length}:${e.dialogue ?? ''}:${e.action ?? ''}:${e.shot ?? ''}:${e.camera ?? ''}:${p.drawings.get(e.drawing)?.thumbRev ?? 0}`).join('|');
     if (sig !== this.sig && !this.drag) {
       this.sig = sig;
       const h = Math.round((192 * p.height) / p.width);
       const scenes = scenesOf(ex.map((e) => e.shot));
+      const shots = storyShots(ex);
       const items: HTMLElement[] = [];
       ex.forEach((e, i) => {
         const sc = scenes[i]!;
@@ -199,6 +213,14 @@ export class BoardGrid {
           items.push(head);
         }
         if (sc && this.folded.has(sc)) return;
+        const shot = shots.find(s => i >= s.start && i <= s.end);
+        if (shot?.start === i) {
+          const open = !this.foldedShots.has(shot.id);
+          const header = el('div', { class: 'bgrid-shot', 'data-shot': shot.id, 'data-start': String(i) });
+          header.append(el('button', { type: 'button', 'aria-expanded': String(open), 'aria-label': `${open ? 'Collapse' : 'Expand'} ${shot.name}` }, `${open ? '▾' : '▸'} ${shot.name}`), el('span', {}, `${shot.end - shot.start + 1} panels · ${app.fmtDur(shot.frames)}`), el('button', { type: 'button', 'data-select-shot': '', 'aria-label': `Select ${shot.name}` }, 'Select shot'));
+          items.push(header);
+        }
+        if (shot && this.foldedShots.has(shot.id)) return;
         const line = tileLine(e.dialogue, e.action);
         const tile = el('div', { class: 'btile', role: 'listitem', tabindex: '0', 'data-i': String(i), 'aria-label': `Panel ${i + 1}, ${app.fmtDur(e.length)}${line ? `: ${line}` : ''}`, title: line || `Panel ${i + 1}` });
         const pic = el('canvas', { class: 'btile-pic', width: '192', height: String(h), 'aria-hidden': 'true' });
@@ -221,6 +243,7 @@ export class BoardGrid {
     }
     let at = 0;
     const cur = app.lf;
+    this.root.classList.toggle('selecting', this.selecting);
     const tiles = new Map([...this.list.querySelectorAll<HTMLElement>('.btile')].map((t) => [Number(t.dataset.i), t]));
     ex.forEach((e, i) => {
       const t = tiles.get(i);

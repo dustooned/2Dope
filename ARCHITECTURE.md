@@ -1,5 +1,15 @@
 # Architecture
 
+Story identity and optional shots (2026-12-02): `core/story.ts` identifies guide exposures,
+derives contiguous shot ranges and remaps full copies. `Exposure.panelId` is distinct from
+drawing asset identity; `shotId`/`shotName` are optional membership, with no second timing store.
+`App.editTimeline` repairs IDs once before capturing a command result, so Redo reuses them;
+`normalize` keeps identified panels separate. `compsFromFile` and App load deterministically
+upgrade legacy guide exposures and occurrence audio links; `soundStart` uses a stable panel ID
+when available. Schema 20 gates archives that contain these references. Navigator/Grid provide
+optional touch selection and session-only shot folding; Board owns the small contextual actions.
+See `docs/project-format.md` for copy, cut, fragment and compatibility policies.
+
 Parallax (2026-11-29): `core/parallax.ts` holds the model. A null layer with `parallax`
 (Pan X, Pan Y, Strength) is a comp's control; artwork carries a numeric `depth` (0 to 2, speed
 `1 / (1 + 4 * depth)`; 0 is a real depth, so test it against `undefined`), so no ids are stored.

@@ -6375,3 +6375,61 @@ body.ui-hidden .onstrip, body.presenting .onstrip, body.quick .onstrip { display
 .dither-palette label { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .dither-palette input { width: 82px; min-height: 36px; }
 .dither-palette button { min-height: 40px; }
+:root { --story-edge: #8ebad2; }
+
+/* Story: a small creation control, optional selection, and quiet shot dividers. */
+.story-add { display: flex; flex: 0 0 auto; gap: 0; border: 1px solid var(--state-line); border-radius: 12px; overflow: hidden; background: var(--state-bg); }
+.story-add button { min-height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--state-text); }
+.story-add .story-add-main { padding-inline: 12px; }
+.story-add .story-add-options { border-left: 1px solid var(--line); width: 44px; min-width: 44px; }
+.story-actions .story-add + button { width: 44px; min-width: 44px; padding: 0; }
+.story-controls > button[aria-pressed] { flex: 0 0 auto; min-height: 44px; min-width: 44px; width: 44px; }
+.story-controls .story-select-toggle .ico { display: none; }
+.story-controls > button.story-select-toggle .lbl { display: inline; font-size: 11px; }
+.story-controls .board-views { flex: 1 1 0; min-width: 0; }
+.story-actions > button[aria-haspopup=menu] .lbl { display: none; }
+.story-actions > button[aria-haspopup=menu] { width: 44px; min-width: 44px; padding: 0; }
+.story-selection-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--state-line); border-radius: 12px; background: var(--state-bg); }
+.story-selection-bar[hidden] { display: none; }
+.story-selection-info { flex: 1 1 90px; font-size: 12px; font-weight: 650; color: var(--state-text); }
+.story-selection-bar button { min-height: 44px; }
+.story-selection-bar button:last-child { font-size: 12px; }
+.story-shot-context { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-left: 3px solid var(--story-edge); border-radius: 10px; background: var(--panel-2); }
+.story-shot-context > button:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; border: 0; background: transparent; }
+.story-shot-context > span { flex: 1; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.story-shot-context > button { min-height: 44px; }
+.story-panel-nav .story-shot-header { display: flex; flex: 0 0 auto; min-height: 58px; align-items: center; gap: 0; border: 1px solid var(--line); border-left: 3px solid var(--story-edge); border-radius: 10px; background: var(--panel-2); min-width: 0; }
+.story-panel-nav .story-shot-header button { min-height: 44px; width: auto; min-width: 0; border: 0; background: transparent; padding: 6px; }
+.story-panel-nav .story-shot-header .story-shot-fold { flex: 0 0 44px; width: 44px; padding: 0; font-size: 16px; }
+.story-panel-nav .story-shot-header .story-shot-label { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 4px; overflow: hidden; }
+.story-shot-label strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.story-shot-label small { font-size: 10px; color: var(--muted); }
+.story-panel-nav button[data-panel].picked { border-color: var(--state-line); }
+.story-panel-nav.selecting button[data-panel] { position: relative; padding-right: 26px; }
+.story-panel-nav.selecting button[data-panel]::after { content: ''; position: absolute; right: 7px; top: 8px; width: 15px; height: 15px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); }
+.story-panel-nav.selecting button[data-panel].picked::after { content: '✓'; display: grid; place-items: center; border-color: var(--state-line); background: var(--state-bg); color: var(--state-text); font-size: 11px; }
+.bgrid-shot { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 5px 8px; border: 1px solid var(--line); border-left: 3px solid var(--story-edge); border-radius: 10px; background: var(--panel-2); }
+.bgrid-shot > button { min-height: 44px; border: 0; background: transparent; }
+.bgrid-shot > button:first-child { font-weight: 650; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bgrid-shot > span { flex: 1; color: var(--muted); font-size: 11px; }
+.bgrid-wrap.selecting .btile { cursor: pointer; }
+.bgrid-wrap.selecting .btile::after { content: '○'; position: absolute; right: 7px; top: 7px; background: var(--panel); border-radius: 50%; width: 24px; height: 24px; display: grid; place-items: center; }
+.bgrid-wrap.selecting .btile.selected::after { content: '✓'; background: var(--state-bg); color: var(--state-text); }
+@media (min-width: 1100px) and (min-height: 650px) {
+  body.ws-board:not(.story-dock-bottom) .story-panel-nav .story-shot-header { flex: 0 0 150px; }
+}
+@media (min-width: 960px) and (max-width: 1099.98px) {
+  .story-controls { flex-wrap: nowrap; }
+  .story-controls .board-views { min-width: 0; flex: 1 1 auto; }
+  .story-controls .board-views button .lbl { display: none; }
+  .story-controls .board-views button { min-width: 44px; }
+}
+@media (max-width: 600px) {
+  .story-panel-nav .story-shot-header { flex: 0 0 150px; }
+  .story-add .story-add-main .lbl { display: none; }
+  .story-add .story-add-main { width: 44px; padding: 0; }
+  .story-selection-bar { gap: 4px; padding: 6px; }
+  .story-shot-context { gap: 4px; padding-inline: 4px; }
+  .story-shot-context > span { font-size: 10px; }
+  .story-selecting .bgrid-head .bgrid-tip { display: none; }
+}
