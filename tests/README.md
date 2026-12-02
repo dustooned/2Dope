@@ -284,3 +284,12 @@ device persistence without document changes, quick-drag scrubbing, hold preview/
 single-frame commit, Undo/Redo, pointer/Escape/blur/resize/second-pointer cancellation, disabling,
 Clips layer-origin conversion and project replacement. Tests dispatch touch PointerEvents through
 the actual ruler handlers; they do not verify physical Pencil/touch browser gesture arbitration.
+`projectstarters.html` checks the six New project categories, keyboard tabs, editable settings,
+category draft retention, named setups, cancellation, Lite limits, real creation/autosave and
+standalone metadata round trips, and all Share destination suggestions without document edits.
+`projectstarters-responsive.html` runs the same checks at phone, tablet and short landscape sizes.
+
+`outputsizing.html` checks actual resampled PNG/APNG pixels, sprite cell isolation and output
+pivots, odd-size sequence metadata, locked/unlocked dimension controls, output-resolution and
+100% preview pixels against the saved PNG, invalid-size refusal and recovery.
+`outputsizing-responsive.html` repeats these checks at phone, tablet and short landscape sizes.

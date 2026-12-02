@@ -1,7 +1,7 @@
 import { effectAt, EFFECT_TYPES, MAX_LAYER_EFFECTS, newEffect, PAPER_FINISHES, readEffects, temporalEffect, TEXTURE_STYLES, type LayerEffect } from './effects';
 import { EASED, valueAt, type Key, type Prop, type Side, type Value, type Vec2 } from './anim';
 import type { Comp, Layer } from './comp';
-import { DITHER_METHODS, PALETTES } from './dither';
+import { DITHER_METHODS, PALETTES, readDitherColors } from './dither';
 
 export const PRESET_FORMAT = '2dope-preset', PRESET_VERSION = 1, MAX_PRESET_BYTES = 1024 * 1024;
 export type MotionProperty = 'position' | 'scale' | 'rotation' | 'opacity' | 'zoom';
@@ -19,21 +19,22 @@ function side(v: unknown): Side {
 }
 function effect(v: unknown): LayerEffect {
   if (!object(v)) return fail('invalid effect.');
-  fields(v, ['id', 'type', 'on', 'target', 'amount', 'size', 'hold', 'seed', 'style', 'palette', 'method', 'gray', 'params']);
+  fields(v, ['id', 'type', 'on', 'target', 'amount', 'size', 'hold', 'seed', 'style', 'palette', 'method', 'gray', 'customColors', 'params']);
   const d = EFFECT_TYPES.find(d => d.id === v.type); if (!d) return fail('unknown effect type.');
   if (typeof v.id !== 'string' || !v.id || v.id.length > 40 || typeof v.on !== 'boolean' || !['line', 'fill', 'layer'].includes(String(v.target))) fail('invalid effect identity or target.');
   number(v.amount, ...d.amountRange); number(v.size, ...d.sizeRange);
   if (!Number.isInteger(v.hold) || !Number.isInteger(v.seed)) fail('invalid effect pattern.');
   number(v.hold, 1, 8); number(v.seed, 0, 4294967295);
   if (v.style !== undefined && (d.id !== 'texture' || !TEXTURE_STYLES.some((t) => t.id === v.style))) fail('invalid texture style.');
-  if (v.palette !== undefined && (d.id !== 'dither' || !PALETTES.some(p => p.id === v.palette))) fail('unknown palette.');
+  if (v.palette !== undefined && (d.id !== 'dither' || !(v.palette === 'custom' && readDitherColors(v.customColors)) && !PALETTES.some(p => p.id === v.palette))) fail('unknown palette.');
+  if (v.customColors !== undefined && (d.id !== 'dither' || !readDitherColors(v.customColors))) fail('invalid custom palette.');
   if (v.method !== undefined && (d.id !== 'dither' || !DITHER_METHODS.some(m => m.id === v.method))) fail('unknown dither method.');
   if (v.gray !== undefined && (d.id !== 'dither' || typeof v.gray !== 'boolean')) fail('invalid dither setting.');
   if (v.params !== undefined) {
     if (!object(v.params)) return fail('invalid effect settings.');
     for (const [key, value] of Object.entries(v.params)) {
       const setting = d.extras?.find(p => p.key === key); if (!setting) return fail('unknown effect setting.');
-      if (setting.kind === 'range') number(value, setting.min, setting.max);
+      if (setting.kind === 'range' || setting.kind === 'number') { number(value, setting.min, setting.max); if (setting.kind === 'number' && !Number.isInteger(value)) fail('use whole frames for the pulse cycle.'); }
       else if (setting.kind === 'choice' && !setting.options.some(o => o.id === value) || setting.kind === 'toggle' && typeof value !== 'boolean' || setting.kind === 'color' && (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value))) fail('invalid effect setting.');
     }
   }
@@ -137,6 +138,10 @@ export const BUILTIN_PRESETS: Preset[] = [
   motion('fade-in', 'Fade in', 'opacity', [0, 100]), motion('fade-out', 'Fade out', 'opacity', [100, 0]),
   motion('slide-in', 'Slide in', 'position', [[-.15, 0], [0, 0]]), motion('pop', 'Pop', 'scale', [[-20, -20], [8, 8], [0, 0]]),
   motion('camera-push', 'Camera push', 'zoom', [0, 15], true), motion('camera-pan', 'Camera pan', 'position', [[0, 0], [.08, 0]], true),
+  { ...base('game-pixels', 'Game pixels (page anchored)'), kind: 'effects', effects: [{ ...newEffect('dither', 'dither', 1), size: 1, params: { pageAnchor: true } }] },
+  { ...base('pulse-pixels', 'Shimmering pixels'), kind: 'effects', effects: [{ ...newEffect('dither', 'dither', 1), size: 1, params: { pageAnchor: true, motion: 'pulse', motionAmount: 20, cycle: 24 } }] },
+  { ...base('woodcut', 'Woodcut ink'), kind: 'effects', effects: [{ ...newEffect('dither', 'dither', 1), palette: 'bw', method: 'woodcut', size: 1, params: { pageAnchor: true } }] },
+  { ...base('crosshatch', 'Crosshatch ink'), kind: 'effects', effects: [{ ...newEffect('dither', 'dither', 1), palette: 'bw', method: 'crosshatch', size: 1, params: { pageAnchor: true } }] },
   { ...base('sticker-shadow', 'Sticker shadow'), kind: 'effects', effects: [newEffect('shadow', 'shadow', 1)] },
   { ...base('soft-glow', 'Soft glow'), kind: 'effects', effects: [newEffect('glow', 'glow', 1)] },
   ...PAPER_FINISHES.map(({ id, label, amount, size }): Preset => ({

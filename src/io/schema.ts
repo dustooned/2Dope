@@ -1,4 +1,5 @@
 import { readVideo, VIDEO_MAX_SECONDS, VIDEO_PATH, type VideoSpec } from '../core/video';
+import { readPurpose, type ProjectPurpose } from '../core/projectstarter';
 import { MAX_MARKERS, markerName } from '../core/markers';
 import { FORMAT10_EFFECTS, FORMAT12_EFFECTS, FORMAT14_EFFECTS, FORMAT15_EFFECTS, FORMAT16_EFFECTS, isPaperFinish, readEffectStyleOrigin, temporalEffect, type EffectStyleOrigin } from '../core/effects';
 import { readTitle, type TitleSpec } from '../core/title';
@@ -227,6 +228,8 @@ export function minimumDrawingSchema(drawings: Record<string, DrawingFile>, comp
 }
 
 export interface ProjectFile {
+  /** Optional starting category; older readers may omit these export suggestions. */
+  purpose?: ProjectPurpose;
   sounds?: Record<string, { name: string; path: string; duration: number }>;
   /** Fonts embedded for captions (format 10). */
   fonts?: Record<string, { name: string; path: string }>;
@@ -821,6 +824,7 @@ export function validateProjectFile(rawIn: unknown): ProjectFile {
     schema: raw.schema as number,
     savedBy: typeof raw.savedBy === 'string' ? raw.savedBy.slice(0, 80) : 'unknown',
     name: typeof raw.name === 'string' ? raw.name.slice(0, 120) : 'Untitled',
+    ...(readPurpose(raw.purpose) ? { purpose: readPurpose(raw.purpose) } : {}),
     created: typeof raw.created === 'string' ? raw.created.slice(0, 40) : new Date(0).toISOString(),
     modified: typeof raw.modified === 'string' ? raw.modified.slice(0, 40) : new Date(0).toISOString(),
     canvas: { width, height },

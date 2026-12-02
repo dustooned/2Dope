@@ -1,5 +1,12 @@
 # PNG sequence export
 
+Exact output sizing (2026-12-01): optional export options `output: {width, height}` override
+the legacy uniform `scale`; `resampling: smooth | pixel` selects browser smoothing or nearest
+pixels. Validation rejects noninteger/nonfinite sizes, sides above 8192 or images above
+16 Mi pixels before allocating. Share applies a stricter 4 Mi pixel limit in Lite. The manifest
+keeps actual output `size`, horizontal `scale`, optional `scaleY` for custom dimensions, and
+optional `resampling`. Old options continue to work. Project data is unchanged.
+
 Versioned vector appearances (2026-10-30) render through the same `drawVectorStroke` dispatcher
 in drawing, thumbnails, onion skins, playback, nested artwork, masks and export. Custom tips
 are synchronous inline alpha data; export has no dependency on the current brush library.

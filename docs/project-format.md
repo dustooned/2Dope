@@ -1,5 +1,49 @@
 # The .2dope project format (schemas 3–19)
 
+## Retro pixels palettes and motion (additive, 2026-12-01)
+
+A `dither` effect can use `palette: "custom"` and `customColors`, an array of 1–60
+six-digit `#rrggbb` strings. The reader validates the complete array, normalizes
+case and removes duplicates. Invalid custom data falls back to the built-in
+palette default; the portable preset reader rejects invalid data. Built-in
+palette choices may retain a custom snapshot for later reuse. Device library IDs
+are never saved in an effect, so a project or preset remains self-contained.
+
+New optional `params`:
+
+- `threshold`: −100…100, default 0; brightness bias at 2.55 levels per unit.
+- `patternStrength`: 0…100, default 100; scales ordered offsets or diffused error.
+- `patternScale`: 1…8, default 1; rounded to whole pixel cells when rendered.
+- `motion`: `static` (default) or `pulse`.
+- `motionAmount`: 0…100, default 20; pulse amplitude at 2.55 levels per unit.
+- `cycle`: integer 1…36000, default 24; period in layer timeline ticks.
+
+The pulse is a sine brightness bias with phase zero at layer tick zero. Static
+has no frame dependency; enabled pulses enter the frame-content/effect cache
+signature even on held drawings. Existing numeric effect keys evaluate threshold,
+pattern strength/scale and pulse strength before rendering. The cycle is a fixed
+integer setting, not a keyed speed accumulator. Ranges starting mid-cycle retain
+source-frame phase; full cycles have no duplicate endpoint.
+
+`method` additionally accepts `woodcut` and `crosshatch`, original ranked ordered
+matrices (32×16 wavy ridges / 8×8 intersecting diagonals). Page anchoring and pattern
+scale apply in absolute layer-page cells. These are raster shading patterns, not
+contour tracers or vector exports. Missing new settings preserve previous pixels.
+
+These are additive optional settings, with no project schema bump. Older readers
+can discard custom colors/motion/controls or substitute a known palette/method.
+Portable preset readers reject unknown fields/settings rather than interpreting
+them partially. Existing presets and effects remain unchanged until edited.
+
+## Starting category (additive, 2026-12-01)
+
+The optional top-level `purpose` is `draw`, `game`, `animation`, `motion`, `comic` or `board`.
+It only suggests export destinations and formats. It never changes rendering, restricts tools
+or changes the minimum reader schema. Unknown values are ignored. Capture snapshots it before
+asynchronous encoding; library saves, versions and standalone archives keep it. Older builds
+may omit it when saving. Preset names and saved custom setups are device preferences, not artwork.
+Canvas background remains the existing per-comp `background`; timing uses ordinary exposures.
+
 ## Shape masks (schema 19)
 
 A drawings or comp layer may have `shapeMasks`: an array of at most 8 masks, applied top to

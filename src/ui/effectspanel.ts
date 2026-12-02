@@ -1,3 +1,4 @@
+import { ditherPaletteControls } from './ditherpalette';
 import type { App } from '../app';
 import type { Layer } from '../core/comp';
 import { DITHER_METHODS, PALETTES, type DitherMethod, type PaletteId } from '../core/dither';
@@ -533,7 +534,8 @@ export class EffectsPanel {
         row.append(el('span', {}, label), sel);
         body.append(row);
       };
-      pick('Colours', PALETTES, e.palette ?? 'pico8', (v) => ({ palette: v as PaletteId }), 'colours');
+      pick('Colours', [...PALETTES, { id: 'custom', label: 'Custom palette' }], e.palette ?? 'pico8', (v) => ({ palette: v as PaletteId, ...(v === 'custom' && !e.customColors ? { customColors: ['#000000', '#ffffff'] } : {}) }), 'colours');
+      body.append(ditherPaletteControls(this.app, this.layerId!, e, (patch, label) => this.patch(i, patch, label)));
       if (adv) {
         pick('Dots', DITHER_METHODS, e.method ?? 'bayer4', (v) => ({ method: v as DitherMethod }), 'dots');
         const gray = el('button', { type: 'button', class: `lc-switch fx-on${e.gray ? ' on' : ''}`, role: 'switch', 'aria-checked': String(!!e.gray), title: 'Turn the picture grey before the colours are picked' });

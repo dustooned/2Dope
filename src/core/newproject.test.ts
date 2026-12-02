@@ -23,7 +23,8 @@ describe('new project presets', () => {
       }
     }
     expect(clampSide(1e9)).toBe(MAX_SIDE);
-    expect(clampSide(-5)).toBe(64);
+    expect(clampSide(-5)).toBe(16);
+    expect(readNewSettings({ aspect: 'custom', custom: { width: 16, height: 32 } }).custom).toEqual({ width: 16, height: 32 });
   });
 
   it('warns about pages that are heavy for an iPad, not about normal ones', () => {

@@ -4,10 +4,11 @@
  * Designed from the usual published descriptions of these methods, not from any plug-in's code.
  */
 
-export type PaletteId = 'bw' | 'gameboy' | 'cga' | 'ega' | 'c64' | 'zx' | 'pico8' | 'rgb2' | 'rgb4';
+export type PaletteId = 'bw' | 'gameboy' | 'cga' | 'ega' | 'c64' | 'zx' | 'pico8' | 'rgb2' | 'rgb4' | 'custom';
 export type DitherMethod =
   | 'none' | 'bayer2' | 'bayer4' | 'bayer8'
   | 'bayer3' | 'grid5x3' | 'grid8x1' | 'grid12x4' | 'grid1x8' | 'grid4x12' | 'diagonal5' | 'cluster8'
+  | 'woodcut' | 'crosshatch'
   | 'floyd' | 'atkinson' | 'jjn' | 'stucki' | 'burkes' | 'sierra';
 
 const hex = (s: string): [number, number, number][] => s.split(' ').map((h) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
@@ -43,6 +44,8 @@ export const DITHER_METHODS: { id: DitherMethod; label: string }[] = [
   { id: 'grid4x12', label: 'Grid dots \u00b7 tall (4\u00d712)' },
   { id: 'diagonal5', label: 'Diagonal lines (5\u00d75)' },
   { id: 'cluster8', label: 'Halftone dots (cluster 8\u00d78)' },
+  { id: 'woodcut', label: 'Woodcut lines' },
+  { id: 'crosshatch', label: 'Crosshatch shading' },
   { id: 'floyd', label: 'Scattered \u00b7 smooth (Floyd\u2013Steinberg)' },
   { id: 'atkinson', label: 'Scattered \u00b7 crisp (Atkinson)' },
   { id: 'jjn', label: 'Scattered \u00b7 soft (Jarvis)' },
@@ -51,7 +54,13 @@ export const DITHER_METHODS: { id: DitherMethod; label: string }[] = [
   { id: 'sierra', label: 'Scattered (Sierra)' },
 ];
 
-export function paletteColors(id: PaletteId): [number, number, number][] {
+/** Bounded concrete palette snapshots; invalid arrays never reach rendering or the LUT cache. */
+export function readDitherColors(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 60 || raw.some(c => typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c))) return undefined;
+  return [...new Set(raw.map(c => (c as string).toLowerCase()))];
+}
+export function paletteColors(id: PaletteId, custom?: readonly string[]): [number, number, number][] {
+  if (id === 'custom') return hex((readDitherColors(custom) ?? ['#000000', '#ffffff']).map(c => c.slice(1)).join(' '));
   return (PALETTES.find((p) => p.id === id) ?? PALETTES[0]!).colors;
 }
 
@@ -84,6 +93,8 @@ const spread = (w: number, h: number) => ranked(w, h, (x, y) => (x * 0.754877666
 
 /** Ordered (threshold) matrices: width, height, values 0..w·h-1, read tiled across the picture. */
 export const ORDERED: Partial<Record<DitherMethod, { w: number; h: number; m: Int32Array }>> = {
+  woodcut: { w: 32, h: 16, m: ranked(32, 16, (x, y) => Math.abs(Math.sin((y + 1.5 * Math.sin(x * Math.PI / 16)) * Math.PI / 8))) },
+  crosshatch: { w: 8, h: 8, m: ranked(8, 8, (x, y) => Math.min((x + y) % 8, ((x - y) % 8 + 8) % 8) + 0.1 * Math.max((x + y) % 8, ((x - y) % 8 + 8) % 8)) },
   bayer2: { w: 2, h: 2, m: bayer(2) },
   bayer4: { w: 4, h: 4, m: bayer(4) },
   bayer8: { w: 8, h: 8, m: bayer(8) },
@@ -115,11 +126,12 @@ const KERNELS: Partial<Record<DitherMethod, { div: number; k: [number, number, n
 };
 
 // nearest palette entry for a colour squashed to 5 bits per channel, built once per palette
-const luts = new Map<PaletteId, Uint8Array>();
-function lutFor(id: PaletteId): Uint8Array {
-  const hit = luts.get(id);
+const luts = new Map<string, Uint8Array>();
+function lutFor(id: PaletteId, custom?: readonly string[]): Uint8Array {
+  const key = id === 'custom' ? `custom:${custom?.join(',') ?? ''}` : id;
+  const hit = luts.get(key);
   if (hit) return hit;
-  const pal = paletteColors(id);
+  const pal = paletteColors(id, custom);
   const lut = new Uint8Array(32768);
   for (let i = 0; i < 32768; i++) {
     const r = ((i >> 10) << 3) | 4, g = (((i >> 5) & 31) << 3) | 4, b = ((i & 31) << 3) | 4;
@@ -132,7 +144,8 @@ function lutFor(id: PaletteId): Uint8Array {
     }
     lut[i] = best;
   }
-  luts.set(id, lut);
+  if (luts.size >= 32) luts.delete(luts.keys().next().value!);
+  luts.set(key, lut);
   return lut;
 }
 
@@ -143,9 +156,10 @@ const clamp255 = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
  * never changed. `gray` turns the colour to grey first. `strength` (0..1) lets the dithered result
  * mix back into the original.
  */
-export function ditherPixels(px: Uint8ClampedArray, w: number, h: number, opts: { palette: PaletteId; method: DitherMethod; gray?: boolean; strength?: number; bias?: [number, number, number] }): void {
-  const pal = paletteColors(opts.palette);
-  const lut = lutFor(opts.palette);
+export function ditherPixels(px: Uint8ClampedArray, w: number, h: number, opts: { palette: PaletteId; method: DitherMethod; gray?: boolean; strength?: number; bias?: [number, number, number]; origin?: [number, number]; customColors?: readonly string[]; threshold?: number; patternStrength?: number; patternScale?: number }): void {
+  const custom = opts.palette === 'custom' ? readDitherColors(opts.customColors) : undefined;
+  const pal = paletteColors(opts.palette, custom);
+  const lut = lutFor(opts.palette, custom);
   const mix = opts.strength ?? 1;
   const n = w * h;
   // a palette that is one colour in different brightnesses (1-bit, Game Boy) is matched by brightness
@@ -160,6 +174,10 @@ export function ditherPixels(px: Uint8ClampedArray, w: number, h: number, opts: 
   const original = mix < 1 ? Float32Array.from(work) : null;
   const pick = (r: number, g: number, b: number) => lut[((clamp255(r) >> 3) << 10) | ((clamp255(g) >> 3) << 5) | (clamp255(b) >> 3)]!;
   const ordered = ORDERED[opts.method];
+  const pattern = Math.max(0, Math.min(1, opts.patternStrength ?? 1));
+  const patternScale = Math.max(1, Math.round(opts.patternScale ?? 1));
+  const threshold = Math.max(-255, Math.min(255, opts.threshold ?? 0));
+  const [originX, originY] = opts.origin ?? [0, 0];
   // per-channel thresholds: push a channel lighter or darker before it is matched
   const [br, bg, bb] = opts.bias ?? [0, 0, 0];
   const kernel = KERNELS[opts.method];
@@ -172,9 +190,9 @@ export function ditherPixels(px: Uint8ClampedArray, w: number, h: number, opts: 
       const x = back ? w - 1 - k : k;
       const i = y * w + x;
       if (!px[i * 4 + 3]) continue;
-      let r = work[i * 3]! + br, g = work[i * 3 + 1]! + bg, b = work[i * 3 + 2]! + bb;
+      let r = work[i * 3]! + br + threshold, g = work[i * 3 + 1]! + bg + threshold, b = work[i * 3 + 2]! + bb + threshold;
       if (ordered) {
-        const m = orderedAt(ordered, x, y);
+        const m = orderedAt(ordered, Math.floor((x + originX) / patternScale), Math.floor((y + originY) / patternScale)) * pattern;
         r += m * spread; g += m * spread; b += m * spread;
       }
       const c = pal[pick(r, g, b)]!;
@@ -185,7 +203,7 @@ export function ditherPixels(px: Uint8ClampedArray, w: number, h: number, opts: 
           if (nx < 0 || nx >= w || ny >= h) continue;
           const j = ny * w + nx;
           if (!px[j * 4 + 3]) continue;
-          const f = wt / kernel.div;
+          const f = wt / kernel.div * pattern;
           work[j * 3] = work[j * 3]! + er * f; work[j * 3 + 1] = work[j * 3 + 1]! + eg * f; work[j * 3 + 2] = work[j * 3 + 2]! + eb * f;
         }
       }
@@ -198,4 +216,10 @@ export function ditherPixels(px: Uint8ClampedArray, w: number, h: number, opts: 
       }
     }
   }
+}
+
+/** A deterministic whole-cycle brightness pulse, in layer timeline ticks, with neutral frame zero. */
+export function ditherPulse(frame: number, cycle: number, strength: number): number {
+  const ticks = Math.max(1, Math.round(cycle));
+  return Math.sin((((frame % ticks) + ticks) % ticks) / ticks * Math.PI * 2) * strength;
 }

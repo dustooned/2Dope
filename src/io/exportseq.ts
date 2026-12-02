@@ -1,10 +1,11 @@
 import { videoFramesReady } from '../view/videoframes';
+import { outputSize, sampling } from './outputsize';
 import { makeCanvas } from '../brush/raster';
 import { drawVectorStroke } from '../brush/vector';
 import { paintDrawing, type Drawing, type Project } from '../core/project';
 import { strokeLength } from '../core/stroke';
 import { encodePng } from './codec';
-import { buildManifest, entryPath, framesToExport, scaledSize, type ExportOptions, type Pass, type PlannedFrame } from './exportplan';
+import { buildManifest, entryPath, framesToExport, type ExportOptions, type Pass, type PlannedFrame } from './exportplan';
 import { compLength, frameContent, isPlainFlipbook, exportComp } from '../core/comp';
 import { drawComp, releaseScratch } from '../view/composite';
 import { APP_VERSION } from './projectio';
@@ -99,7 +100,8 @@ export async function exportSequence(
   const pickSel = project.activeComp === comp.id ? selected : [];
   const pageW = composite ? comp.width : project.width;
   const pageH = composite ? comp.height : project.height;
-  const { w, h } = scaledSize(pageW, pageH, opts.scale);
+  const target = outputSize(pageW, pageH, opts, opts.scale);
+  const w = target.width, h = target.height;
 
   // frame -> unit key, and the units in first-seen order
   const frameKeys: string[] = [];
@@ -136,7 +138,7 @@ export async function exportSequence(
   const canvas = makeCanvas(w, h);
   const g = canvas.getContext('2d');
   if (!g) throw new Error('2D canvas unavailable');
-  g.imageSmoothingQuality = 'high';
+  sampling(g, opts.resampling);
 
   const bytes = new Map<string, Uint8Array>();
   let done = 0;
@@ -160,7 +162,7 @@ export async function exportSequence(
           check();
           g.setTransform(1, 0, 0, 1, 0, 0);
           g.clearRect(0, 0, w, h);
-          g.setTransform(opts.scale, 0, 0, opts.scale, 0, 0);
+          g.setTransform(w / pageW, 0, 0, h / pageH, 0, 0);
           unit.draw(g, pass);
           const key = `${unit.key}|${pass}`;
           const label = `${unit.label}, ${pass}`;

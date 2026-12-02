@@ -1005,13 +1005,16 @@ gallery.onAbout = () => showManual('about');
 // every new project starts with its setup (size, frame rate, name), the first one too; on a
 // device's very first start, the welcome screen comes first (interface, then blank or a sample)
 let firstSample: SampleId | null = null;
+let choseNewSetup = false;
 files.askNew = async () => {
   if (firstRunPending()) {
     const r = await showFirstRun(app.interfaceLevel === 'full' ? 'full' : 'simple');
     if (r.level !== app.interfaceLevel) bubbles.setLevel(r.level);
     if (r.start !== 'blank') { firstSample = r.start; return null; }
   }
-  return newUI.open(null);
+  const setup = await newUI.open(null);
+  choseNewSetup = !!setup;
+  return setup;
 };
 // Send to project: a layer (with its linked art layers) or an asset, copied into another project
 // without opening it: pick the project, then where (its start, or its asset library)
@@ -1055,7 +1058,7 @@ if (firstSample) await files.addSample(firstSample);
 // Restore the view only after the project is available; no file schema or document edits.
 try {
   const saved = localStorage.getItem(WS_KEY);
-  if (saved === 'draw' || saved === 'animate' || saved === 'time' || saved === 'motion' || saved === 'board') app.setWorkspace(saved);
+  if (!choseNewSetup && (saved === 'draw' || saved === 'animate' || saved === 'time' || saved === 'motion' || saved === 'board')) app.setWorkspace(saved);
 } catch { /* default Draw */ }
 if (!persistent) files.toast('Browser storage is unavailable here (private window?), so your work will not survive closing this tab. Export a .2dope file to keep it.');
 

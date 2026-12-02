@@ -90,3 +90,16 @@ describe('ordered matrices and per-channel thresholds', () => {
     expect(reds).toBeGreaterThan([...a].filter((_, i) => i % 4 === 0 && a[i] === 255).length);
   });
 });
+
+
+it('ordered crops retain absolute phase, including negative origins, without changing alpha', () => {
+  for (const method of Object.keys(ORDERED) as DitherMethod[]) {
+    const full = ramp(24, 16, 128, 93), crop = ramp(8, 6, 128, 93);
+    ditherPixels(full, 24, 16, { palette: 'bw', method, origin: [-8, -4] });
+    ditherPixels(crop, 8, 6, { palette: 'bw', method, origin: [-5, -2] });
+    for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) {
+      const i = (y * 8 + x) * 4, j = ((y + 2) * 24 + x + 3) * 4;
+      expect([...crop.slice(i, i + 4)]).toEqual([...full.slice(j, j + 4)]);
+    }
+  }
+});

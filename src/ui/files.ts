@@ -1,4 +1,5 @@
 import type { App } from '../app';
+import { readPurpose, type ProjectPurpose, type StartWorkspace } from '../core/projectstarter';
 import { Project } from '../core/project';
 import { referencedKeys } from '../core/residency';
 import { Autosaver } from '../io/autosave';
@@ -70,6 +71,9 @@ function fileName(name: string, ext: string): string {
 
 /** Options for a new project (the New dialog fills these in; defaults match the app today). */
 export interface NewProjectOptions {
+  purpose?: ProjectPurpose;
+  background?: string | null;
+  workspace?: StartWorkspace;
   name?: string;
   width?: number;
   height?: number;
@@ -314,6 +318,8 @@ export class FileUI {
     await this.savePreview();
     const p = new Project(opts.width ?? this.app.docW, opts.height ?? this.app.docH);
     p.name = opts.name?.trim() || 'Untitled';
+    p.purpose = readPurpose(opts.purpose);
+    if (opts.background === null || typeof opts.background === 'string' && /^#[0-9a-f]{6}$/i.test(opts.background)) p.comp.background = opts.background;
     if (opts.fps) p.fps = opts.fps;
     if (opts.frames && opts.frames > 1) p.exposures = [{ drawing: p.exposures[0]!.drawing, length: opts.frames }];
     const now = Date.now();
@@ -332,6 +338,7 @@ export class FileUI {
       thumb: null,
     };
     this.app.loadProject(p);
+    if (opts.workspace) this.app.setWorkspace(opts.workspace);
     this.autosaver.open(meta, false);
     this.previewProject = p;
     await this.store.putSetting(LAST_PROJECT, meta.id);

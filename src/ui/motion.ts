@@ -423,7 +423,7 @@ export class MotionPanel {
     this.compName.hidden = ed.crumbs().length > 1;
     this.compName.title = `${c.name} · ${c.width}×${c.height} · ${c.fps} fps`;
     const nk = ed.selectedKeys().length;
-    this.selectionInfo.textContent = ed.drawingPath ? 'Draw a path, or tap a vector line · Esc to cancel' : ed.anchorEditing ? `Anchor · tap/drag canvas · Esc to finish` : ed.pathEditing ? `Path · drag nodes/handles · Esc to finish` : ed.masks.editing ? 'Mask · drag points, handles or inside · tap a point twice: corner/smooth · Esc to finish' : !ed.selected.length ? 'No layer selected' : `${ed.selected.length === 1 ? ed.primary?.name ?? '1 layer' : `${ed.selected.length} layers`} · ${nk} key${nk === 1 ? '' : 's'}`;
+    this.selectionInfo.textContent = ed.drawingPath ? 'Draw a path, or tap a vector line · Esc to cancel' : ed.anchorEditing ? `Anchor · tap/drag canvas · Esc to finish` : ed.pathEditing ? `Path · drag nodes/handles · Esc to finish` : ed.masks.draft ? 'Draw mask · tap: corner · drag: curve · tap the first point or Enter to close · Delete: last point · Esc to cancel' : ed.masks.editing ? 'Mask · drag points, handles or inside · tap the edge: add a point · tap a point twice: corner/smooth · Delete: remove point · Esc to finish' : !ed.selected.length ? 'No layer selected' : `${ed.selected.length === 1 ? ed.primary?.name ?? '1 layer' : `${ed.selected.length} layers`} · ${nk} key${nk === 1 ? '' : 's'}`;
     this.renderCrumbs();
     const cur = ed.easingOfSelection();
     for (const [e, b] of this.easeBtns) b.setAttribute('aria-pressed', String(ed.keys.size ? cur === e : ed.lastEase === e));
@@ -1379,6 +1379,7 @@ export class MotionPanel {
       { title: 'Shape masks' },
       { label: 'Add rectangle mask', icon: 'editpoints', disabled: !MaskEditor.eligible(ed.primary) || !!ed.primary?.locked, run: () => { if (ed.masks.add('rect')) this.inspector.openMasks(); } },
       { label: 'Add ellipse mask', disabled: !MaskEditor.eligible(ed.primary) || !!ed.primary?.locked, run: () => { if (ed.masks.add('ellipse')) this.inspector.openMasks(); } },
+      { label: 'Draw a mask with the pen', icon: 'draw', disabled: !MaskEditor.eligible(ed.primary) || !!ed.primary?.locked, checked: !!ed.masks.draft, run: () => { if (ed.masks.draft) ed.masks.stop(); else if (ed.masks.startDrawing()) this.inspector.openMasks(); } },
       { label: ed.masks.editing ? 'Done editing the mask' : 'Masks in the Inspector…', disabled: !MaskEditor.eligible(ed.primary), checked: !!ed.masks.editing, run: () => { if (ed.masks.editing) ed.masks.stop(); else this.inspector.openMasks(); } },
       { title: 'Camera' },
       { label: 'Camera move…', icon: 'camera', disabled: !this.openCameraMove, run: () => this.openCameraMove?.() },

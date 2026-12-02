@@ -1,0 +1,36 @@
+import { el } from './dom';
+import type { ExportKind, ProjectPurpose } from '../core/projectstarter';
+
+// Small original vector studies: examples of the workflow, never inserted into a project.
+const robot = (x: number, y: number, scale = 1, step = 0) => `<g transform="translate(${x} ${y}) scale(${scale})"><ellipse cx="0" cy="27" rx="21" ry="4" fill="#151826" opacity=".28"/><path d="M-9 13l${-5-step} 12m23-12l${5+step} 12" stroke="#ffe8aa" stroke-width="6" stroke-linecap="round"/><rect x="-20" y="-21" width="40" height="40" rx="14" fill="#ffd177"/><path d="M-13-20q13-14 26 0" stroke="#fff0bc" stroke-width="4" fill="none"/><rect x="-15" y="-9" width="30" height="16" rx="8" fill="#323047"/><circle cx="-6" cy="-1" r="3" fill="#fff4d2"/><circle cx="6" cy="-1" r="3" fill="#fff4d2"/><path d="M-21 1l-8 ${8+step}m50-8l8 ${-8-step}" stroke="#ffd177" stroke-width="5" stroke-linecap="round"/></g>`;
+const landscape = `<circle cx="179" cy="29" r="19" fill="#f4c781"/><path d="M0 83L56 31l59 60 46-41 79 49v31H0" fill="#6d7899"/><path d="M0 110l87-55 56 58 45-36 52 28v25H0" fill="#444d70"/><path d="M0 124l66-28 73 30 57-19 44 16v7H0" fill="#30394f"/>`;
+const timeline = `<g fill="#b4a8f4"><rect x="24" y="106" width="52" height="7" rx="3"/><rect x="80" y="106" width="38" height="7" rx="3"/><rect x="122" y="106" width="65" height="7" rx="3"/></g><path d="M95 101v17" stroke="#ffc6b9" stroke-width="2"/>`;
+function picture(body: string, background = '#282c43'): HTMLElement {
+  const wrap = el('span', { class: 'starter-art', 'aria-hidden': 'true' });
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 240 130'); svg.setAttribute('focusable', 'false');
+  // All markup here is static or internally generated numeric geometry, never user input.
+  svg.innerHTML = `<rect width="240" height="130" fill="${background}"/>${body}`;
+  wrap.append(svg); return wrap;
+}
+export function starterArt(id: string, purpose: ProjectPurpose): HTMLElement {
+  if (id === 'custom') return picture('<g fill="none" stroke="#aab3c7" stroke-width="2"><rect x="69" y="23" width="102" height="82" rx="3" stroke-dasharray="5 5"/><path d="M120 51v26m-13-13h26"/></g>', '#252a37');
+  if (id.includes('background')) return picture(landscape, '#abb4c7');
+  if (id === 'pixel-sprite') return picture('<path d="M85 35h14V21h42v14h14v56h-14v14h-14V91h-14v14H99V91H85Z" fill="#b6cba8"/><path d="M99 49h14v14H99zm28 0h14v14h-14z" fill="#263c41"/><path d="M42 108h156M42 22v86M198 22v86" stroke="#a6bcaa" opacity=".3" stroke-dasharray="3 5"/>', '#34494a');
+  if (id === 'sprite') return picture([0,1,2,3].map((i) => robot(38+i*55, 62, .8, i%2 ? 3 : -1)).join('') + '<path d="M26 106h188m-8-4l8 4-8 4" fill="none" stroke="#8eb9ad" stroke-width="2"/>', '#2a4242');
+  if (id === 'game-effect') return picture('<g fill="none" stroke-linejoin="round"><path d="M137 15L81 73h36l-13 42 56-65h-37Z" fill="#ffd177" stroke="#ffeabb" stroke-width="3"/><path d="M59 30l9 10m-13 42h12m111-57l-8 11m12 50l10 5" stroke="#aad9c2" stroke-width="3"/></g>', '#2c4545');
+  if (id === 'game-prop') return picture('<path d="M90 32h60l20 28-50 48-50-48Z" fill="#9ad8ca"/><path d="M90 32l30 76 30-76m-80 28h100M90 32l30 28 30-28" fill="none" stroke="#d2f4d8" stroke-width="2"/>', '#2c4545');
+  if (purpose === 'board') return picture([0,1,2].map(i => `<g transform="translate(${14+i*76} 21)"><rect width="68" height="65" rx="3" fill="#434550"/><path d="M6 55l22-25 12 13 12-20 10 32" fill="none" stroke="#c0b7a5" stroke-width="2"/><path d="M4 78h43m-43 7h58" stroke="#77736f" stroke-width="3"/></g>`).join(''), '#2c2b30');
+  if (purpose === 'comic') return picture(`<rect x="15" y="13" width="147" height="104" rx="4" fill="#67608b"/><rect x="169" y="13" width="56" height="104" rx="4" fill="#454262"/>${robot(91,77,.9)}<path d="M34 24h76q8 0 8 8v18q0 8-8 8H75l-12 10 3-10H34q-8 0-8-8V32q0-8 8-8Z" fill="#eee2d4"/><path d="M38 37h61m-61 9h41" stroke="#97909f" stroke-width="3"/><path d="M181 35h30m-30 10h24" stroke="#aaa0c7" stroke-width="3"/>`, '#2d293e');
+  if (purpose === 'motion') return picture(`<g fill="none" stroke="#ac9ac8" opacity=".6"><path d="M18 80q40-76 92-25t110 11" stroke-dasharray="4 4"/><rect x="46" y="26" width="149" height="67"/></g><path d="M66 46h109M66 62h81M66 78h99" stroke="#eee0bb" stroke-width="8"/><g fill="#c7a7ee"><rect x="42" y="22" width="7" height="7"/><rect x="192" y="90" width="7" height="7"/></g>${timeline}`, '#3d3149');
+  if (purpose === 'animation') return picture(`${robot(71,62,.95,-2)}${robot(157,62,1,3)}<path d="M24 22h192M24 93h192" stroke="#8e83b5" opacity=".5" stroke-dasharray="5 4"/>${timeline}`, '#393451');
+  return picture(`${landscape}${robot(115,82,1.1)}<path d="M32 19l3 7 8 1-6 5 1 8-6-4-7 4 2-8-6-5 8-1Z" fill="#ffebbc"/>`, '#9caec2');
+}
+export function exportArt(kind: ExportKind): HTMLElement {
+  if (kind === 'sprite') return picture(Array.from({length:8},(_,i) => `<rect x="${24+i%4*49}" y="${17+Math.floor(i/4)*49}" width="44" height="44" rx="3" fill="#455d60"/>${robot(46+i%4*49,40+Math.floor(i/4)*49,.47,i%2*3)}`).join(''), '#293b40');
+  if (kind === 'board' || kind === 'animatic') return starterArt('storyboard', 'board');
+  if (kind === 'picture') return picture(landscape,'#a6b1c4');
+  if (kind === 'blender') return picture('<path d="M120 22l57 31v50l-57 27-57-27V53Z" fill="#8b6752"/><path d="M63 53l57 29 57-29m-57 29v48m0-108v60" fill="none" stroke="#f1c69c" stroke-width="2"/>','#3d3331');
+  if (kind === 'frames' || kind === 'backup') return picture('<g stroke="#bcb3dc" stroke-width="2"><rect x="83" y="20" width="91" height="84" rx="4" fill="#635b78"/><rect x="73" y="28" width="91" height="84" rx="4" fill="#4c475f"/><rect x="63" y="36" width="91" height="84" rx="4" fill="#373348"/></g><path d="M83 63h50m-50 13h38m-38 13h50" stroke="#bcb3dc" stroke-width="4"/>', '#2c293c');
+  return picture(`<rect x="42" y="19" width="156" height="91" rx="8" fill="#5a526f"/><path d="M109 42l34 23-34 23Z" fill="#e2c9e9"/>${kind === 'gif' || kind === 'apng' ? '<path d="M177 70a59 59 0 01-99 41m0 0h19m-19 0v-16" fill="none" stroke="#d6b4d8" stroke-width="3"/>' : ''}`, '#302a40');
+}

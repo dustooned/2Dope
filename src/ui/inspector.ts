@@ -1,3 +1,4 @@
+import { ditherPaletteControls } from './ditherpalette';
 import { linkedScale, stepScale } from '../core/valueedit';
 import type { App } from '../app';
 import { isAnimated, valueAt, type Vec2 } from '../core/anim';
@@ -150,7 +151,7 @@ export class MotionInspector {
     }
     const tabs = this.tabsOf(l);
     const tab = tabs.includes(this.tab) ? this.tab : tabs.includes('transform') ? 'transform' : 'layer';
-    const shape = `${l.id}|${this.ed.comp.id}|${this.ed.rev}|${tab}|${tabs.join(',')}|${this.ed.throughCamera}|${this.ed.pathEditing}${tab === 'mask' ? `|${this.ed.masks.editing}|${this.ed.autoKey}|${app.frame}` : ''}`;
+    const shape = `${l.id}|${this.ed.comp.id}|${this.ed.rev}|${tab}|${tabs.join(',')}|${this.ed.throughCamera}|${this.ed.pathEditing}${tab === 'mask' ? `|${this.ed.masks.editing}|${this.ed.masks.point}|${this.ed.masks.draft?.path.points.length ?? '-'}|${this.ed.autoKey}|${app.frame}` : ''}`;
     if (shape !== this.shape && !this.scrubbing) {
       this.shape = shape;
       this.build(l, tabs, tab);
@@ -706,6 +707,15 @@ export class MotionInspector {
     const full = l.locked || masks.length >= MAX_MASKS;
     this.button(add, 'Add rectangle mask', () => { ed.select(l.id); mk.add('rect'); }, full).dataset.maskAdd = 'rect';
     this.button(add, 'Add ellipse mask', () => { ed.select(l.id); mk.add('ellipse'); }, full).dataset.maskAdd = 'ellipse';
+    this.button(add, 'Draw mask with the pen', () => { ed.select(l.id); mk.startDrawing(); }, full || !!mk.draft).dataset.maskAdd = 'pen';
+    if (mk.draft?.layer === l.id) {
+      const n = mk.draft.path.points.length;
+      box.append(el('p', { class: 'hint', 'data-mask-draft': '' }, `Drawing a mask (${n} point${n === 1 ? '' : 's'}): tap for a corner, press and drag for a curve, tap the first point or Finish to close. Delete takes back the last point; Esc cancels.`));
+      const row = this.actions(box);
+      this.button(row, 'Finish mask', () => mk.finishDrawing(), n < 3).dataset.maskFinish = '';
+      this.button(row, 'Remove last point', () => mk.removeLastPoint(), n === 0);
+      this.button(row, 'Cancel', () => mk.stop());
+    }
     masks.forEach((m, i) => {
       const g = this.group(box, `${m.name}${m.visible ? '' : ' (off)'}`, masks.length <= 2 || mk.editing === m.id);
       g.dataset.mask = m.id;
@@ -713,6 +723,11 @@ export class MotionInspector {
       const editing = mk.editing === m.id;
       const edit = this.button(row, editing ? 'Done editing' : 'Edit on canvas', () => { ed.select(l.id); mk.start(editing ? null : m.id); this.app.requestRender(); }, l.locked);
       edit.setAttribute('aria-pressed', String(editing)); edit.dataset.maskEdit = m.id;
+      if (editing) {
+        const pts = m.path.value.points.length;
+        g.append(el('p', { class: 'hint' }, mk.point === null ? `${pts} points. Tap the edge to add a point; tap a point to select it.` : `Point ${mk.point + 1} of ${pts} selected.`));
+        this.button(row, 'Delete point', () => mk.deleteSelectedPoint(), l.locked || mk.point === null || pts <= 3).dataset.maskDeletePoint = m.id;
+      }
       const keyed = mk.pathKeyed(l, m);
       const key = this.button(row, keyed ? '◆ Outline keyed here' : '◇ Key outline', () => mk.togglePathKey(l.id, m.id), l.locked);
       key.setAttribute('aria-pressed', String(keyed)); key.title = keyed ? 'Remove the outline key at the playhead' : 'Key the outline at the playhead (Auto-key does this as you edit)'; key.dataset.maskKey = m.id;
@@ -752,13 +767,20 @@ export class MotionInspector {
       }
       if (e.type === 'texture') this.select(g, 'Look', TEXTURE_STYLES.map((t) => [t.id, t.label] as const), e.style ?? 'paper', (v) => this.setEffect(l, e.id, (y) => { y.style = v; }, `Texture ${v}`), locked);
       if (e.type === 'dither') {
-        this.select(g, 'Colours', PALETTES.map((p) => [p.id, p.label] as const), e.palette ?? 'pico8', (v) => this.setEffect(l, e.id, (y) => { y.palette = v; }, 'Retro pixels colours'), locked);
+        this.select(g, 'Colours', [...PALETTES.map((p) => [p.id, p.label] as const), ['custom', 'Custom palette'] as const], e.palette ?? 'pico8', (v) => this.setEffect(l, e.id, (y) => { y.palette = v; if (v === 'custom' && !y.customColors) y.customColors = ['#000000', '#ffffff']; }, 'Retro pixels colours'), locked);
         this.select(g, 'Dots', DITHER_METHODS.map((p) => [p.id, p.label] as const), e.method ?? 'bayer4', (v) => this.setEffect(l, e.id, (y) => { y.method = v; }, 'Retro pixels dots'), locked);
         this.check(g, 'Grey first', !!e.gray, (v) => this.setEffect(l, e.id, (y) => { y.gray = v; }, 'Retro pixels grey'), locked);
+        g.append(ditherPaletteControls(this.app, l.id, e, (patch, label) => this.setEffect(l, e.id, y => Object.assign(y, patch), label), locked));
       }
       for (const x of def.extras ?? []) {
         if (x.kind === 'choice') this.select(g, x.label, x.options.map((o) => [o.id, o.label] as const), String(param<string>(e, x.key)), (v) => this.setEffect(l, e.id, (y) => { y.params = { ...y.params, [x.key]: v }; }, `${name} ${x.label.toLowerCase()}`), locked);
         else if (x.kind === 'toggle') this.check(g, x.label, !!param<boolean>(e, x.key), (v) => this.setEffect(l, e.id, (y) => { y.params = { ...y.params, [x.key]: v }; }, `${name} ${x.label.toLowerCase()}`), locked);
+        else if (x.kind === 'number') {
+          const row = el('label', { class: 'mi-field' }), input = el('input', { type: 'number', min: String(x.min), max: String(x.max), step: '1', 'aria-label': x.label });
+          input.value = String(param<number>(e, x.key)); input.disabled = locked;
+          input.addEventListener('change', () => { const value = Math.round(Math.max(x.min, Math.min(x.max, Number(input.value) || x.def))); this.setEffect(l, e.id, y => { y.params = { ...y.params, [x.key]: value }; }, `${name} ${x.label.toLowerCase()}`); });
+          row.append(el('span', {}, `${x.label}${x.unit}`), input); g.append(row);
+        }
         else if (x.kind === 'color') this.colour(g, x.label, String(param<string>(e, x.key) || x.def), (v) => this.setEffect(l, e.id, (y) => { y.params = { ...y.params, [x.key]: v }; }, `${name} ${x.label.toLowerCase()}`), locked);
         else if (x.kind === 'asset') {
           const assets = [...this.app.project.comps.values()].filter((c) => c.asset);
