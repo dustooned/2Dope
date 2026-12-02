@@ -15,66 +15,64 @@
     <button type="button" id="dock" class="dock" data-icon="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu: files, view, interface">Menu</button>
     <div id="menu" class="menu" role="menu" hidden>
       <img class="menu-logo" src="/logo.svg" alt="" width="40" height="40" />
-      <section>
-        <h3>Help</h3>
-        <div class="menu-grid">
-          <button type="button" data-menu="ask" title="Find a tool, effect or help page from a word you remember">Ask</button>
-          <button type="button" data-menu="manual" title="How everything works, in plain steps (?)">Manual</button>
-          <button type="button" data-menu="offline" title="Use 2Dope with no internet: install it on this device">Offline</button>
-          <button type="button" data-menu="updates" class="news-btn" title="What changed in 2Dope lately">What’s new</button>
-        </div>
-      </section>
-      <section>
-        <h3>Project</h3>
-        <div class="menu-grid">
-          <button type="button" data-file="projects" title="All your projects and folders on this device">Projects…</button>
-          <button type="button" data-file="new" title="Start a new project (this one stays saved in Projects)">New project</button>
+      <!-- UX plan step 3: three big actions, the project's files, then four groups that open in place -->
+      <div class="menu-big">
+        <button type="button" data-file="new" data-icon="plus" title="Start a new project (this one stays saved in Projects)">New project</button>
+        <button type="button" data-file="projects" data-icon="gallery" title="All your projects and folders on this device">Projects</button>
+        <button type="button" data-menu="export-hub" data-icon="export" title="Share and export: video, GIF, pictures, Blender, a .2dope backup">Share</button>
+      </div>
+      <section class="menu-project" aria-label="This project">
+        <div class="menu-grid three">
           <button type="button" data-file="versions" title="Restore points of this project">Versions…</button>
+          <button type="button" data-file="open" title="Bring a .2dope file, or a zip of .2dope files, into your projects">Import .2dope…</button>
           <button type="button" data-file="save" title="Download a .2dope file: a backup you keep, or to move to another device">Export .2dope</button>
-          <button type="button" data-file="open" title="Bring a .2dope file into your projects">Import .2dope…</button>
-          <button type="button" data-menu="import-media" data-icon="import">Import media…</button>
-          <button type="button" data-menu="paste-media" data-icon="paste">Paste</button>
-          <button type="button" data-menu="copy-visible" data-icon="copy">Copy Visible</button>
+        </div>
+        <button type="button" class="menu-more" data-group="exports" aria-expanded="false" aria-controls="mg-exports">More exports</button>
+        <div class="menu-grid menu-panel" id="mg-exports" hidden>
           <button type="button" data-action="export" title="Export this frame as PNG with alpha">Export frame (PNG)</button>
           <button type="button" data-menu="export-seq" title="Export the whole shot as PNG sequences">Export sequence…</button>
-          <button type="button" data-menu="export-hub">Share and export…</button>
           <button type="button" data-menu="export-video" title="Save a video of the whole shot">Export video…</button>
           <button type="button" data-menu="blender" title="A package Blender opens with the 2Dope add-on: image planes, camera, precomps, keyframes">Export for Blender</button>
         </div>
         <input id="openfile" type="file" accept=".2dope,.zip,.json,application/zip,application/json" hidden />
         <p class="menu-note"><span id="storage" class="readout"></span></p>
       </section>
-      <section>
-        <h3>View</h3>
+      <div class="menu-groups" role="group" aria-label="More in the menu">
+        <button type="button" class="menu-group" data-group="view" aria-expanded="false" aria-controls="mg-view">View</button>
+        <button type="button" class="menu-group" data-group="drawing" aria-expanded="false" aria-controls="mg-drawing">Drawing</button>
+        <button type="button" class="menu-group" data-group="interface" aria-expanded="false" aria-controls="mg-interface">Interface and device</button>
+        <button type="button" class="menu-group" data-group="help" aria-expanded="false" aria-controls="mg-help">Help</button>
+      </div>
+      <section class="menu-panel" id="mg-view" aria-label="View" hidden>
         <div class="menu-grid four">
           <button type="button" data-action="fit" title="Fit (F)">Fit</button>
-          <button type="button" data-action="actual" title="100% (1)">100%</button>
+          <button type="button" data-action="actual" title="100% (Shift+1)">100%</button>
           <button type="button" data-action="rotate0" title="Reset rotation (0)">0°</button>
           <button type="button" data-action="flip" title="Flip view (H)">Flip</button>
         </div>
         <p class="menu-note"><span id="viewinfo" class="readout"></span></p>
       </section>
-      <section>
-        <h3>Drawing</h3>
+      <section class="menu-panel" id="mg-drawing" aria-label="Drawing" hidden>
         <div class="menu-grid">
+          <button type="button" data-menu="import-media" data-icon="import">Import media…</button>
+          <button type="button" data-menu="paste-media" data-icon="paste">Paste</button>
+          <button type="button" data-menu="copy-visible" data-icon="copy">Copy Visible</button>
           <button type="button" data-action="clear" title="Clear this drawing (undoable)">Clear drawing</button>
-          <span id="finger"></span>
-        </div>
-      </section>
-      <section>
-        <h3>Interface</h3>
-        <div class="menu-grid">
-          <button type="button" data-menu="settings" data-icon="gear" title="App settings: student profiles, tools, drawing options, QuickMenu and gestures">App settings</button>
-        </div>
-        <div class="menu-grid workspaces" id="menu-ws"></div>
-        <div class="menu-grid">
-          <button type="button" data-menu="backout" title="Leave the precomp you are in" hidden>⤴ Back out of comp</button>
           <button type="button" data-menu="quick" title="Quick Animate (Tab)">Quick Animate</button>
           <button type="button" data-menu="reference" data-icon="image" title="A floating window of pictures to draw from, or the whole canvas">Reference</button>
           <button type="button" data-menu="panel" title="Brush settings and X-sheet">Brush / X-sheet panel</button>
+          <span id="finger"></span>
+        </div>
+      </section>
+      <section class="menu-panel" id="mg-interface" aria-label="Interface and device" hidden>
+        <div class="menu-grid">
+          <button type="button" data-menu="settings" data-icon="gear" title="App settings: student profiles, tools, drawing options, QuickMenu and gestures">App settings</button>
+          <button type="button" data-menu="backout" title="Leave the precomp you are in" hidden>⤴ Back out of comp</button>
           <button type="button" data-menu="bar" title="Show or hide the toolbar">Toolbar on/off</button>
           <button type="button" data-action="hide" title="Hide everything but this menu button (Shift+Tab, four-finger tap)">Hide / show interface</button>
         </div>
+        <h3>Modes</h3>
+        <div class="menu-grid workspaces" id="menu-ws"></div>
         <h3>Device</h3>
         <div class="menu-grid three" role="group" aria-label="Device mode">
           <button type="button" data-device="auto" title="Pick Lite or Full from what this device can take">Auto</button>
@@ -82,6 +80,14 @@
           <button type="button" data-device="full" title="Everything, even on a small device">Full</button>
         </div>
         <p class="menu-note" id="device-info"></p>
+      </section>
+      <section class="menu-panel" id="mg-help" aria-label="Help" hidden>
+        <div class="menu-grid">
+          <button type="button" data-menu="ask" title="Find a tool, effect or help page from a word you remember">Ask</button>
+          <button type="button" data-menu="manual" title="How everything works, in plain steps (?)">Manual</button>
+          <button type="button" data-menu="offline" title="Use 2Dope with no internet: install it on this device">Offline</button>
+          <button type="button" data-menu="updates" class="news-btn" title="What changed in 2Dope lately">What’s new</button>
+        </div>
       </section>
     </div>
     <header class="topbar">

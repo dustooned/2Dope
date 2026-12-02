@@ -656,9 +656,24 @@ document.addEventListener('keydown', (e) => {
 });
 menu.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button');
-  // a switch stays in view so its new state can be read
-  if (b && b.getAttribute('role') !== 'switch') setMenu(false);
+  // a switch stays in view so its new state can be read; a group button opens its list in place
+  if (b && b.getAttribute('role') !== 'switch' && !b.hasAttribute('aria-expanded')) setMenu(false);
 });
+// The menu's groups (View, Drawing, Interface and device, Help) open in place, one at a time;
+// More exports opens on its own. Each stays as it was left until the page reloads.
+for (const g of menu.querySelectorAll<HTMLButtonElement>('[data-group]')) {
+  g.addEventListener('click', () => {
+    const open = g.getAttribute('aria-expanded') !== 'true';
+    if (g.classList.contains('menu-group')) {
+      for (const other of menu.querySelectorAll<HTMLButtonElement>('.menu-group')) {
+        other.setAttribute('aria-expanded', 'false');
+        $(`#${other.getAttribute('aria-controls')}`).hidden = true;
+      }
+    }
+    g.setAttribute('aria-expanded', String(open));
+    $(`#${g.getAttribute('aria-controls')}`).hidden = !open;
+  });
+}
 const BAR_KEY = '2dope.m1.bar';
 const setBar = (collapsed: boolean) => {
   document.body.classList.toggle('bar-collapsed', collapsed);
@@ -686,6 +701,8 @@ function syncNews(): void {
     const news = m.hasNewUpdates();
     dock.classList.toggle('has-news', news);
     menu.querySelector('.news-btn')?.classList.toggle('has-news', news);
+    // What's new sits in Help: the dot shows on the group too
+    menu.querySelector('.menu-group[data-group="help"]')?.classList.toggle('has-news', news);
   }, () => {});
 }
 function showManual(at = 'overview'): void {
