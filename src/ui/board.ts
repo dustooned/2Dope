@@ -7,7 +7,8 @@ import { BoardTimeline } from './boardtimeline';
 import { BoardGrid } from './boardgrid';
 import { parseScript, SCRIPT_MAX_PANELS } from '../core/script';
 import { MOVE_STICKERS, SHOT_STICKERS, sceneColour, scenesOf, stickersOf, toggleMove, toggleShot } from '../core/scenes';
-import { askLongText } from './dialogs';
+import { askLongText, askText } from './dialogs';
+import { storyShots, type StoryShot } from '../core/story';
 import { attachContextMenu, showContextMenu, type CtxItem } from './contextmenu';
 import { frameMenu } from './framemenu';
 import { autoIcon, decorate, setLabel } from './icons';
@@ -61,6 +62,12 @@ export class BoardPanel {
   private readonly viewBtns: HTMLButtonElement[] = [];
   private dock: StoryDock = 'right';
   private readonly dockBtn: HTMLButtonElement;
+  private selecting = false;
+  private readonly selectBtn: HTMLButtonElement;
+  private readonly panelOptions: HTMLButtonElement;
+  private readonly selectionBar = el('div', { class: 'story-selection-bar', role: 'toolbar', 'aria-label': 'Selected story panels', hidden: '' });
+  private readonly selectionInfo = el('span', { class: 'story-selection-info', 'aria-live': 'polite' });
+  private readonly groupBtn: HTMLButtonElement;
 
   constructor(
     private readonly app: App,
@@ -112,6 +119,38 @@ export class BoardPanel {
       if (n) app.onNotice?.(`${n} panel${n > 1 ? 's' : ''} imported.`);
     });
     this.addBtn = btn('New panel', 'Add a panel after this one', () => app.board ? app.addPanel() : app.createBoard(), 'plus');
+    this.addBtn.classList.add('story-add-main');
+    this.panelOptions = btn('Panel options', 'Blank panel, duplicate with text, or next pose', () => {
+      const box = this.panelOptions.getBoundingClientRect();
+      showContextMenu(box.left, box.bottom, [
+        { title: 'Add to your story' },
+        { label: 'Blank panel', icon: 'plus', run: () => app.board ? app.addPanel() : app.createBoard() },
+        { label: 'Duplicate panels', icon: 'copy', disabled: !app.board || app.playing, run: () => app.duplicateSelection() },
+        { label: 'Next pose', icon: 'draw', disabled: !app.board || app.playing, run: () => app.nextStoryPose() },
+      ]);
+    }, 'more');
+    this.panelOptions.classList.add('icon-only', 'story-add-options'); this.panelOptions.setAttribute('aria-haspopup', 'menu');
+    this.selectBtn = btn('Select panels', 'Select several panels to duplicate, move or group into a shot', () => {
+      this.selecting = !this.selecting;
+      if (this.selecting) app.setSelection([]);
+      else { const at = Number(this.root.dataset.currentPanel ?? 0); app.goPanel(at); }
+      this.update();
+    }, 'check');
+    this.selectBtn.setAttribute('aria-pressed', 'false');
+    this.selectBtn.classList.add('icon-only', 'story-select-toggle');
+    this.selectBtn.querySelector('.lbl')!.textContent = 'Select';
+    this.groupBtn = btn('Group into shot', 'Keep neighbouring panels together as one shot', () => app.groupStoryPanels(), 'board');
+    const selectedMore = btn('Selection actions', 'Duplicate or move the selected panels', () => {
+      const r = selectedMore.getBoundingClientRect();
+      showContextMenu(r.left, r.bottom, [
+        { label: 'Duplicate panels', icon: 'copy', run: () => app.duplicateSelection() },
+        { label: 'Move earlier', icon: 'prev', run: () => app.moveSelection(-1) },
+        { label: 'Move later', icon: 'next', run: () => app.moveSelection(1) },
+        { sep: true }, { label: 'Delete panels', icon: 'trash', danger: true, run: () => app.deleteFrame() },
+      ]);
+    }, 'more'); selectedMore.classList.add('icon-only'); selectedMore.setAttribute('aria-haspopup', 'menu');
+    const done = btn('Done selecting', 'Return to drawing and writing', () => { this.selecting = false; app.goPanel(Number(this.root.dataset.currentPanel ?? 0)); this.update(); }, 'check');
+    this.selectionBar.append(this.selectionInfo, this.groupBtn, selectedMore, done);
     this.storyTools = btn('Story tools', 'Import, edit, present or animate your storyboard', () => {
       const box = this.storyTools.getBoundingClientRect(), hasBoard = !!app.board, selected = hasBoard && !!app.targets.length;
       showContextMenu(box.left, box.bottom, [
@@ -123,12 +162,14 @@ export class BoardPanel {
         { label: 'Paste a script…', icon: 'paste', run: () => void this.pasteScript() },
         { sep: true }, { title: 'Selected panels' },
         { label: 'Duplicate panels', icon: 'copy', disabled: !selected || app.playing, run: () => app.duplicateSelection() },
+        { label: 'Group into shot', icon: 'board', disabled: app.targets.length < 2 || app.playing, run: () => app.groupStoryPanels() },
         { label: 'Move earlier', icon: 'prev', disabled: !selected || app.playing, run: () => app.moveSelection(-1) },
         { label: 'Move later', icon: 'next', disabled: !selected || app.playing, run: () => app.moveSelection(1) },
         { label: 'Delete panels', icon: 'trash', disabled: !selected || app.playing, danger: true, run: () => app.deleteFrame() },
         { sep: true }, { title: 'Use this story' },
         { label: 'Present storyboard', icon: 'play', disabled: !hasBoard, run: () => this.present() },
         { label: 'Animate this shot', icon: 'flipbook', disabled: !hasBoard || app.playing, run: () => app.animateShot() },
+        { label: 'Animate whole board', icon: 'board', disabled: !hasBoard || app.playing, run: () => app.animateShot(true) },
         // a frame counter in every export of the animatic (a normal layer: Motion moves or removes it)
         { label: 'Burn in timecode', icon: 'time', disabled: !hasBoard || app.playing || app.project.comp.layers.some((l) => l.effects?.some((e) => e.type === 'timecode')), run: () => app.editor.addTimecodeLayer(false) },
       ]);
@@ -148,12 +189,13 @@ export class BoardPanel {
     transport.append(this.playBtn, this.prevBtn, this.readout, this.nextBtn);
     const heading = el('div', { class: 'story-heading' }), identity = el('div', { class: 'story-identity' });
     identity.append(el('strong', { class: 'board-title' }, 'Story'), this.info);
-    const actions = el('div', { class: 'story-actions', role: 'toolbar', 'aria-label': 'Story actions' }); actions.append(this.addBtn, this.storyTools, this.shareBtn);
+    const add = el('div', { class: 'story-add' }); add.append(this.addBtn, this.panelOptions);
+    const actions = el('div', { class: 'story-actions', role: 'toolbar', 'aria-label': 'Story actions' }); actions.append(add, this.storyTools, this.shareBtn);
     heading.append(identity, actions);
     const controls = el('div', { class: 'story-controls', role: 'toolbar', 'aria-label': 'Story views' });
-    controls.append(views, this.viewSelect);
+    controls.append(views, this.viewSelect, this.selectBtn);
     const playback = el('div', { class: 'story-playback-row' }); const extras = el('div', { class: 'story-row-end' }); extras.append(this.dockBtn, help); playback.append(transport, extras);
-    this.bar.append(heading, controls, playback);
+    this.bar.append(heading, controls, playback, this.selectionBar);
     this.grid = new BoardGrid(app, (c, id) => this.paintThumb(c, id), (i) => this.writeOn(i));
     this.navigator = new StoryNavigator(app, (c, id) => this.paintThumb(c, id));
     this.panelWorkspace.append(this.navigator.root, this.cards);
@@ -259,7 +301,8 @@ export class BoardPanel {
   update(): void {
     const app = this.app;
     const b = app.board;
-    if (this.detailProject !== app.project) { this.detailProject = app.project; this.openDetails.clear(); this.sig = ''; this.currentCard = ''; this.cards.scrollTop = 0; }
+    if (this.detailProject !== app.project) { this.detailProject = app.project; this.selecting = false; this.openDetails.clear(); this.sig = ''; this.currentCard = ''; this.cards.scrollTop = 0; }
+    this.navigator.selecting = this.selecting; this.grid.selecting = this.selecting; this.timeline.selecting = this.selecting;
     this.applyView();
     this.timeline.update();
     this.grid.update();
@@ -268,6 +311,18 @@ export class BoardPanel {
     this.playBtn.disabled = !b;
     this.shareBtn.disabled = !b;
     this.addBtn.disabled = app.playing;
+    this.panelOptions.disabled = app.playing;
+    this.selectBtn.disabled = !b || app.playing;
+    this.selectBtn.setAttribute('aria-pressed', String(this.selecting));
+    this.root.classList.toggle('story-selecting', this.selecting);
+    const selected = app.selection;
+    this.selectionBar.hidden = !b || app.playing || (!this.selecting && selected.length < 2);
+    this.selectionInfo.textContent = selected.length ? `${selected.length} selected` : 'Tap panels to select';
+    this.groupBtn.hidden = selected.length < 2;
+    if (b && storyShots(b.exposures).some(s => s.start === selected[0] && s.end === selected.at(-1) && selected.length === s.end - s.start + 1)) this.groupBtn.hidden = true;
+    this.groupBtn.disabled = selected.some((i, k) => k > 0 && i !== selected[k - 1]! + 1);
+    this.groupBtn.title = this.groupBtn.disabled ? 'Choose neighbouring panels to group' : 'Keep these panels together as one shot';
+    this.selectionBar.querySelector<HTMLButtonElement>('[aria-label="Selection actions"]')?.toggleAttribute('disabled', !selected.length);
     for (const button of this.viewBtns) button.disabled = !b;
     this.prevBtn.disabled = !b || app.playing || app.lf <= 0;
     const end = b?.exposures.reduce((n, e) => n + e.length, 0) ?? 0;
@@ -309,7 +364,7 @@ export class BoardPanel {
     const typing = this.cards.contains(document.activeElement) && (document.activeElement as HTMLElement).matches('textarea, input');
     const sig =
       `${b.id}|${fps}|${app.timeFormat}|` +
-      ex.map((e) => `${e.drawing}:${e.length}:${CAPTION_FIELDS.map((f) => e[f.key] ?? '').join(':')}:${p.drawings.get(e.drawing)?.thumbRev ?? 0}`).join('|');
+      ex.map((e) => `${e.panelId}:${e.shotId}:${e.shotName}:${e.drawing}:${e.length}:${CAPTION_FIELDS.map((f) => e[f.key] ?? '').join(':')}:${p.drawings.get(e.drawing)?.thumbRev ?? 0}`).join('|');
     if (sig !== this.sig && !typing) {
       this.sig = sig;
       this.rebuild();
@@ -318,7 +373,8 @@ export class BoardPanel {
     const cur = app.lf;
     let current = ex.length - 1, clock = 0;
     for (let i = 0; i < ex.length; i++) { clock += ex[i]!.length; if (cur < clock) { current = i; break; } }
-    this.canvasStatus.replaceChildren(el('strong', {}, `Sketch · Panel ${current + 1} / ${ex.length}`), el('span', {}, ex[current]?.shot || 'Draw on the canvas · write in Story'));
+    const shot = storyShots(ex).find(s => current >= s.start && current <= s.end);
+    this.canvasStatus.replaceChildren(el('strong', {}, `Sketch · Panel ${current + 1} / ${ex.length}`), el('span', {}, shot?.name || ex[current]?.shot || 'Draw on the canvas · write in Story'));
     this.navigator.update(current);
     this.root.dataset.currentPanel = String(current);
     const cardKey = `${app.project.activeComp}:${current}`;
@@ -339,6 +395,7 @@ export class BoardPanel {
     const frag = document.createDocumentFragment();
     let startAt = b.start;
     const scenes = scenesOf(b.exposures.map((x) => x.shot));
+    const shots = storyShots(b.exposures);
     b.exposures.forEach((e, i) => {
       if (i > 0) startAt += b.exposures[i - 1]!.length;
       const card = el('div', { class: 'bcard', role: 'listitem', 'data-i': String(i) });
@@ -377,6 +434,15 @@ export class BoardPanel {
       });
       head.append(more);
       card.append(head);
+      const shot = shots.find(s => i >= s.start && i <= s.end);
+      if (shot) {
+        const context = el('div', { class: 'story-shot-context' });
+        const label = el('button', { type: 'button', title: 'Select every panel in this shot', 'aria-label': `Select ${shot.name}` }, shot.name);
+        label.onclick = () => app.selectStoryShot(i);
+        const options = el('button', { type: 'button', class: 'icon-only', 'aria-label': `${shot.name} options`, 'aria-haspopup': 'menu' }, 'More'); decorate(options, 'more');
+        options.onclick = () => this.shotMenu(shot, options);
+        context.append(label, el('span', {}, `${shot.end - shot.start + 1} panels · ${app.fmtDur(shot.frames)}`), options); card.append(context);
+      }
       // the picture: tap to go to this panel (the canvas above draws on it)
       const thumb = el('canvas', { class: 'bthumb', width: '192', height: String(Math.round((192 * p.height) / p.width)), role: 'img', 'aria-label': `Panel ${i + 1} picture`, title: 'Go to this panel (draw on it above)' });
       this.paintThumb(thumb, e.drawing);
@@ -387,7 +453,7 @@ export class BoardPanel {
       // the dialogue lines first (what the animatic subtitles), then the other captions
       card.append(this.dialogueBlock(i, e.dialogue, e.length));
       const details = el('details', { class: 'story-panel-details' });
-      const detailKey = `${p.activeComp}:${e.drawing}`;
+      const detailKey = `${p.activeComp}:${e.panelId ?? e.drawing}`;
       details.open = this.openDetails.has(detailKey);
       details.append(el('summary', {}, 'Panel details'));
       details.addEventListener('toggle', () => { if (!details.isConnected) return; if (details.open) this.openDetails.add(detailKey); else this.openDetails.delete(detailKey); });
@@ -580,6 +646,22 @@ export class BoardPanel {
    * Shot and camera stickers: tap a shot type (one per panel) or camera moves (any number). They
    * write the Camera / framing words, so they print in the storyboard PDF; typed words stay.
    */
+  private shotMenu(shot: StoryShot, button: HTMLElement): void {
+    const app = this.app, project = app.project, comp = app.project.comp;
+    const box = button.getBoundingClientRect();
+    showContextMenu(box.left, box.bottom, [
+      { title: shot.name },
+      { label: 'Select shot', icon: 'board', run: () => app.selectStoryShot(shot.start) },
+      { label: 'Rename shot…', icon: 'edit', run: async () => {
+        const value = await askText('Name this shot', shot.name, 'Save');
+        if (value !== null && project === app.project && comp === app.project.comp) app.renameStoryShot(shot.id, value);
+      } },
+      { label: 'Move shot earlier', icon: 'prev', disabled: shot.start === 0, run: () => { app.selectStoryShot(shot.start); app.moveSelection(-1); } },
+      { label: 'Move shot later', icon: 'next', disabled: shot.end === app.board!.exposures.length - 1, run: () => { app.selectStoryShot(shot.start); app.moveSelection(1); } },
+      { sep: true }, { label: 'Ungroup shot', run: () => app.ungroupStoryShot(shot.id) },
+    ]);
+  }
+
   private stickers(i: number, camera: string | undefined): HTMLElement {
     const app = this.app;
     const on = stickersOf(camera);

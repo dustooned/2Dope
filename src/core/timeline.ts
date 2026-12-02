@@ -4,6 +4,10 @@
  * All functions are pure and return new arrays, so undo just keeps the old array.
  */
 export interface Exposure {
+  /** Story editorial identity and optional contiguous shot membership (format 20). */
+  panelId?: string;
+  shotId?: string;
+  shotName?: string;
   drawing: string;
   length: number;
   /** Optional text on the exposure sheet (dialogue, an action note). It travels with the drawing. */
@@ -345,7 +349,7 @@ export function normalize(ex: Exposure[]): Exposure[] {
   let changed = false;
   for (const e of ex) {
     const last = out[out.length - 1];
-    if (last && last.drawing === e.drawing) {
+    if (last && last.drawing === e.drawing && !last.panelId && !e.panelId) {
       // the first keeps its captions; an empty field takes the second's
       const merged: Exposure = { ...last, length: last.length + e.length };
       for (const f of CAPTION_FIELDS) if (!merged[f.key] && e[f.key]) merged[f.key] = e[f.key];
@@ -372,7 +376,7 @@ export function exposeAt(ex: Exposure[], frame: number, drawing: string): Exposu
   if (l.offset === 0) {
     out[l.index] = { ...cur, drawing };
   } else {
-    out.splice(l.index, 1, { ...cur, length: l.offset }, { drawing, length: cur.length - l.offset });
+    out.splice(l.index, 1, { ...cur, length: l.offset }, { drawing, length: cur.length - l.offset, ...(cur.shotId ? { shotId: cur.shotId, ...(cur.shotName ? { shotName: cur.shotName } : {}) } : {}) });
   }
   return normalize(out);
 }

@@ -220,7 +220,7 @@ export class AudioTracks {
       if (!board || !at) { app.onNotice?.('Move the playhead onto a storyboard panel first.'); return; }
       const drawing = board.exposures[at.index]!.drawing;
       const occurrence = board.exposures.slice(0, at.index).filter(e => e.drawing === drawing).length;
-      change({ link: { layer: board.id, drawing, occurrence, offset: clip.start - board.start - at.start } });
+      change({ link: { layer: board.id, drawing, occurrence, offset: clip.start - board.start - at.start, ...(board.exposures[at.index]!.panelId ? { panelId: board.exposures[at.index]!.panelId } : {}) } });
     });
     button('Split at the playhead', () => this.splitClip(clip.id));
     button('Duplicate', () => this.duplicateClip(clip.id));

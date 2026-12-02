@@ -1,5 +1,32 @@
 # Browser rendering checks
 
+## Story panel identity and optional shots
+
+`/tests/storygroups.html` checks independent art/text duplicates, Next pose, touch selection,
+grouping and duration totals, naming, session-only collapse, whole-shot moves, Story clipboard,
+stable audio links through reorder/delete/Undo, capture and standalone archive round trips,
+cut/paste identity, repeat/split IDs, scattered-selection refusal, ungrouping, scoped animation
+handoff and reachable 44px header controls. `/tests/storygroups-responsive.html` repeats the
+15 checks at 375×812, 768×1024, 812×375 and 1180×820. Use an isolated origin; physical iPad and
+Pencil checks remain separate. `core/story.test.ts` covers migration, native timing model
+invariants and schema validation. Existing Story UI/dock/export fixtures remain required.
+
+The real-app drawing benchmark (`drawperf`) waits for FileUI startup and cancels New project
+on its disposable test origin before measuring. It selects the workspace through App so hidden
+toolbar buttons or restored device workspace preferences cannot invalidate the drawing workload.
+
+## Creative Retro pixels
+
+`/tests/ditherplus.html` checks deterministic pulse animation and cycle closure on a held
+soft-alpha drawing, Hard edges, custom-palette cache invalidation for ordered and diffusion
+methods, all eight exported sprite cells against direct native renders from a mid-cycle
+excerpt, standalone/portable preset round trips, extraction from parked pre-effect source
+frames, cancellation/failed-pin cleanup, render memory refusal, concurrent-job refusal and
+retry, real Effects controls/Undo/Redo/input validation, stale or closed-panel extraction,
+and Inspector palette/pulse controls. Run on an isolated origin. Original Bayer, woodcut,
+crosshatch and custom-color specimens at the bottom support visual review. A 375×812 capture
+also checks the custom editor fits the floating Effects sheet; physical iPad remains separate.
+
 ## Brush memory, Favorites and Recent
 
 Open `/tests/brushprefs.html` on an isolated origin. The real App/Sidebar/BrushLibrary checks

@@ -11,6 +11,20 @@ import { showCustomize } from './customize';
  */
 export function frameMenu(app: App, extra: CtxItem[] = []): CtxItem[] {
   const n = app.targets.length;
+  if (app.workspace === 'board') return [
+    { title: n > 1 ? `${n} panels` : 'Panel' },
+    { label: 'Blank panel', icon: 'plus', run: () => app.addPanel() },
+    { label: 'Duplicate panels', icon: 'copy', run: () => app.duplicateSelection() },
+    { label: 'Next pose', icon: 'draw', disabled: n !== 1, run: () => app.nextStoryPose() },
+    { sep: true },
+    { label: 'Group into shot', icon: 'board', disabled: n < 2, run: () => app.groupStoryPanels() },
+    { label: 'Copy panels', run: () => app.copySelection(), hint: 'Ctrl+C' },
+    { label: 'Paste panels', disabled: !app.clipboard.length, run: () => app.paste(), hint: 'Ctrl+V' },
+    { label: 'Move earlier', run: () => app.moveSelection(-1) },
+    { label: 'Move later', run: () => app.moveSelection(1) },
+    ...extra,
+    { sep: true }, { label: 'Delete panels', danger: true, run: () => app.deleteFrame() },
+  ];
   const roles = ROLES.map((r) => ({ label: r === 'key' ? 'Key' : r === 'breakdown' ? 'Breakdown' : 'In-between', title: `Mark as ${r}`, run: () => app.setRole(r) }));
   const holds = [1, 2, 3, 4, 6, 8].map((k) => ({ label: `${k}`, title: `Show for ${k} frame${k > 1 ? 's' : ''}`, run: () => app.setExposure(k) }));
   // splitting needs the playhead inside a held drawing (not on its first frame)

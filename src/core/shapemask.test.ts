@@ -176,7 +176,7 @@ describe('shape masks in project files', () => {
     const { c } = make();
     const old = validateProjectFile(file(JSON.parse(JSON.stringify(compFile(c).layers[0])), 18));
     expect(old.schema).toBe(SCHEMA);
-    expect(SCHEMA).toBe(19);
+    expect(SCHEMA).toBeGreaterThanOrEqual(19);
     expect(() => validateProjectFile(file(JSON.parse(JSON.stringify(compFile(c).layers[0])), SCHEMA + 1))).toThrow(/newer version/);
   });
 });

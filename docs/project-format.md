@@ -1,4 +1,31 @@
-# The .2dope project format (schemas 3–19)
+# The .2dope project format (schemas 3–20)
+
+## Story panels and shots (schema 20, 2026-12-02)
+
+Board guide exposures have a stable `panelId` (allowed ID characters, at most 64 characters),
+independent of drawing IDs and displayed panel numbers. Optional `shotId` and `shotName`
+(trimmed, at most 60 characters) group consecutive panels. Captions remain separate: existing
+`shot` text and scene headings are preserved. Group timing is derived from exposure lengths.
+Panel IDs are unique within their layer; external references use layer ID plus panel ID.
+
+New, duplicate, repeated, split and pasted panels receive distinct IDs. Full Story duplicates
+copy all captions and clone artwork; Next pose copies artwork and duration with empty captions.
+Copies remap shot IDs together. Reorders preserve IDs; a separated shot fragment becomes its own
+shot. Distinct panels never normalize together solely because they share a drawing. Ungrouping
+removes group membership and preserves panel identities, captions and timing.
+
+Audio links retain the legacy `layer`, `drawing`, `occurrence` and `offset` and add optional
+`panelId`. When present it is authoritative: missing panels silence their linked clip, without
+falling back to another occurrence. Old boards receive deterministic `legacy-N` IDs on model
+load, avoiding existing IDs; old occurrence links resolve against that original order once.
+New commands use fresh UUID-based IDs allocated before History commit and retained on Redo.
+Cut/paste within the original board preserves the cut IDs when absent; copies and foreign pastes
+mint new IDs. Audio clips themselves are not duplicated with copied panels.
+
+Archives containing these identities require reader 20 so older builds refuse rather than
+silently losing groups and links. Plain projects without story identities keep their previous
+minimum schema. Library saves, restore snapshots and standalone archives use the same model.
+Collapse/selection/view state stays outside the document. No second timeline or renderer exists.
 
 ## Retro pixels palettes and motion (additive, 2026-12-01)
 

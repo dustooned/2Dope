@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Story shots responsive checks</title><body><strong id="summary">Running…</strong><ol id="results"></ol><div id="viewport"></div><script type="module">
+let passed=0,failed=0;
+for(const [width,height] of [[375,812],[768,1024],[812,375],[1180,820]]){
+ const frame=document.createElement('iframe');frame.width=width;frame.height=height;frame.src='./storygroups.html';document.querySelector('#viewport').append(frame);
+ await new Promise(resolve=>{const end=performance.now()+60000,poll=setInterval(()=>{const doc=frame.contentDocument,m=/^(\d+) passed, (\d+) failed/.exec(doc?.querySelector('#summary')?.textContent??'');if(m){clearInterval(poll);passed+=Number(m[1]);failed+=Number(m[2]);for(const item of doc.querySelectorAll('#results li'))if(item.textContent.startsWith('FAIL')){const li=document.createElement('li');li.textContent=`${item.textContent} (${width}×${height})`;document.querySelector('#results').append(li);}resolve();}else if(performance.now()>end){clearInterval(poll);failed++;const li=document.createElement('li');li.textContent=`FAIL: timed out (${width}×${height})`;document.querySelector('#results').append(li);resolve();}},200);});frame.remove();
+}
+document.querySelector('#summary').textContent=`${passed} passed, ${failed} failed`;
+</script></body></html>
