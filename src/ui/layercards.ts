@@ -778,7 +778,7 @@ export class LayerCards {
         b.addEventListener('click', () => { fn(); this.sig = ''; this.update(); });
         box.append(b);
       };
-      const flip = (key: 'clip' | 'alphaLock', label: string) => () => app.editor.edit(l[key] ? `${label} off` : label, (c) => { const x = c.layers.find((y) => y.id === l.id); if (x && x.kind === 'drawings') { if (x[key]) delete x[key]; else x[key] = true; } });
+      const flip = (key: 'clip' | 'alphaLock', label: string) => () => { const on = !l[key]; app.editor.edit(on ? label : `${label} off`, (c) => { const x = c.layers.find((y) => y.id === l.id); if (x && x.kind === 'drawings') { if (x[key]) delete x[key]; else x[key] = true; } }); app.announceLayerFlag(key, on); };
       sw('Alpha Lock', 'Brushes change only pixels that already have paint', l.alphaLock === true, flip('alphaLock', 'Alpha Lock'));
       sw('Clipping mask', 'Show this layer only where the layer below has paint', l.clip === true, flip('clip', 'Clipping mask'));
       if (l.adjust) sw('Adjustment layer', 'On: its effects change every layer below it and its own drawing is hidden. Off: it is a normal drawing layer again.', true, () => app.editor.setAdjust(l.id, false));

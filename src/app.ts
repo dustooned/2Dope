@@ -29,6 +29,7 @@ import { deformation, type TransformMode } from './core/transformmesh';
 import { brushMask, DEFAULT_FILL, fillFrom, leftoverHoles, polygonMask, prepareFill, type Area, type FillMap, type FillOptions } from './fill/fill';
 import { currentProfile, type Profile } from './core/device';
 import { editPoint, rippleComp, rippleExposures } from './core/ripple';
+import { SYMMETRY_NAMES } from './core/onstates';
 import { MAX_MARKERS, markerAt, rippleMarkers, withMarker, type Marker } from './core/markers';
 import { durationLabel, frameLabel, type FrameFormat } from './core/timecode';
 import { compLayer, compLength, drawingsLayer, frameContent, invert, newComp, opacityAt, partOf, PART_LABEL, vectorTweenAt, worldMatrix, type BlendMode, type Comp, type CompLayer, type DrawingsLayer, type Layer, type PartName } from './core/comp';
@@ -2712,10 +2713,26 @@ export class App {
   symmetry: SymmetryMode = loadJSON<SymmetryMode>(SYMMETRY_KEY) ?? 'off';
 
   setSymmetry(m: SymmetryMode): void {
+    const changed = this.symmetry !== m;
     this.symmetry = m;
     saveJSON(SYMMETRY_KEY, m);
     this.requestRender();
     this.onToolChange();
+    if (changed) this.onNotice?.(m === 'off' ? 'Symmetry off' : `Symmetry on: ${SYMMETRY_NAMES[m]}`);
+  }
+
+  /** Motion's Auto-key: every change writes a key at the playhead. Says so, like the other switches. */
+  setAutoKey(on: boolean): void {
+    if (this.editor.autoKey === on) return;
+    this.editor.autoKey = on;
+    this.editor.onChange();
+    this.onNotice?.(on ? 'Auto-key on: every change you make writes a key here' : 'Auto-key off');
+  }
+
+  /** The sentence for a layer's Alpha Lock or Clipping mask switch (one per toggle, UX plan step 5). */
+  announceLayerFlag(key: 'clip' | 'alphaLock', on: boolean): void {
+    if (key === 'alphaLock') this.onNotice?.(on ? 'Alpha Lock on: brushes change only pixels that already have paint' : 'Alpha Lock off');
+    else this.onNotice?.(on ? 'Clipping mask on: this layer shows only where the layer below has paint' : 'Clipping mask off');
   }
 
   /** A vector line's symmetry copies (its own lines), none without symmetry. */

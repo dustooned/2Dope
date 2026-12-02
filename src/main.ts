@@ -1,6 +1,7 @@
 import { switchRow } from './ui/controls';
 import { modeButtons, slidePill } from './ui/modebar';
 import { modeArrival } from './ui/modemotion';
+import { OnStrip } from './ui/onstrip';
 import { AutoHider } from './ui/autohide';
 import { startScrollCues } from './ui/scrollcue';
 import type { SettingsPage } from './ui/settings';
@@ -868,6 +869,12 @@ app.onThumbs = () => { strip.update(); flipMode.update(); layerCards.update(); }
 const canvasViewUI = new CanvasViewUI(app, $('#stage'));
 paintingUI.addViewButton(canvasViewUI.button);
 for (const k of ['onThumbs', 'onFrameChange', 'onToolChange', 'onWorkspaceChange'] as const) app[k] = chain(app[k], () => canvasViewUI.update());
+// settings not at their usual value, in the stage corner (UX plan step 5)
+const onStrip = new OnStrip(app, $('#stage'));
+for (const k of ['onToolChange', 'onFrameChange', 'onWorkspaceChange'] as const) app[k] = chain(app[k], () => onStrip.update());
+app.editor.onChange = chain(app.editor.onChange, () => onStrip.update());
+app.history.onChange = chain(app.history.onChange, () => onStrip.update());
+onStrip.update();
 // last, once every bar has its new tools: they arrive (docs/DRAW-ENTRY-MOTION-2026-11-29.md)
 const arrive = modeArrival(app.workspace, () => app.reduceMotion());
 app.onWorkspaceChange = chain(app.onWorkspaceChange, () => arrive(app.workspace));

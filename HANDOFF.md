@@ -2,6 +2,19 @@
 
 ## Current state (2026-11-30) — read this first
 
+### See what is switched on (2026-12-01, UX plan step 5, pushed)
+
+Order chosen by the user for the rest of the plan: 5, 4, 3, 6 (recorded in `docs/UX-PLAN-2026-11-29.md` with the step 3 choices: four groups, Share a big action; step 6 starts with size/opacity points).
+
+- **State sentences**: Onion skin, Ripple and Finger paints already announced. New: `App.setAutoKey` (used by the Motion panel button and menu and the Auto-key bubble) says "Auto-key on: every change you make writes a key here" / "Auto-key off"; `setSymmetry` says "Symmetry on: <name>" / "Symmetry off" when it changes; `App.announceLayerFlag` gives the Alpha Lock and Clipping mask sentences from the layer card switches (`ui/layercards.ts`), the Inspector checks (`ui/inspector.ts`) and the flipbook track menu's Clipping item (`ui/flipmode.ts`).
+- **Strip** (`core/onstates.ts` pure list + test; `ui/onstrip.ts`; wired in `main.ts` on tool, frame, workspace, editor and history changes): bottom-left of the stage, above the flipbook row, hidden when empty and in hidden UI, presenting and Quick Animate. Lists only non-default values for the mode on screen: Draw/Animate/Timing — Onion skin off, Ripple off, Finger paints, Symmetry: <name>, the active layer's Alpha Lock / Clipping mask; Motion — Ripple off, Auto-key; Story — nothing. A tap puts it back with the same sentence; a layer switch is one Undo step ("Alpha Lock off" / "Clipping mask off"). Group with `aria-label`, each button named "<state>. <what a tap does>"; not a live region (the sentences are). 28 px items, 40 px on coarse pointers.
+- **Fixed (older bug)**: `ui/motion.ts` replaced `editor.onChange` when the lazily loaded Motion panel was built, which dropped every listener `main.ts` had chained (Effects follow, graph, artwork/strip/layer cards, bubbles' Motion key-selection update, and now the strip) after the first visit to Motion. It now chains.
+- New fixture `tests/onstrip.html` (`src/ui/onstrip.browser.ts`, 13 checks). Unit test `core/onstates.test.ts` (4).
+- Manual (Getting started, after the mode-switch paragraphs) and a 2026-12-01 `UPDATES` entry "See what is switched on".
+- Checks: `npm test` 1047 passed, 1 skipped; `npm run build`; fixtures onstrip 13/13, modemotion, modeswitch; full browser suite on the final tree: 100 of 100. Desktop Chromium on 127.0.0.1:5217: Onion off, Ripple off, Symmetry on each announced and listed; a real click on "Ripple off" turned it back on with its sentence; Auto-key listed in Motion only after the Motion hook fix; test settings restored afterwards; no console errors.
+- Placement: when the frame controls under the canvas (`.canvas-overview`) reach the strip's corner (phones, upright tablets), the strip becomes one sideways-scrolling row just above them (`.above`, measured on update and stage resize), clear of QuickMenu. Checked at 375×812: three items, nothing overlapped; the third scrolls.
+- Not checked: iPad/touch sizes by hand, a screen reader by ear; on a phone an item past the edge is only reachable by scrolling the row.
+
 ### Mode switch motion (2026-12-01, UX plan step 2, pushed)
 
 Built from `docs/DRAW-ENTRY-MOTION-2026-11-29.md`, with one deliberate simplification: there is no "leave" animation. The old mode's tools go at once (the class change is synchronous), so nothing stale can be tapped and step 1's one-step switch is unchanged; only the arrival and the view animate.

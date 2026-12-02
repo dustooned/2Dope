@@ -6224,3 +6224,25 @@ body.mode-arrive :is(.bub-tools > *, .topbar .tb-right > .group) {
 }
 body.mode-arrive-quick { --t-arrive: 140ms; --stagger: 10ms; }
 @media (prefers-reduced-motion: reduce) { body.mode-arrive :is(.bub-tools > *, .topbar .tb-right > .group) { animation: none; } }
+
+/* settings not at their usual value (ui/onstrip.ts): bottom-left of the stage, above the flipbook row */
+.onstrip {
+  position: absolute; left: 8px; bottom: 8px; z-index: 7;
+  display: flex; flex-wrap: wrap; gap: 4px; max-width: min(420px, calc(50% - 72px));
+  pointer-events: none;
+}
+.onstrip[hidden] { display: none; }
+body.flipmode .onstrip { bottom: calc(var(--flip-h, 0px) + 8px); }
+.onstrip-item {
+  pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 28px; padding: 0 6px 0 10px; border-radius: var(--pill);
+  background: var(--panel); border: 1px solid var(--line); color: var(--text);
+  font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.onstrip-x { opacity: 0.6; font-size: 14px; line-height: 1; }
+.onstrip-item:hover .onstrip-x { opacity: 1; }
+body.ui-hidden .onstrip, body.presenting .onstrip, body.quick .onstrip { display: none; }
+.onstrip.above { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100% - 150px); scrollbar-width: none; }
+.onstrip.above .onstrip-item { flex: 0 0 auto; white-space: nowrap; }
+@media (pointer: coarse) { .onstrip-item { min-height: 40px; padding: 0 10px 0 14px; font-size: 13px; } }
