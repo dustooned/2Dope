@@ -2,6 +2,16 @@
 
 ## Current state (2026-11-30) — read this first
 
+### A simpler Menu (2026-12-01, UX plan step 3, pushed)
+
+User's choices: three big actions (New project, Projects, Share), four groups (View · Drawing · Interface and device · Help), and the project's files as a small always-visible row with the export shortcuts under "More exports".
+
+- `index.html` `#menu` rebuilt from the same 32 buttons (checked against `HEAD`: same `data-file`/`data-menu`/`data-action`/`data-device` set, same `#finger`, `#menu-ws`, `#openfile`, `#storage`, `#viewinfo`, `#device-info`): `.menu-big` (New project, Projects, Share = `export-hub`, with icons); `.menu-project` (Versions…, Import .2dope…, Export .2dope; `.menu-more` "More exports" → Export frame (PNG), Export sequence…, Export video…, Export for Blender; storage note); `.menu-groups` toggles with `aria-expanded`/`aria-controls` for `#mg-view` (Fit, 100%, 0°, Flip, view info), `#mg-drawing` (Import media, Paste, Copy Visible, Clear drawing, Quick Animate, Reference, Brush / X-sheet panel, Finger paints), `#mg-interface` (App settings, Back out of comp, Toolbar on/off, Hide / show interface, Modes, Device), `#mg-help` (Ask, Manual, Offline, What's new). The 100% title now says Shift+1 (the real shortcut).
+- `main.ts`: group buttons open in place, one group at a time (More exports independently) and stay as left; the menu's close-on-click skips buttons with `aria-expanded`; `syncNews` also puts the dot on the Help group. CSS at the end of `style.css`; group arrows use `::before` so `.has-news::after` still draws the dot.
+- Manual: 14 "Menu > …" paths in the manual body now name the group (older `UPDATES` entries left as written); a paragraph on the Menu; a 2026-12-01 `UPDATES` entry "A simpler Menu".
+- Checks: `npm run build`; `npm test` 1047 passed, 1 skipped; full browser suite 100 of 100. Desktop Chromium on 127.0.0.1:5217: real clicks opened the Menu and the Drawing group (menu stayed open); Help replaced Drawing; More exports opened alongside; Fit ran and closed the menu; the news dot showed on Help.
+- Not checked: phone height (the menu scrolls; groups keep it short), keyboard-only walk-through by hand (all native buttons, so Tab/Enter/Space work), screen reader. The menu keeps its old `role="menu"` although it holds buttons and groups (pre-existing).
+
 ### Colour roles (2026-12-01, UX plan step 4, pushed)
 
 From the UI review's item 3 ("Pink is doing four jobs"): **action** = filled accent (`button.primary`, Share's go button — unchanged); **state** = `--state-bg` (accent 28% into `--panel-2`) with a `--state-line` accent edge and `--state-text` #ffcbdb; **data** = `--data` #d4d4de, neutral. Tokens at the top of `style.css`.

@@ -6253,3 +6253,20 @@ body.ui-hidden .onstrip, body.presenting .onstrip, body.quick .onstrip { display
 .onstrip.above { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100% - 150px); scrollbar-width: none; }
 .onstrip.above .onstrip-item { flex: 0 0 auto; white-space: nowrap; }
 @media (pointer: coarse) { .onstrip-item { min-height: 40px; padding: 0 10px 0 14px; font-size: 13px; } }
+
+/* The menu (UX plan step 3): three big actions, the project's files, four groups that open in place */
+.menu-big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 6px; }
+.menu-big button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 6px 4px; border-radius: var(--radius-md); font-weight: 600; }
+.menu-big button .ico { width: 24px; height: 24px; }
+.menu-project { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.menu-project .menu-grid.three button { padding: 0 4px; font-size: 13px; }
+.menu-more { display: block; width: 100%; margin-top: 6px; min-height: 32px; text-align: left; background: transparent; border-color: transparent; color: var(--muted); font-size: 13px; }
+.menu-more::before, .menu-group::before { content: '▸'; float: right; margin-left: 6px; transition: transform .15s; }
+.menu-more[aria-expanded='true']::before, .menu-group[aria-expanded='true']::before { transform: rotate(90deg); }
+.menu-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.menu-group { min-height: 44px; text-align: left; font-weight: 600; }
+.menu-group[aria-expanded='true'] { background: var(--state-bg); border-color: var(--state-line); color: var(--state-text); }
+.menu-panel { margin-top: 8px; }
+.menu-panel[hidden] { display: none; }
+.menu-panel h3 { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .menu-more::before, .menu-group::before { transition: none; } }
