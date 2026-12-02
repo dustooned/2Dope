@@ -6,6 +6,7 @@ import { easingSides, progress, staticProp, travelAngle, valueAt, type Prop, typ
 import { drawingAt, locate, totalFrames, type Exposure } from './timeline';
 import { soundStart, type SoundClip } from './audio';
 import { parallaxOffset, type ParallaxControl } from './parallax';
+import { masksKey, type ShapeMask } from './shapemask';
 
 /**
  * Comps and layers. One project holds several comps: the shot and any
@@ -104,6 +105,8 @@ interface LayerBase {
   reference?: boolean;
   /** Layer mask: a drawing whose paint hides this layer (on every frame); erasing it reveals again. */
   mask?: string;
+  /** Shape masks: keyed Bezier outlines that cut this layer, top to bottom (core/shapemask.ts). Format 19. */
+  shapeMasks?: ShapeMask[];
   /** Effects (line boil...), in order; see core/effects.ts. */
   effects?: LayerEffect[];
   styleOrigin?: EffectStyleOrigin;
@@ -762,6 +765,8 @@ export function frameContent(comps: ReadonlyMap<string, Comp>, compId: string | 
   const describe = (l: DrawingsLayer | CompLayer, frame: number, childTemporal: boolean): string | null => {
     const look = `${round(worldMatrix(c, l, frame))}|${opacityAt(l, frame).toFixed(4)}|${l.blend}`;
     const fx = effectsKey(l, frame - l.start);
+    const sm = masksKey(l.shapeMasks, layerFrame(l, frame));
+    const smk = sm ? `[m${sm}]` : '';
     if (l.kind === 'drawings') {
       const id = drawingOf(l, frame);
       if (!id) return null;
@@ -776,7 +781,7 @@ const cap = l.kind === 'drawings' && l.caption ? captionSignature(captionAtFrame
       const vt = l.video ? videoAt(l, frame, c.fps) : null;
       if (l.video && vt !== null) videos.push({ asset: l.video.asset, time: vt });
       const mv = l.video && vt !== null ? `~v${l.video.asset}@${Math.floor(vt * c.fps + 1e-6)}${videoReady(l.video.asset, vt) ? '' : '?'}` : '';
-      return `${l.id}:${id}${cap}${mv}${tween ? `>${tween.next}:${tween.t}` : ''}${l.mask ? `~${l.mask}` : ''}${fx ? `{${fx}}` : ''}${pk ? `<${pk}>` : ''}@${look}`;
+      return `${l.id}:${id}${cap}${mv}${tween ? `>${tween.next}:${tween.t}` : ''}${l.mask ? `~${l.mask}` : ''}${smk}${fx ? `{${fx}}` : ''}${pk ? `<${pk}>` : ''}@${look}`;
     }
     const n = comps.get(l.comp);
     const nf = n ? nestedFrame(l, frame, c.fps, n, comps) : null;
@@ -784,7 +789,7 @@ const cap = l.kind === 'drawings' && l.caption ? captionSignature(captionAtFrame
     const inner = frameContent(comps, instanceComp(n, l), nf, depth + 1, childTemporal);
     for (const d of inner.drawings) drawings.add(d);
     videos.push(...inner.videos);
-    return `${l.id}:[${inner.key}]${fx ? `{${fx}}` : ''}@${look}`;
+    return `${l.id}:[${inner.key}]${smk}${fx ? `{${fx}}` : ''}@${look}`;
   };
   for (const l of c.layers) {
     if (l.kind === 'camera' || l.kind === 'null' || !activeAt(l, frame, comps)) continue;

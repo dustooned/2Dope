@@ -1,0 +1,156 @@
+// Shape masks in Motion: add from the Inspector, the compositor cuts the layer (Add, Subtract,
+// Intersect, Invert, Feather, Grow), the outline is edited on the canvas and keyed, every gesture
+// is one Undo step, a group (precomp) layer can be masked too, and the frame key follows the mask.
+import { App } from '../app';
+import { Project } from '../core/project';
+import { frameContent } from '../core/comp';
+import { drawComp, releaseScratch } from '../view/composite';
+import { MotionInspector } from './inspector';
+import { rectPath, ellipsePath, pathAt } from '../core/shapemask';
+import type { Vec2 } from '../core/anim';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#canvas')!, stage = document.querySelector<HTMLElement>('#stage')!;
+const app = new App(canvas, stage);
+const host = document.createElement('div'); document.body.append(host);
+const inspector = new MotionInspector(app, host, { editClip: () => {}, openSymbol: null, clipPlayback: null, openCameraMove: null });
+{ const was = app.editor.onChange; app.editor.onChange = () => { was(); inspector.update(); }; }
+const notices: string[] = [];
+app.onNotice = (m) => notices.push(m);
+let passed = 0, failed = 0;
+function check(name: string, ok: boolean, detail = ''): void { const li = document.createElement('li'); li.textContent = `${ok ? 'PASS' : 'FAIL'}: ${name}${ok || !detail ? '' : ` (${detail})`}`; document.querySelector('#results')!.append(li); if (ok) passed++; else failed++; }
+
+const W = 200, H = 100;
+const render = (frame = app.frame) => { const c = document.createElement('canvas'); c.width = W; c.height = H; drawComp(c.getContext('2d')!, app.project, app.project.comp, frame, { export: true }); releaseScratch(); return c; };
+const alpha = (c: HTMLCanvasElement, x: number, y: number) => c.getContext('2d')!.getImageData(x, y, 1, 1).data[3]!;
+const ed = app.editor;
+const layer = () => app.project.comp.layers.find((l) => l.id === id)!;
+const masks = () => layer().shapeMasks ?? [];
+const stageOf = (v: Vec2): Vec2 => { const m = ed.masks.matrix(layer()); return [m[0] * v[0] + m[2] * v[1] + m[4], m[1] * v[0] + m[3] * v[1] + m[5]]; };
+const click = (sel: string) => { const b = host.querySelector<HTMLButtonElement>(sel); if (!b) throw new Error(`no ${sel}`); b.click(); };
+let id = '';
+
+try {
+  const p = new Project(W, H); p.comp.duration = 24; app.loadProject(p);
+  p.layer.exposures[0]!.length = 24; // one drawing held for the whole shot
+  const d = p.drawing(p.layer.exposures[0]!.drawing);
+  const g = d.line.getContext('2d')!; g.fillStyle = '#3366ff'; g.fillRect(0, 0, W, H); d.rev++;
+  id = p.layer.id;
+  app.setWorkspace('motion'); ed.autoKey = false; ed.select(id); inspector.toggle(true);
+  const full = render();
+  check('Without masks the layer covers the page', alpha(full, 5, 5) === 255 && alpha(full, 100, 50) === 255);
+  const key0 = frameContent(app.project.comps, app.project.comp, 0).key;
+
+  // Add an ellipse from the Masks tab
+  inspector.openMasks();
+  const undoBefore = app.history.peekUndo();
+  click('[data-mask-add="ellipse"]');
+  check('Add ellipse mask: one mask, one Undo step, editing it', masks().length === 1 && app.history.peekUndo() !== undoBefore && ed.masks.editing === masks()[0]!.id);
+  const keyed = frameContent(app.project.comps, app.project.comp, 0).key;
+  check('The frame key changes with a mask', keyed !== key0);
+  // fit to the art's box (the full page plus a little): set a known outline for pixel checks
+  ed.masks.change(id, masks()[0]!.id, 'test outline', (m) => { m.path.value = ellipsePath(100, 50, 60, 30); });
+  let out = render();
+  check('Add: inside shows, outside is cut', alpha(out, 100, 50) === 255 && alpha(out, 5, 5) === 0 && alpha(out, 165, 50) === 0);
+
+  // Invert
+  const mid = masks()[0]!.id;
+  ed.masks.setInverted(id, mid, true); out = render();
+  check('Invert: outside shows, inside is cut', alpha(out, 100, 50) === 0 && alpha(out, 5, 5) === 255);
+  ed.masks.setInverted(id, mid, false);
+
+  // Feather leaves a soft edge; grow widens
+  ed.masks.setNumber(id, mid, 'feather', 20); out = render();
+  const edge = alpha(out, 160, 50);
+  check('Feather: partial coverage on the edge', edge > 20 && edge < 235, `edge alpha ${edge}`);
+  ed.masks.setNumber(id, mid, 'feather', 0);
+  ed.masks.setNumber(id, mid, 'expansion', 10); out = render();
+  check('Grow 10 px: the edge moves out', alpha(out, 166, 50) === 255 && alpha(out, 175, 50) === 0);
+  ed.masks.setNumber(id, mid, 'expansion', -10); out = render();
+  check('Shrink 10 px: the edge moves in', alpha(out, 155, 50) === 0 && alpha(out, 140, 50) === 255);
+  ed.masks.setNumber(id, mid, 'expansion', 0);
+
+  // A second mask: Subtract a rectangle in the middle, then Intersect
+  ed.masks.add('rect');
+  const sid = masks()[1]!.id;
+  ed.masks.change(id, sid, 'test outline', (m) => { m.path.value = rectPath(90, 40, 20, 20); });
+  ed.masks.setMode(id, sid, 'subtract'); out = render();
+  check('Subtract cuts a hole from the mask above', alpha(out, 100, 50) === 0 && alpha(out, 70, 50) === 255);
+  ed.masks.setMode(id, sid, 'intersect'); out = render();
+  check('Intersect keeps only the overlap', alpha(out, 100, 50) === 255 && alpha(out, 70, 50) === 0);
+  ed.masks.setNumber(id, sid, 'opacity', 50); out = render();
+  const half = alpha(out, 70, 50);
+  check('Intersect at 50% keeps half outside the overlap', half > 110 && half < 145, `alpha ${half}`);
+  ed.masks.setVisible(id, sid, false); out = render();
+  check('A mask turned off is ignored', alpha(out, 70, 50) === 255 && alpha(out, 5, 5) === 0);
+  ed.masks.remove(id, sid);
+  check('Remove mask', masks().length === 1);
+
+  // Edit on the canvas: drag a point, one Undo step
+  ed.masks.start(mid);
+  const z = app.view.zoom;
+  const p0 = pathAt(masks()[0]!.path, 0).points[1]!; // right point (160, 50)
+  const start = stageOf(p0), dest = stageOf([190, 50]);
+  const steps = app.history.peekUndo();
+  check('Grab the right point', ed.gestureStart(start, z));
+  ed.gestureMove([(start[0] + dest[0]) / 2, start[1]]); ed.gestureMove(dest); ed.gestureEnd();
+  out = render();
+  check('Dragging a point moves the outline', alpha(out, 180, 50) === 255 && Math.abs(pathAt(masks()[0]!.path, 0).points[1]![0] - 190) < 0.01);
+  check('… as one Undo step', app.history.peekUndo() !== steps && app.history.peekUndo()?.label === 'Move mask point');
+  app.undo(); await new Promise((r) => setTimeout(r, 80));
+  check('Undo puts the point back', Math.abs(pathAt(masks()[0]!.path, 0).points[1]![0] - 160) < 0.01);
+
+  // Handle drag on a smooth point (mirrored), then double tap → corner
+  check('Grab a handle of the selected point', (() => { ed.masks.point = 0; const at = pathAt(masks()[0]!.path, 0); const h = stageOf([at.points[0]![0] + at.outH[0]![0], at.points[0]![1] + at.outH[0]![1]]); const ok = ed.gestureStart(h, z); ed.gestureMove([h[0] + 20, h[1]]); ed.gestureMove([h[0] + 40, h[1]]); ed.gestureEnd(); return ok; })());
+  { const at = pathAt(masks()[0]!.path, 0); check('Handles stay opposite on a smooth point', at.outH[0]![0] > 0 && at.inH[0]![0] < 0 && Math.abs(at.inH[0]![1]) < 1e-6, JSON.stringify([at.inH[0], at.outH[0]])); }
+  const top = stageOf(pathAt(masks()[0]!.path, 0).points[0]!);
+  ed.gestureStart(top, z); ed.gestureEnd(); ed.gestureStart(top, z); ed.gestureEnd();
+  { const at = pathAt(masks()[0]!.path, 0); check('A double tap makes a corner', at.inH[0]![0] === 0 && at.outH[0]![0] === 0 && app.history.peekUndo()?.label === 'Corner mask point'); }
+
+  // Move the whole mask by dragging inside
+  const inside = stageOf([100, 50]), before = pathAt(masks()[0]!.path, 0).points[2]!;
+  ed.gestureStart(inside, z); ed.gestureMove([inside[0] + 10, inside[1]]); ed.gestureMove([inside[0] + 10 * z / z, inside[1]]); ed.gestureEnd();
+  const afterMove = pathAt(masks()[0]!.path, 0).points[2]!;
+  check('Dragging inside moves the whole mask', Math.abs(afterMove[0] - before[0]) > 1 && app.history.peekUndo()?.label === 'Move shape mask');
+
+  // Keys: ◆ at frame 0, move at frame 10 with keys → the outline blends
+  app.frame = 0; ed.masks.stop(); inspector.openMasks();
+  ed.masks.change(id, mid, 'test outline', (m) => { m.path = { value: rectPath(0, 0, 50, 100), keys: [] }; });
+  click(`[data-mask-key="${mid}"]`);
+  check('◆ keys the outline at the playhead', masks()[0]!.path.keys.map((k) => k.f).join() === '0');
+  app.frame = 10; ed.masks.start(mid);
+  const corner = stageOf([50, 0]);
+  ed.gestureStart(stageOf([25, 50]), z); ed.gestureMove([stageOf([25, 50])[0] + 3, stageOf([25, 50])[1]]); ed.gestureMove(stageOf([175, 50])); ed.gestureEnd();
+  check('Editing a keyed outline writes a key at the playhead', masks()[0]!.path.keys.map((k) => k.f).join() === '0,10', masks()[0]!.path.keys.map((k) => k.f).join());
+  void corner;
+  const at5 = render(5);
+  check('Between keys the outline is between (frame 5)', alpha(at5, 100, 50) === 255 && alpha(at5, 10, 50) === 0, `${alpha(at5, 100, 50)} ${alpha(at5, 10, 50)}`);
+  check('Frame keys differ where the outline moves', frameContent(app.project.comps, app.project.comp, 0).key !== frameContent(app.project.comps, app.project.comp, 5).key);
+
+  // Escape leaves edit mode; switching mode too
+  ed.masks.start(mid); canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  check('Escape finishes editing the mask', ed.masks.editing === null);
+  ed.masks.start(mid); app.setWorkspace('draw');
+  check('Leaving Motion finishes editing', ed.masks.editing === null);
+  app.setWorkspace('motion'); ed.select(id);
+
+  // Save and open: masks survive
+  const { compFile, compsFromFile } = await import('../io/schema');
+  const back = compsFromFile({ comps: { [app.project.comp.id]: JSON.parse(JSON.stringify(compFile(app.project.comp))) } }).get(app.project.comp.id)!;
+  check('The project file keeps the masks', JSON.stringify(back.layers.find((l) => l.id === id)!.shapeMasks) === JSON.stringify(masks()));
+
+  // A group (precomp) layer takes a mask too
+  ed.group([id], 'Group');
+  const gl = app.project.comp.layers[0]!;
+  id = gl.id; ed.select(id); app.frame = 0;
+  check('A group layer can have shape masks', ed.masks.add('rect') && gl.kind === 'comp');
+  ed.masks.change(id, masks()[0]!.id, 'test outline', (m) => { m.path.value = rectPath(0, 0, 100, 100); });
+  out = render(0);
+  // inside: the drawing (its own mask shows x < 50 at frame 0) ∩ the group's rectangle (x < 100)
+  check('… and is cut by it', alpha(out, 25, 50) === 255 && alpha(out, 150, 50) === 0, `${alpha(out, 25, 50)} ${alpha(out, 150, 50)}`);
+  ed.masks.change(id, masks()[0]!.id, 'test outline', (m) => { m.path.value = rectPath(0, 0, 20, 100); });
+  out = render(0);
+  check('… the group mask cuts what is inside it', alpha(out, 10, 50) === 255 && alpha(out, 30, 50) === 0, `${alpha(out, 10, 50)} ${alpha(out, 30, 50)}`);
+} catch (e) {
+  check(`threw: ${e instanceof Error ? e.message : String(e)}`, false);
+}
+document.querySelector('#summary')!.textContent = `${passed} passed, ${failed} failed`;

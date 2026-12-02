@@ -31,6 +31,7 @@ import { CAPTION_FIELDS, TWEEN_EASES, type TweenEase } from '../core/timeline';
 import type { SoundClip } from '../core/audio';
 import type { StrokePoint, StrokeRecord, Tool } from '../core/stroke';
 import { readVectorShape } from '../core/vectorshape';
+import { readShapeMasks, type ShapeMask } from '../core/shapemask';
 import { readVectorStyle, readVectorClips, readVectorControls, MAX_STAMPS, MAX_STYLE_POINTS, vectorResourceCost, VECTOR_RESOURCE_BUDGET } from '../core/vectorstyle';
 
 /**
@@ -43,7 +44,7 @@ import { readVectorStyle, readVectorClips, readVectorControls, MAX_STAMPS, MAX_S
  * - Anything else bumps SCHEMA and adds a step to `migrate`, which upgrades older files on open.
  * - Files from a NEWER schema are refused with a clear message, never half-read.
  */
-export const SCHEMA = 18;
+export const SCHEMA = 19;
 export const FORMAT = '2dope';
 
 export interface ExposureFile {
@@ -151,6 +152,8 @@ export interface LayerFile {
   tweenVectors?: boolean;
   reference?: boolean;
   mask?: string;
+  /** drawings / comp: shape masks (format 19; only files using them need 19). */
+  shapeMasks?: ShapeMask[];
   effects?: LayerEffect[];
   styleOrigin?: EffectStyleOrigin;
   /** Written by early schema-2 files; read as play "loop". */
@@ -203,6 +206,7 @@ export interface DrawingFile {
 /** Keep ordinary archives readable by older builds; imported path paint requires format 5. */
 export function minimumDrawingSchema(drawings: Record<string, DrawingFile>, comps?: Record<string, CompFile>): number {
   const uses = (test: (effect: LayerEffect) => boolean) => !!comps && Object.values(comps).some(c => c.layers.some(l => l.effects?.some(test) || l.styleOrigin?.effects.some(test)));
+  if (comps && Object.values(comps).some(c => c.layers.some(l => l.shapeMasks?.length))) return 19;
   if (comps && Object.values(comps).some(c => c.layers.some(l => l.parallax || l.depth !== undefined))) return 18;
   if (uses((e) => FORMAT16_EFFECTS.includes(e.type))) return 16;
   if (uses((e) => FORMAT15_EFFECTS.includes(e.type))) return 15;
@@ -529,6 +533,10 @@ function layer(v: unknown, what: string, drawings: Record<string, DrawingFile>, 
   if (v.adjust === true) out.adjust = true;
   if (v.reference === true) out.reference = true;
   if (typeof v.mask === 'string' && Object.prototype.hasOwnProperty.call(drawings, v.mask)) out.mask = v.mask;
+  if (v.shapeMasks !== undefined) {
+    if (kind !== 'drawings' && kind !== 'comp') throw new SchemaError(`${what}: shape masks need artwork`);
+    try { const m = readShapeMasks(v.shapeMasks); if (m) out.shapeMasks = m; } catch (e) { throw new SchemaError(`${what}: ${e instanceof Error ? e.message : String(e)}`); }
+  }
   const fx = readEffects(v.effects);
   if (fx) out.effects = fx;
   if (v.styleOrigin !== undefined) {
@@ -648,6 +656,8 @@ export function migrate(input: unknown): Record<string, unknown> {
   if ((raw.schema as number) < 16) raw = { ...raw, schema: 16 };
   if ((raw.schema as number) < 17) raw = { ...raw, schema: 17 };
   if ((raw.schema as number) < 18) raw = from17to18(raw);
+  // Shape masks are additive; only files using them need 19 (older readers would drop them).
+  if ((raw.schema as number) < 19) raw = { ...raw, schema: 19 };
   return raw;
 }
 
@@ -919,6 +929,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
         ...(l.tweenVectors ? { tweenVectors: true } : {}),
         ...(l.reference ? { reference: true } : {}),
         ...(l.mask ? { mask: l.mask } : {}),
+        ...(l.shapeMasks?.length ? { shapeMasks: structuredClone(l.shapeMasks) } : {}),
         ...(l.effects?.length ? { effects: structuredClone(l.effects) } : {}),
         ...(l.styleOrigin ? { styleOrigin: structuredClone(l.styleOrigin) } : {}),
         ...(l.depth !== undefined ? { depth: l.depth } : {}),
@@ -1007,6 +1018,7 @@ export function compFile(c: Comp): CompFile {
       if (l.kind === 'drawings' && l.tweenVectors) base.tweenVectors = true;
       if (l.reference) base.reference = true;
       if (l.mask) base.mask = l.mask;
+      if (l.shapeMasks?.length && (l.kind === 'drawings' || l.kind === 'comp')) base.shapeMasks = readShapeMasks(structuredClone(l.shapeMasks));
       if (l.effects?.length) base.effects = readEffects(l.effects);
       if (l.styleOrigin) base.styleOrigin = readEffectStyleOrigin(l.styleOrigin);
       if (l.depth !== undefined) base.depth = l.depth;

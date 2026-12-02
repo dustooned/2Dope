@@ -1,6 +1,6 @@
 import { linkedScale, stepScale } from '../core/valueedit';
 import type { App } from '../app';
-import { isAnimated, type Vec2 } from '../core/anim';
+import { isAnimated, valueAt, type Vec2 } from '../core/anim';
 import { BLEND_MODES, layerEnd, PART_LABEL, PART_NAMES, partOf, PLAY_MODES, type BlendMode, type DrawingsLayer, type Layer, type PartName, type PlayMode } from '../core/comp';
 import { DITHER_METHODS, PALETTES } from '../core/dither';
 import { CAPTION_TARGET_NAMES, effectDef, effectPreview, keyableSettings, outlineTrail, param, plainName, TARGET_NAMES, temporalEffect, TEXTURE_STYLES, type EffectTarget, type LayerEffect } from '../core/effects';
@@ -9,14 +9,16 @@ import { BALLOON_STYLES, CAPTION_KEYS, LETTER_SIZES, type CaptionSpec } from '..
 import { BUNDLED_FONTS } from '../lettering/fonts';
 import { PROP_LABEL, propsOf, type PropKey } from '../compedit';
 import { el } from './dom';
+import { MASK_MODE_LABEL, MASK_MODES, MAX_EXPANSION, MAX_FEATHER, MAX_MASKS, type MaskMode } from '../core/shapemask';
+import { MaskEditor } from '../maskedit';
 
 const OPEN_KEY = '2dope.motion.inspector';
 const TAB_KEY = '2dope.motion.inspector.tab';
 
-type Tab = 'layer' | 'timing' | 'transform' | 'drawing' | 'movie' | 'caption' | 'title' | 'clip' | 'camera' | 'parent' | 'path' | 'trail' | 'effects';
+type Tab = 'layer' | 'timing' | 'transform' | 'drawing' | 'movie' | 'caption' | 'title' | 'clip' | 'camera' | 'parent' | 'path' | 'mask' | 'trail' | 'effects';
 const TAB_LABEL: Record<Tab, string> = {
   layer: 'Layer', timing: 'Timing', transform: 'Transform', drawing: 'Drawing', movie: 'Movie', caption: 'Caption', title: 'Title', clip: 'Clip', camera: 'Camera',
-  parent: 'Parenting', path: 'Path', trail: 'Trail', effects: 'Effects',
+  parent: 'Parenting', path: 'Path', mask: 'Masks', trail: 'Trail', effects: 'Effects',
 };
 
 /** The timeline label colours (index 0 = none), as in Motion. */
@@ -86,6 +88,13 @@ export class MotionInspector {
     this.onToggle();
   }
 
+  /** Open the Inspector on its Masks tab (the layer's shape masks). */
+  openMasks(): void {
+    this.tab = 'mask';
+    try { localStorage.setItem(TAB_KEY, 'mask'); } catch { /* session only */ }
+    this.toggle(true);
+  }
+
   private get ed() { return this.app.editor; }
 
   /** What kind of layer this is, in words. */
@@ -116,6 +125,7 @@ export class MotionInspector {
     if (l.kind === 'camera') tabs.push('camera');
     if (l.parent || this.ed.comp.layers.some((x) => x.parent === l.id)) tabs.push('parent');
     if (l.transform.position.keys.length > 1 || l.transform.orient) tabs.push('path');
+    if (MaskEditor.eligible(l)) tabs.push('mask');
     const fx = l.kind === 'drawings' || l.kind === 'comp' ? (l.effects ?? []) : [];
     if (fx.some(isTrail)) tabs.push('trail');
     if (fx.length) tabs.push('effects');
@@ -140,7 +150,7 @@ export class MotionInspector {
     }
     const tabs = this.tabsOf(l);
     const tab = tabs.includes(this.tab) ? this.tab : tabs.includes('transform') ? 'transform' : 'layer';
-    const shape = `${l.id}|${this.ed.comp.id}|${this.ed.rev}|${tab}|${tabs.join(',')}|${this.ed.throughCamera}|${this.ed.pathEditing}`;
+    const shape = `${l.id}|${this.ed.comp.id}|${this.ed.rev}|${tab}|${tabs.join(',')}|${this.ed.throughCamera}|${this.ed.pathEditing}${tab === 'mask' ? `|${this.ed.masks.editing}|${this.ed.autoKey}|${app.frame}` : ''}`;
     if (shape !== this.shape && !this.scrubbing) {
       this.shape = shape;
       this.build(l, tabs, tab);
@@ -180,6 +190,7 @@ export class MotionInspector {
       camera: () => this.cameraTab(box, l),
       parent: () => this.parentTab(box, l),
       path: () => this.pathTab(box, l),
+      mask: () => this.maskTab(box, l),
       trail: () => this.effectsTab(box, l, true),
       effects: () => this.effectsTab(box, l, false),
     })[tab]();
@@ -683,6 +694,41 @@ export class MotionInspector {
     const more = this.actions(box);
     this.button(more, ed.pathEditing ? 'Finish editing the path' : 'Edit the path on the canvas', () => { ed.select(l.id); ed.setPathEditing(!ed.pathEditing); this.app.requestRender(); }, l.locked || pos.keys.length < 2);
     this.button(more, 'Draw a new path…', () => { ed.select(l.id); ed.setDrawingPath(true); }, l.locked);
+  }
+
+  /** Shape masks: add a rectangle or ellipse, then each mask's mode, invert, feather, grow/shrink, opacity and outline key. */
+  private maskTab(box: HTMLElement, l: Layer): void {
+    const ed = this.ed, mk = ed.masks, masks = l.shapeMasks ?? [], f = ed.frameOf(l);
+    box.append(el('p', { class: 'hint' }, masks.length
+      ? 'Masks cut this layer, top to bottom. Edit one on the canvas: drag points and handles, drag inside to move it, tap a point twice for corner or smooth.'
+      : 'A shape mask shows this layer only inside an outline you can edit and key. Start with a rectangle or an ellipse.'));
+    const add = this.actions(box);
+    const full = l.locked || masks.length >= MAX_MASKS;
+    this.button(add, 'Add rectangle mask', () => { ed.select(l.id); mk.add('rect'); }, full).dataset.maskAdd = 'rect';
+    this.button(add, 'Add ellipse mask', () => { ed.select(l.id); mk.add('ellipse'); }, full).dataset.maskAdd = 'ellipse';
+    masks.forEach((m, i) => {
+      const g = this.group(box, `${m.name}${m.visible ? '' : ' (off)'}`, masks.length <= 2 || mk.editing === m.id);
+      g.dataset.mask = m.id;
+      const row = this.actions(g);
+      const editing = mk.editing === m.id;
+      const edit = this.button(row, editing ? 'Done editing' : 'Edit on canvas', () => { ed.select(l.id); mk.start(editing ? null : m.id); this.app.requestRender(); }, l.locked);
+      edit.setAttribute('aria-pressed', String(editing)); edit.dataset.maskEdit = m.id;
+      const keyed = mk.pathKeyed(l, m);
+      const key = this.button(row, keyed ? '◆ Outline keyed here' : '◇ Key outline', () => mk.togglePathKey(l.id, m.id), l.locked);
+      key.setAttribute('aria-pressed', String(keyed)); key.title = keyed ? 'Remove the outline key at the playhead' : 'Key the outline at the playhead (Auto-key does this as you edit)'; key.dataset.maskKey = m.id;
+      this.select(g, 'Mode', MASK_MODES.map((x) => [x, MASK_MODE_LABEL[x]] as const), m.mode, (v: MaskMode) => mk.setMode(l.id, m.id, v), l.locked);
+      this.check(g, 'Invert', m.inverted, (v) => mk.setInverted(l.id, m.id, v), l.locked, 'Show the layer outside the outline instead of inside');
+      this.check(g, 'On', m.visible, (v) => mk.setVisible(l.id, m.id, v), l.locked);
+      const keyedNote = (p: { keys: unknown[] }) => p.keys.length ? ' ◆' : '';
+      this.number(g, `Feather${keyedNote(m.feather)}`, valueAt(m.feather, f), (v) => mk.setNumber(l.id, m.id, 'feather', v), { min: 0, max: MAX_FEATHER, unit: 'px', focus: `mask-${m.id}-feather`, disabled: l.locked });
+      this.number(g, `Grow / shrink${keyedNote(m.expansion)}`, valueAt(m.expansion, f), (v) => mk.setNumber(l.id, m.id, 'expansion', v), { min: -MAX_EXPANSION, max: MAX_EXPANSION, unit: 'px', focus: `mask-${m.id}-expansion`, disabled: l.locked });
+      this.number(g, `Opacity${keyedNote(m.opacity)}`, valueAt(m.opacity, f), (v) => mk.setNumber(l.id, m.id, 'opacity', v), { min: 0, max: 100, unit: '%', focus: `mask-${m.id}-opacity`, disabled: l.locked });
+      const more = this.actions(g);
+      this.button(more, 'Move up', () => mk.move(l.id, m.id, -1), l.locked || i === 0);
+      this.button(more, 'Move down', () => mk.move(l.id, m.id, 1), l.locked || i === masks.length - 1);
+      this.button(more, 'Remove mask', () => mk.remove(l.id, m.id), l.locked).dataset.maskRemove = m.id;
+    });
+    if (masks.length && ed.autoKey) box.append(el('p', { class: 'hint' }, 'Auto-key is on: edits write keys at the playhead.'));
   }
 
   /** Every effect (or only the trail ones), each a group of all its settings; keyable ones have a ◆. */

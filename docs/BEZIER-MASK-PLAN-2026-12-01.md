@@ -1,7 +1,8 @@
 # Shape masks (Bezier masks) — plan, 2026-12-01
 
-Status: **proposal, not built.** Nothing here is authorised until the user approves it (and picks
-the first slice). Behaviour study of a desktop compositor's masks is kept outside this repo in
+Status: approved 2026-12-01 with the proposed answers ("Shape mask"; Motion only for slice 1;
+nothing shows outside the masks, effects included). **Slice 1 (§8) built 2026-12-01**, see
+`HANDOFF.md`; slices 2–4 not started. Behaviour study of a desktop compositor's masks is kept outside this repo in
 `../reference/2dope-research/research/effectcraft-masks-2026-12-01.md`.
 
 ## What it is for
