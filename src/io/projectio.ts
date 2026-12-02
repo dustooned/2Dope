@@ -66,6 +66,7 @@ export function captureProject(project: Project, opt: CaptureOptions = { mode: '
   const main = project.comps.has(project.main) ? project.main : [...project.comps.keys()][0]!;
   const base = {
     name: project.name,
+    purpose: project.purpose,
     created: project.created,
     fps: project.comps.get(main)?.fps ?? 12,
     width: project.width,
@@ -155,6 +156,7 @@ export function captureProject(project: Project, opt: CaptureOptions = { mode: '
         schema: minimumDrawingSchema(drawings, comps),
         savedBy: APP_VERSION,
         name: base.name,
+        ...(base.purpose ? { purpose: base.purpose } : {}),
         created: base.created,
         modified: new Date().toISOString(),
         canvas: { width: base.width, height: base.height },
@@ -194,6 +196,7 @@ export function loadProjectFile(file: ProjectFile): Loaded {
   const warnings: string[] = [];
   const project = new Project(file.canvas.width, file.canvas.height, false);
   project.name = file.name;
+  project.purpose = file.purpose;
   project.created = file.created;
   for (const [id, c] of compsFromFile(file)) project.comps.set(id, c);
   project.folders = foldersOf(file);

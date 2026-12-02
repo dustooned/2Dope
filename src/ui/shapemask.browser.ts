@@ -138,6 +138,60 @@ try {
   const back = compsFromFile({ comps: { [app.project.comp.id]: JSON.parse(JSON.stringify(compFile(app.project.comp))) } }).get(app.project.comp.id)!;
   check('The project file keeps the masks', JSON.stringify(back.layers.find((l) => l.id === id)!.shapeMasks) === JSON.stringify(masks()));
 
+  // Slice 2: draw a mask with the pen (a corner, a pulled curve, close on the first point)
+  for (const m of [...masks()]) ed.masks.remove(id, m.id);
+  ed.masks.stop(); app.frame = 0; inspector.openMasks();
+  click('[data-mask-add="pen"]');
+  check('Draw mask starts the pen', !!ed.masks.draft && ed.masks.active && !ed.masks.editing);
+  const penUndo = app.history.peekUndo();
+  const tapAt = (v: Vec2) => { const q = stageOf(v); ed.gestureStart(q, z); ed.gestureEnd(); };
+  tapAt([20, 20]); tapAt([180, 20]);
+  { const a = stageOf([180, 80]); ed.gestureStart(a, z); ed.gestureMove([a[0] + 2, a[1]]); ed.gestureMove([a[0] - 30 * z, a[1]]); ed.gestureEnd(); }
+  tapAt([20, 80]);
+  const dr = ed.masks.draft!;
+  check('Taps make corners, a drag pulls out mirrored handles', dr.path.points.length === 4 && dr.path.outH[0]![0] === 0 && dr.path.outH[2]![0] < 0 && Math.abs(dr.path.inH[2]![0] + dr.path.outH[2]![0]) < 1e-6, JSON.stringify(dr.path.outH));
+  check('Nothing is in the project while drawing', masks().length === 0 && app.history.peekUndo() === penUndo);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', code: 'Backspace', bubbles: true }));
+  check('Delete takes back the last point (not an Undo step)', ed.masks.draft?.path.points.length === 3 && app.history.peekUndo() === penUndo);
+  tapAt([20, 80]);
+  tapAt([20, 20]);
+  check('Tapping the first point closes it as one Undo step and edits it', masks().length === 1 && !ed.masks.draft && ed.masks.editing === masks()[0]!.id && app.history.peekUndo()?.label === 'Draw shape mask');
+  out = render(0);
+  check('The drawn mask cuts the layer', alpha(out, 100, 50) === 255 && alpha(out, 5, 50) === 0 && alpha(out, 100, 95) === 0);
+  const pid = masks()[0]!.id;
+
+  // Esc while drawing drops the outline; too few points cannot finish
+  ed.masks.startDrawing(); tapAt([10, 10]); tapAt([50, 10]);
+  check('Finish needs three points', !ed.masks.finishDrawing() && !!ed.masks.draft);
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  check('Esc cancels the drawing', !ed.masks.draft && masks().length === 1);
+
+  // Add a point on the edge: in every key; tap-and-drag moves it in the same step
+  ed.masks.start(pid);
+  ed.masks.togglePathKey(id, pid);
+  app.frame = 10;
+  ed.masks.change(id, pid, 'test move', (m, l) => { m.path = { ...m.path, keys: [...m.path.keys, { ...m.path.keys[0]!, f: 10, v: { ...m.path.keys[0]!.v, points: m.path.keys[0]!.v.points.map(([x, y]) => [x, y + 5] as Vec2) } }] }; void l; });
+  const counts = () => masks()[0]!.path.keys.map((k) => k.v.points.length).join() + '/' + masks()[0]!.path.value.points.length;
+  check('Two keys of four points', counts() === '4,4/4', counts());
+  const edgeAt = stageOf([100, 25]); // top edge at frame 10 (y 20 + 5)
+  const beforeAdd = app.history.peekUndo();
+  ed.gestureStart(edgeAt, z); ed.gestureEnd();
+  check('Tapping the edge adds a point to every key, one Undo step', counts() === '5,5/5' && app.history.peekUndo() !== beforeAdd && app.history.peekUndo()?.label === 'Add mask point' && ed.masks.point === 1, counts());
+  check('… on the edge, so the outline keeps its shape', Math.abs(pathAt(masks()[0]!.path, 10).points[1]![1] - 25) < 0.5 && Math.abs(pathAt(masks()[0]!.path, 0).points[1]![1] - 20) < 0.5);
+  app.undo(); await new Promise((r) => setTimeout(r, 80));
+  check('Undo removes it from every key', counts() === '4,4/4', counts());
+  { const q = stageOf([100, 25]), up = stageOf([100, 5]); ed.gestureStart(q, z); ed.gestureMove([q[0], q[1] - 1]); ed.gestureMove(up); ed.gestureEnd(); }
+  check('Press on the edge and drag: added and moved in one step', counts() === '5,5/5' && app.history.peekUndo()?.label === 'Add mask point' && pathAt(masks()[0]!.path, 10).points[1]![1] < 15);
+  // Delete the selected point (keyboard and Inspector)
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true }));
+  check('Delete removes the selected point from every key', counts() === '4,4/4' && app.history.peekUndo()?.label === 'Delete mask point', counts());
+  ed.masks.point = 0; ed.masks.deleteSelectedPoint();
+  check('… down to three points', counts() === '3,3/3');
+  ed.masks.point = 0;
+  check('… and never fewer', !ed.masks.deleteSelectedPoint() && counts() === '3,3/3');
+  app.frame = 0; ed.masks.stop();
+  ed.masks.change(id, pid, 'test outline', (m) => { m.path = { value: rectPath(0, 0, 50, 100), keys: [] }; });
+
   // A group (precomp) layer takes a mask too
   ed.group([id], 'Group');
   const gl = app.project.comp.layers[0]!;

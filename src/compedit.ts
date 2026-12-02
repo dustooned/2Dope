@@ -499,7 +499,7 @@ export class CompEditor {
   }
 
   reset(): void {
-    this.masks.end(true); this.masks.editing = null; this.masks.point = null;
+    this.masks.end(true); this.masks.editing = null; this.masks.draft = null; this.masks.point = null;
     this.gesture = null; this.clipGesture = null; this.pathDrag = null; this.anchorDrag = null; this.anchorEditing = false; this.drawingPath = false; this.pathStroke = null;
     if (this.pathEditing) { this.pathEditing = false; if (this.pathView !== null) this.throughCamera = this.pathView; this.pathView = null; this.pathFrame = null; }
     this.parallaxCompare = false;
@@ -879,7 +879,7 @@ export class CompEditor {
   select(id: string | null, add = false): void {
     if (this.anchorEditing) this.setAnchorEditing(false);
     if (this.pathEditing) this.setPathEditing(false);
-    if (this.masks.editing && (id === null || add || id !== this.primary?.id)) this.masks.stop();
+    if (this.masks.active && (id === null || add || id !== this.primary?.id)) this.masks.stop();
     this.picks++;
     if (id === null) this.selected = [];
     else if (add) this.selected = this.selected.includes(id) ? this.selected.filter((x) => x !== id) : [...this.selected, id];
@@ -1874,7 +1874,7 @@ export class CompEditor {
     this.gestureEnd(true);
     if (on && (!this.canEditAnchor || this.app.playing || this.app.strokeActive)) { this.app.onNotice?.('Select unlocked artwork or a null at the playhead first.'); return; }
     if (on && this.pathEditing) this.setPathEditing(false);
-    if (on && this.masks.editing) this.masks.stop();
+    if (on && this.masks.active) this.masks.stop();
     this.anchorEditing = on; this.onChange(); this.app.requestRender();
   }
   /** Reposition a pivot without changing the layer matrix at this frame. */
@@ -2039,7 +2039,7 @@ export class CompEditor {
 
   setPathEditing(on: boolean): void {
     if (on && this.anchorEditing) this.setAnchorEditing(false);
-    if (on && this.masks.editing) this.masks.stop();
+    if (on && this.masks.active) this.masks.stop();
     this.gestureEnd(true);
     if (!on) { this.pathEditing = false; this.pathFrame = null; if (this.pathView !== null) this.throughCamera = this.pathView; this.pathView = null; this.onChange(); this.app.requestRender(); return; }
     const layer = this.primary;
@@ -2192,7 +2192,7 @@ export class CompEditor {
     if (this.anchorEditing && this.app.workspace === 'motion') return this.anchorStart(pt, zoom);
     if (this.drawingPath && this.app.workspace === 'motion') { this.pathStroke = [pt]; this.pathZoom = zoom; this.app.requestRender(); return true; }
     if (this.pathEditing && this.app.workspace === 'motion') return this.pathStart(pt, zoom);
-    if (this.masks.editing && this.app.workspace === 'motion' && !options.simple) return this.masks.down(pt, zoom, options.alt);
+    if (this.masks.active && this.app.workspace === 'motion' && !options.simple) return this.masks.down(pt, zoom, options.alt);
     const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) * zoom <= HANDLE_PX;
     const sel = this.primary;
     let kind: GestureKind = 'move';

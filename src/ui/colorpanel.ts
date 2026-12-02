@@ -4,9 +4,12 @@ import { attachContextMenu, showContextMenu, type CtxItem } from './contextmenu'
 import { askText, confirmBox } from './dialogs';
 import { decorate } from './icons';
 import { el } from './dom';
+import { PALETTE_ACCEPT, PaletteFileError, readPaletteFile } from '../core/palettefile';
 
 const RECENT_KEY = '2dope.color.recent';
 const PALETTE_KEY = '2dope.color.palette';
+/** Palettes kept on this device; importing stops here. */
+const MAX_PALETTES = 40;
 const MODE_KEY = '2dope.color.mode';
 const PALETTES_KEY = '2dope.color.palettes';
 const PALETTE_AT_KEY = '2dope.color.paletteAt';
@@ -53,6 +56,15 @@ function save(key: string, v: unknown): void {
   } catch {
     // not remembered: fine
   }
+}
+
+/** Snapshot the same device palette library for effects; includes unsaved factory defaults. */
+export function drawingPaletteSnapshots(): Palette[] {
+  const stored = load<unknown>(PALETTES_KEY, null);
+  if (Array.isArray(stored) && stored.length) return stored.filter(p => p && typeof p.name === 'string' && Array.isArray(p.colors)).slice(0, MAX_PALETTES).map(p => ({ name: p.name.slice(0,40), colors: p.colors.map((c: unknown) => typeof c === 'string' ? normalizeHex(c) : null).filter((c: string | null): c is string => !!c).slice(0,60) }));
+  const old = load<unknown>(PALETTE_KEY, null);
+  const colors = Array.isArray(old) ? old.map(c => typeof c === 'string' ? normalizeHex(c) : null).filter((c): c is string => !!c).slice(0,60) : [];
+  return [{ name: 'Basics', colors: [...BASICS] }, ...(colors.length && colors.join() !== BASICS.join() ? [{ name: 'My palette', colors }] : [])];
 }
 
 type Mode = 'disc' | 'values';
@@ -210,16 +222,40 @@ export class ColorPanel {
         this.app.onNotice?.('That picture could not be read.');
       }
     })());
-    const palMenu = el('button', { type: 'button', class: 'cp-palbtn', title: 'New, from a picture, rename or delete a palette', 'aria-label': 'Palette options' }, '\u22ef');
+    // palette files from other apps: Procreate, Adobe, Photoshop, GIMP / Krita, hex lists
+    const palFile = el('input', { type: 'file', accept: PALETTE_ACCEPT, multiple: '', hidden: '' });
+    palFile.addEventListener('change', () => void (async () => {
+      const files = [...(palFile.files ?? [])];
+      palFile.value = '';
+      let added = 0, last = '';
+      for (const f of files) {
+        try {
+          for (const pal of await readPaletteFile(f.name, new Uint8Array(await f.arrayBuffer()))) {
+            if (this.palettes.length >= MAX_PALETTES) { this.app.onNotice?.(`You have ${MAX_PALETTES} palettes. Delete one to import more.`); break; }
+            this.palettes.push(pal);
+            added++; last = pal.name;
+          }
+        } catch (e) {
+          this.app.onNotice?.(`Could not import ${f.name}: ${e instanceof PaletteFileError ? e.message : 'it could not be read'}.`);
+        }
+      }
+      if (!added) return;
+      this.paletteAt = this.palettes.length - 1;
+      this.savePalettes();
+      this.renderSwatches();
+      this.app.onNotice?.(added === 1 ? `Imported the palette \u201c${last}\u201d.` : `Imported ${added} palettes.`);
+    })());
+    const palMenu = el('button', { type: 'button', class: 'cp-palbtn', title: 'New, from a picture or a palette file, rename or delete a palette', 'aria-label': 'Palette options' }, '\u22ef');
     const palItems = (): CtxItem[] => [
       { label: 'New palette', run: () => void (async () => { const n = await askText('Palette name', `Palette ${this.palettes.length + 1}`, 'Create'); if (n === null) return; this.palettes.push({ name: n.slice(0, 40) || 'Palette', colors: [] }); this.paletteAt = this.palettes.length - 1; this.savePalettes(); this.renderSwatches(); })() },
       { label: 'New from picture\u2026', run: () => picFile.click() },
+      { label: 'Import palette file\u2026', run: () => palFile.click() },
       { label: 'Rename palette', run: () => void (async () => { const pal = this.palettes[this.paletteAt]; if (!pal) return; const n = await askText('Palette name', pal.name, 'Rename'); if (n === null) return; pal.name = n.slice(0, 40) || pal.name; this.savePalettes(); this.renderSwatches(); })() },
       ...(this.palettes.length > 1 ? [{ label: 'Delete palette', danger: true, run: () => void (async () => { const pal = this.palettes[this.paletteAt]; if (!pal || !(await confirmBox(`Delete \u201c${pal.name}\u201d?`, 'Its colours are removed from this device.', 'Delete', true))) return; this.palettes.splice(this.paletteAt, 1); this.paletteAt = Math.max(0, this.paletteAt - 1); this.savePalettes(); this.renderSwatches(); })() }] : []),
     ];
     palMenu.addEventListener('click', () => { const r = palMenu.getBoundingClientRect(); showContextMenu(r.left, r.bottom + 4, palItems()); });
     const palHead = el('div', { class: 'cp-palhead' });
-    palHead.append(this.paletteSel, palMenu, picFile);
+    palHead.append(this.paletteSel, palMenu, picFile, palFile);
     // harmony: colours that go with this one
     for (const m of HARMONY_MODES) this.harmonySel.append(el('option', { value: m.id }, m.label));
     this.harmonySel.value = this.harmonyMode;

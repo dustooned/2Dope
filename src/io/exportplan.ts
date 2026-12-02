@@ -1,4 +1,5 @@
 import type { Exposure } from '../core/timeline';
+import { outputSize, type RasterOutput } from './outputsize';
 
 /**
  * Which images to write. Passes come from the drawing's planes, so they are exact (no guessing
@@ -17,7 +18,7 @@ export const PASSES: { id: Pass; label: string; hint: string; folder: string; su
   { id: 'matte', label: 'Matte', hint: 'White silhouette of the whole drawing, with alpha', folder: 'matte', suffix: '_matte' },
 ];
 
-export interface ExportOptions {
+export interface ExportOptions extends RasterOutput {
   name: string;
   passes: Pass[];
   /** 1 = full size. */
@@ -83,6 +84,9 @@ export function scaledSize(width: number, height: number, scale: number): { w: n
 }
 
 export interface ExportManifest {
+  /** Optional vertical scale when custom dimensions change the aspect ratio. */
+  scaleY?: number;
+  resampling?: 'smooth' | 'pixel';
   format: '2dope-export';
   version: 1;
   savedBy: string;
@@ -110,7 +114,8 @@ export function buildManifest(args: {
   exposures: { drawing: number; fromFrame: number; length: number; role?: string }[];
 }): ExportManifest {
   const { opts, frames } = args;
-  const size = scaledSize(args.width, args.height, opts.scale);
+  const target = outputSize(args.width, args.height, opts, opts.scale);
+  const size = { w: target.width, h: target.height };
   const passes: ExportManifest['passes'] = {};
   for (const id of opts.passes) {
     const p = PASSES.find((x) => x.id === id)!;
@@ -124,7 +129,9 @@ export function buildManifest(args: {
     fps: args.fps,
     canvas: { width: args.width, height: args.height },
     size: { width: size.w, height: size.h },
-    scale: opts.scale,
+    scale: size.w / args.width,
+    ...(opts.output ? { scaleY: size.h / args.height } : {}),
+    ...(opts.resampling ? { resampling: opts.resampling } : {}),
     background: opts.background,
     frames: frames.length,
     firstNumber: opts.start,

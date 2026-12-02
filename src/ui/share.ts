@@ -1,3 +1,6 @@
+import { playbackBounds } from '../core/playback';
+import { EXPORT_TARGETS, PURPOSE_EXPORTS, type ExportKind } from '../core/projectstarter';
+import { exportSpriteSheet, planSpriteSheet, type SpriteOptions, type SpritePlan } from '../io/spritesheet';
 import { soundReady } from '../view/effects';
 import { captionFontsReady } from '../view/captionfonts';
 import type { App, Workspace } from '../app';
@@ -20,6 +23,8 @@ import { storyboardPdf, storyboardPngs } from '../io/storyboardexport';
 import { drawComp, releaseScratch, setExportStamp } from '../view/composite';
 import { decorate } from './icons';
 import { el } from './dom';
+import { exportArt } from './starterart';
+import { outputSize, sampling, type RasterOutput } from '../io/outputsize';
 
 const VIDEO_KEY = '2dope.video-export';
 const KIND_KEY = '2dope.share.kind';
@@ -44,13 +49,14 @@ function save(key: string, v: unknown): void {
   try { localStorage.setItem(key, typeof v === 'string' ? v : JSON.stringify(v)); } catch { /* optional */ }
 }
 
-export type ShareKind = 'video' | 'animatic' | 'gif' | 'apng' | 'frames' | 'picture' | 'board' | 'blender' | 'backup';
+export type ShareKind = ExportKind;
 type Kind = ShareKind;
 const KINDS: { id: Kind; label: string; hint: string; icon: string }[] = [
   { id: 'video', label: 'Video', hint: 'MP4 or WebM, with sound', icon: 'play' },
   { id: 'animatic', label: 'Animatic', hint: 'board panels on their timing, with sound', icon: 'board' },
   { id: 'gif', label: 'GIF', hint: 'looping, plays anywhere', icon: 'flipbook' },
   { id: 'apng', label: 'Animated PNG', hint: 'looping, see-through, full colour', icon: 'layers' },
+  { id: 'sprite', label: 'Sprite Sheet', hint: 'one animation as a PNG grid + JSON', icon: 'layers' },
   { id: 'frames', label: 'PNG frames', hint: 'a ZIP of numbered pictures', icon: 'copy' },
   { id: 'picture', label: 'Picture', hint: 'this frame as a PNG', icon: 'gallery' },
   { id: 'board', label: 'Storyboard', hint: 'PDF sheets or panel images', icon: 'board' },
@@ -58,8 +64,8 @@ const KINDS: { id: Kind; label: string; hint: string; icon: string }[] = [
   { id: 'backup', label: 'Project file', hint: 'a .2dope backup to keep', icon: 'export' },
 ];
 
-interface FrameOpts { passes: Pass[]; scale: number; background: 'transparent' | 'white'; start: number; name: string }
-interface PictureOpts { scale: number; background: 'transparent' | 'white' }
+interface FrameOpts extends RasterOutput { passes: Pass[]; scale: number; background: 'transparent' | 'white'; start: number; name: string }
+interface PictureOpts extends RasterOutput { scale: number; background: 'transparent' | 'white' }
 interface BoardOpts extends StoryboardOptions { format: 'pdf' | 'png' }
 
 function boardOpts(raw: unknown): BoardOpts {
@@ -115,9 +121,18 @@ export class ShareView {
   /** Blender: planes the size of their art (default) or the whole page. */
   private blender: { trim: boolean } = load(BLENDER_KEY, { trim: true });
   private sheets: BoardOpts =(() => { try { return boardOpts(JSON.parse(localStorage.getItem(BOARD_KEY) ?? 'null')); } catch { return boardOpts(null); } })();
+  private sprite: SpriteOptions = { name: 'walk', range: 'all', start: 0, end: 1, columns: 4, pivot: 'bottom-center', loop: true };
+  private spritePreviewPlan: SpritePlan | null = null;
+  private spriteClock: { time: number; frame: number } | null = null;
   private extraUrl: string | null = null;
   private advancedOpen = false;
   private formatsOpen = false;
+  private target = 'all';
+  private keepOutputRatio = true;
+  private actualPixels = false;
+  private previewKey = '';
+  private previewProject: object | null = null;
+  private targetProject: object | null = null;
   private prevWs: Workspace | null = null;
   private abort: AbortController | null = null;
   private url: string | null = null;
@@ -129,7 +144,7 @@ export class ShareView {
     const back = el('button', { type: 'button', class: 'share-back', title: 'Back to your work (Esc)' }, 'Back');
     decorate(back, 'close');
     back.addEventListener('click', () => this.close());
-    head.append(back, el('span', { class: 'share-title' }, 'Share'), el('span', { class: 'share-sub' }, 'Watch it, check it, then make your movie'));
+    head.append(back, el('span', { class: 'share-title' }, 'Share'), el('span', { class: 'share-sub' }, 'Choose a destination, check the preview, then export'));
     const help = el('button', { type: 'button', class: 'panel-help', 'aria-label': 'Share help', title: 'Open Share in the manual' }, '?');
     help.addEventListener('click', () => this.app.onOpenManual('export')); head.append(help);
     const bundle = el('button', { type: 'button', class: 'share-bundle' }, 'Hand-in bundle'); bundle.onclick = () => { if (this.abort) return; const comp = (exportComp(this.app.project) ?? this.app.project.comp).id; this.close(); this.onBundle?.(comp); }; head.append(bundle);
@@ -145,8 +160,8 @@ export class ShareView {
     this.playBtn.addEventListener('click', () => this.togglePlay());
     const first = el('button', { type: 'button', class: 'share-first', 'aria-label': 'Back to the start', title: 'Back to the start' }, 'Start');
     decorate(first, 'first');
-    first.addEventListener('click', () => this.app.setFrame(0));
-    this.scrub.addEventListener('input', () => { if (this.app.playing) this.app.togglePlay(); this.app.setFrame(Number(this.scrub.value)); });
+    first.addEventListener('click', () => { this.spriteClock = null; this.app.setFrame(Number(this.scrub.min)); });
+    this.scrub.addEventListener('input', () => { this.spriteClock = null; if (this.app.playing) this.app.togglePlay(); this.app.setFrame(Number(this.scrub.value)); });
     transport.append(first, this.playBtn, this.scrub, this.time);
     stage.append(this.canvas, transport);
 
@@ -174,6 +189,12 @@ export class ShareView {
 
   show(kind?: ShareKind): void {
     if (this.open || this.app.strokeActive) return;
+    if (this.targetProject !== this.app.project) {
+      this.targetProject = this.app.project;
+      const purpose = this.app.project.purpose;
+      this.target = purpose === 'game' ? 'games' : purpose === 'board' ? 'story' : purpose === 'animation' || purpose === 'comic' ? 'web' : purpose === 'motion' ? 'editing' : 'all';
+      if (!kind && purpose) this.kind = PURPOSE_EXPORTS[purpose][0]!;
+    }
     if (kind && kind !== this.kind) { this.kind = kind; save(KIND_KEY, kind); }
     const app = this.app;
     // the whole shot: step out of any group in it, and let Motion keep the shot's drawings loaded.
@@ -181,6 +202,7 @@ export class ShareView {
     // Share shows and exports (exportComp); leaving it would switch the open timeline to the shot.
     const p = app.project;
     if (exportComp(p) === p.comps.get(p.main)) while (app.editor.crumbs().length > 1) if (!app.editor.exit()) break;
+    if (this.kind === 'sprite' && app.playing) app.togglePlay();
     this.prevWs = app.workspace;
     if (app.workspace !== 'motion') app.setWorkspace('motion');
     this.root.hidden = false;
@@ -192,6 +214,7 @@ export class ShareView {
 
   close(): void {
     if (!this.open) return;
+    this.spriteClock = null;
     this.abort?.abort();
     if (this.app.playing) this.app.togglePlay();
     cancelAnimationFrame(this.raf);
@@ -221,8 +244,24 @@ export class ShareView {
 
   private togglePlay(): void {
     if (this.abort) return;
-    this.app.togglePlay();
+    if (this.kind === 'sprite') {
+      if (this.spriteClock) { const frame = this.spriteFrame; this.spriteClock = null; this.app.setFrame(frame); }
+      else { try { const p = this.spritePlan; const f = this.app.frame >= p.start && this.app.frame < p.end - 1 ? this.app.frame : p.start; this.spriteClock = { time: performance.now(), frame: f }; } catch { return; } }
+    } else this.app.togglePlay();
     this.syncTransport();
+  }
+
+  private get spritePlan() { return planSpriteSheet(this.app.project, this.sprite, this.app.device.lite, this.app.device.limits.budget); }
+
+  private get spriteFrame(): number {
+    try {
+      const p = this.spritePreviewPlan, clock = this.spriteClock;
+      if (!p) return this.app.frame;
+      if (!clock) return Math.max(p.start, Math.min(p.end - 1, this.app.frame));
+      const f = clock.frame - p.start + Math.floor((performance.now() - clock.time) * p.fps / 1000);
+      if (!p.loop && f >= p.frames) { this.spriteClock = null; this.app.setFrame(p.end - 1); return p.end - 1; }
+      return p.start + f % p.frames;
+    } catch { return this.app.frame; }
   }
 
   private get comp() {
@@ -238,6 +277,7 @@ export class ShareView {
       case 'video': return this.opts.background === 'transparent';
       case 'gif': return this.gifAlpha;
       case 'apng': return this.apng.background === 'transparent';
+      case 'sprite': return true;
       case 'frames': return this.frames.background === 'transparent';
       case 'picture': return this.picture.background === 'transparent';
       default: return false;
@@ -249,6 +289,7 @@ export class ShareView {
     cancelAnimationFrame(this.raf);
     const tick = () => {
       if (this.root.hidden) return;
+      if (this.kind === 'sprite' && this.spriteClock && !this.abort) { const f = this.spriteFrame; if (f !== this.app.frame) this.app.setFrame(f); }
       this.draw();
       this.syncTransport();
       this.raf = requestAnimationFrame(tick);
@@ -258,19 +299,38 @@ export class ShareView {
 
   private draw(): void {
     const c = this.comp;
+    const image = this.kind === 'sprite' || this.kind === 'picture' || this.kind === 'frames' || this.kind === 'apng';
+    let target = { width: c.width, height: c.height };
+    try { if (image) target = this.outputDimensions; } catch { return; }
     const host = this.canvas.parentElement!;
     const availW = Math.max(80, host.clientWidth - 24);
     const availH = Math.max(80, host.clientHeight - 80);
-    const k = Math.min(availW / c.width, availH / c.height);
-    const cssW = Math.max(1, Math.round(c.width * k)), cssH = Math.max(1, Math.round(c.height * k));
+    const k = image && this.actualPixels ? 1 : Math.min(availW / target.width, availH / target.height);
+    const cssW = Math.max(1, Math.round(target.width * k)), cssH = Math.max(1, Math.round(target.height * k));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
+    const w = image ? target.width : Math.round(cssW * dpr), h = image ? target.height : Math.round(cssH * dpr);
+    host.classList.toggle('actual-pixels', image && this.actualPixels);
+    const resized = this.canvas.width !== w || this.canvas.height !== h;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
+    this.canvas.style.background = image && this.seeThrough ? 'conic-gradient(#c6c7cf 25%, #e4e5eb 0 50%, #c6c7cf 0 75%, #e4e5eb 0) 0 0 / 16px 16px' : '';
+    this.canvas.style.imageRendering = this.rasterSettings.resampling === 'pixel' ? 'pixelated' : 'auto';
+    if (image) {
+      const frame = this.kind === 'sprite' ? this.spriteFrame : this.app.frame;
+      const content = frameContent(this.app.project.comps, c.id, frame);
+      const residency = [...content.drawings].map(id => !!this.app.project.drawings.get(id)?.parked);
+      const key = JSON.stringify([this.kind, w, h, frame, content.key, residency, this.rasterSettings, this.stampText]);
+      const settledMedia = !content.videos.length && !this.app.project.fonts.size && !this.app.project.sounds.size;
+      if (settledMedia && !resized && key === this.previewKey && this.previewProject === this.app.project) return;
+      this.previewKey = key; this.previewProject = this.app.project;
+    } else this.previewKey = '';
     const g = this.canvas.getContext('2d')!;
+    sampling(g, this.rasterSettings.resampling);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (this.seeThrough) {
+    if (image && this.seeThrough) {
+      g.clearRect(0, 0, w, h);
+    } else if (this.seeThrough) {
       // a checkerboard shows what will be see-through
       const s = Math.max(8, Math.round(12 * dpr));
       for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) { g.fillStyle = ((x + y) / s) % 2 ? '#d7d7de' : '#f4f4f7'; g.fillRect(x, y, s, s); }
@@ -284,6 +344,14 @@ export class ShareView {
     setExportStamp(stamped ? this.stampText : null);
     const board = this.board;
     try {
+      if (this.kind === 'sprite') {
+        const native = document.createElement('canvas'); native.width = c.width; native.height = c.height;
+        try {
+          drawComp(native.getContext('2d')!, this.app.project, c.id, this.spriteFrame, { camera: true, export: true, backgrounds: false });
+          g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(native, 0, 0, w, h);
+        } finally { native.width = native.height = 0; }
+        return;
+      }
       if ((this.kind === 'animatic' || this.kind === 'board') && board) {
         // what the animatic (or a sheet's picture) shows at this frame, subtitles included
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -292,19 +360,34 @@ export class ShareView {
         paintAnimatic(g, this.app.project, c, board, frame, o, boardCues(board.exposures, board.start), w, h);
         return;
       }
-      drawComp(g, this.app.project, c.id, Math.min(this.app.frame, compLength(c, this.app.project.comps) - 1), { camera: true, export: true });
+      drawComp(g, this.app.project, c.id, Math.min(this.app.frame, compLength(c, this.app.project.comps) - 1), { camera: true, export: true, backgrounds: true });
     } finally {
       setExportStamp(null);
     }
   }
 
+  private get rasterSettings(): RasterOutput {
+    return this.kind === 'sprite' ? this.sprite : this.kind === 'frames' ? this.frames : this.kind === 'picture' ? this.picture : this.kind === 'apng' ? this.apng : {};
+  }
+
+  private get outputDimensions(): { width: number; height: number } {
+    const c = this.comp;
+    if (this.kind === 'apng') { const p = planApng(this.app.project, this.apng, this.app.device.lite); return { width: p.width, height: p.height }; }
+    return outputSize(c.width, c.height, this.rasterSettings, this.kind === 'frames' ? this.frames.scale : this.kind === 'picture' ? this.picture.scale : 1, this.app.device.lite);
+  }
+
   private syncTransport(): void {
     const c = this.comp;
     const len = Math.max(1, compLength(c, this.app.project.comps));
-    this.scrub.max = String(len - 1);
-    if (document.activeElement !== this.scrub) this.scrub.value = String(Math.min(this.app.frame, len - 1));
-    this.time.textContent = `${(this.app.frame / c.fps).toFixed(1)} s / ${(len / c.fps).toFixed(1)} s`;
-    const playing = this.app.playing;
+    let start = 0, end = len;
+    if (this.kind === 'sprite' && this.spritePreviewPlan) { start = this.spritePreviewPlan.start; end = this.spritePreviewPlan.end; }
+    const frame = this.kind === 'sprite' ? this.spriteFrame : this.app.frame;
+    this.scrub.min = String(start);
+    this.scrub.max = String(end - 1);
+    if (document.activeElement !== this.scrub) this.scrub.value = String(Math.max(start, Math.min(frame, end - 1)));
+    const digits = this.kind === 'sprite' ? 2 : 1;
+    this.time.textContent = `${((frame - start) / c.fps).toFixed(digits)} s / ${((end - start) / c.fps).toFixed(digits)} s`;
+    const playing = this.kind === 'sprite' ? !!this.spriteClock : this.app.playing;
     if (this.playBtn.dataset.state !== String(playing)) {
       this.playBtn.dataset.state = String(playing);
       this.playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
@@ -366,22 +449,35 @@ export class ShareView {
     this.releaseUrl();
     const s = this.side;
     s.replaceChildren();
-    const primary: Kind[] = this.prevWs === 'board' ? ['board', 'animatic', 'video', 'backup'] : ['video', 'gif', 'picture', 'backup'];
+    const target = EXPORT_TARGETS.find(t => t.id === this.target) ?? EXPORT_TARGETS[0]!;
+    const targetRow = el('label', { class: 'share-row' });
+    const targetPicker = el('select', { 'aria-label': 'Export destination' });
+    for (const t of EXPORT_TARGETS) targetPicker.append(el('option', { value: t.id }, t.label));
+    targetPicker.value = target.id;
+    targetPicker.onchange = () => { this.target = targetPicker.value; this.renderSide(); this.side.querySelector<HTMLSelectElement>('[aria-label="Export destination"]')?.focus(); };
+    targetRow.append(el('span', {}, 'Destination'), targetPicker);
+    const guide = el('div', { class: 'share-target-guide' });
+    guide.append(el('p', { class: 'hint' }, target.hint));
+    if (target.url) guide.append(el('a', { href: target.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open import guide ↗'));
+    s.append(targetRow, guide);
+    const primary: Kind[] = target.kinds.length ? target.kinds : this.prevWs === 'board' ? PURPOSE_EXPORTS.board : this.app.project.purpose ? PURPOSE_EXPORTS[this.app.project.purpose] : ['video', 'gif', 'picture', 'backup'];
     const formats = el('div', { class: 'share-formats', role: 'radiogroup', 'aria-label': 'Export format' });
     const grid = el('div', { class: 'share-kinds' });
     const more = el('details', { class: 'share-more-formats' });
     more.open = this.formatsOpen || !primary.includes(this.kind);
     more.addEventListener('toggle', () => { if (more.isConnected) this.formatsOpen = more.open; });
-    const summary = el('summary', {}, 'More formats');
+    const summary = el('summary', {}, 'More formats · all outputs');
     decorate(summary, 'more');
     const others = el('div', { class: 'share-kinds' });
     more.append(summary, others);
     const buttons = new Map<Kind, HTMLButtonElement>();
     for (const k of KINDS) {
       const b = el('button', { type: 'button', role: 'radio', 'aria-label': k.label, 'aria-checked': String(this.kind === k.id), 'data-share-kind': k.id, title: k.hint });
-      decorate(b, k.icon);
+      b.append(exportArt(k.id));
       b.append(el('strong', {}, k.label), el('span', {}, k.hint));
       b.addEventListener('click', () => {
+        this.spriteClock = null;
+        if (k.id === 'sprite' && this.app.playing) this.app.togglePlay();
         this.kind = k.id;
         this.formatsOpen = more.open;
         save(KIND_KEY, k.id);
@@ -420,6 +516,37 @@ export class ShareView {
       if (preset) preset.value = videoPresetOf(this.opts) ?? 'custom';
     };
     const bg3: [string, string][] = [['transparent', 'See-through'], ['white', 'White'], ['black', 'Black']];
+    if (['sprite', 'picture', 'frames', 'apng'].includes(this.kind)) {
+      const current = this.rasterSettings;
+      const remember = () => { if (this.kind === 'picture') save(PICTURE_KEY, this.picture); else if (this.kind === 'frames') save(FRAMES_KEY, this.frames); else if (this.kind === 'apng') save(APNG_KEY, this.apng); };
+      const sizing = el('fieldset', { class: 'share-output-size' });
+      sizing.append(el('legend', {}, this.kind === 'sprite' ? 'Size of each sprite cell' : 'Output dimensions'));
+      let size: { width: number; height: number };
+      try { size = this.outputDimensions; } catch { size = current.output ?? { width: this.comp.width, height: this.comp.height }; }
+      const width = el('input', { type: 'number', min: '1', max: '8192', step: '1', value: String(size.width), 'aria-label': 'Output width' });
+      const height = el('input', { type: 'number', min: '1', max: '8192', step: '1', value: String(size.height), 'aria-label': 'Output height' });
+      const change = (axis: 'width' | 'height') => {
+        const requested = { width: Number(width.value), height: Number(height.value) };
+        if (this.keepOutputRatio) {
+          if (axis === 'width') requested.height = Math.max(1, Math.round(requested.width * this.comp.height / this.comp.width));
+          else requested.width = Math.max(1, Math.round(requested.height * this.comp.width / this.comp.height));
+        }
+        this.rasterSettings.output = requested; width.value = String(requested.width); height.value = String(requested.height);
+        const preset = this.side.querySelector<HTMLSelectElement>('[aria-label="Size"]'); if (preset) preset.value = 'custom';
+        remember(); this.draw(); void this.summary();
+      };
+      width.onchange = () => change('width'); height.onchange = () => change('height');
+      const dims = el('div', { class: 'share-output-fields' });
+      for (const [text, input] of [['Width', width], ['Height', height]] as const) { const label = el('label'); label.append(el('span', {}, text), input); dims.append(label); }
+      const lock = el('label', { class: 'share-row toggle' }); const box = el('input', { type: 'checkbox', 'aria-label': 'Keep output proportions' }); box.checked = this.keepOutputRatio;
+      box.onchange = () => { this.keepOutputRatio = box.checked; }; lock.append(box, el('span', {}, 'Keep proportions'));
+      const native = el('button', { type: 'button' }, 'Reset to project size');
+      native.onclick = () => { this.rasterSettings.output = undefined; if (this.kind === 'picture') this.picture.scale = 1; if (this.kind === 'frames') this.frames.scale = 1; if (this.kind === 'apng') this.apng.size = 0; remember(); this.renderSide(); this.draw(); };
+      sizing.append(dims, lock, native); main.append(sizing);
+      select(main, 'Scaling', current.resampling ?? 'smooth', [['smooth', 'Smooth artwork'], ['pixel', 'Crisp pixels']], v => { this.rasterSettings.resampling = v as RasterOutput['resampling']; remember(); });
+      select(main, 'Preview', this.actualPixels ? 'actual' : 'fit', [['fit', 'Fit to screen'], ['actual', '100% · actual output pixels']], v => { this.actualPixels = v === 'actual'; });
+      main.append(el('p', { class: 'hint' }, 'Preview renders at output resolution. 100% shows one output pixel per screen CSS pixel; scroll to inspect. Fractional scaling can change pixel patterns.'));
+    }
 
     // a Check list (what could surprise you) for the movies and the Blender package
     let checked = true;
@@ -441,7 +568,8 @@ export class ShareView {
       select(advBody, 'Colours', String(this.gif.colors), [['256', '256 \u00b7 most'], ['128', '128'], ['64', '64'], ['32', '32'], ['16', '16'], ['8', '8'], ['4', '4'], ['2', '2 \u00b7 fewest']], (v) => setGif({ colors: Number(v) }));
       select(advBody, 'Dither', this.gif.dither === 'ordered' ? `ordered${this.gif.ditherScale}` : this.gif.dither, [['none', 'None \u00b7 flat colours'], ['ordered1', 'Grid dots \u00b7 big'], ['ordered2', 'Grid dots'], ['ordered3', 'Grid dots \u00b7 fine'], ['diffusion', 'Scattered (error diffusion)']], (v) => setGif(v.startsWith('ordered') ? { dither: 'ordered', ditherScale: Number(v.slice(7)) as 1 | 2 | 3 } : { dither: v as GifOptions['dither'] }));
       select(advBody, 'Loop', String(this.gif.loop), [['forever', 'For ever'], ['once', 'Play once'], ['2', 'Twice'], ['3', '3 times'], ['5', '5 times']], (v) => setGif({ loop: v === 'forever' || v === 'once' ? v : Number(v) }));
-      for (const [key, label, title] of [['better', 'Better colours (slower)', 'Choose the colours from every picture first: no colour flicker, takes twice as long'], ['pixelArt', 'Pixel art (sharp pixels)', 'Shrink with nearest pixels instead of smoothing']] as const) {
+      select(main, 'Scaling', this.gif.pixelArt ? 'pixel' : 'smooth', [['smooth', 'Smooth artwork'], ['pixel', 'Crisp pixels']], v => setGif({ pixelArt: v === 'pixel' }));
+      for (const [key, label, title] of [['better', 'Better colours (slower)', 'Choose the colours from every picture first: no colour flicker, takes twice as long']] as const) {
         const r = el('label', { class: 'share-row toggle', title });
         const b = el('input', { type: 'checkbox' });
         b.checked = this.gif[key];
@@ -452,8 +580,28 @@ export class ShareView {
       advBody.append(el('p', { class: 'hint' }, `GIF has up to 256 colours, up to ${this.app.device.lite ? 320 : 480} px and 12 pictures a second. For soft see-through edges, use Animated PNG.`));
     } else if (this.kind === 'apng') {
       select(main, 'Background', this.apng.background, bg3, (v) => { this.apng = { ...this.apng, background: v as ApngOptions['background'] }; save(APNG_KEY, this.apng); });
-      select(advBody, 'Size', String(this.apng.size), [['480', '480 px'], ['720', '720 px'], ['1080', '1080 px'], ['0', 'Original size']], (v) => { this.apng = { ...this.apng, size: Number(v) }; save(APNG_KEY, this.apng); });
+      select(advBody, 'Size', this.apng.output ? 'custom' : String(this.apng.size), [['custom', 'Custom dimensions above'], ['480', '480 px'], ['720', '720 px'], ['1080', '1080 px'], ['0', 'Original size']], (v) => { if (v === 'custom') return; this.apng = { ...this.apng, output: undefined, size: Number(v) }; save(APNG_KEY, this.apng); this.renderSide(); });
       advBody.append(el('p', { class: 'hint' }, 'Plays in web browsers, Discord and many apps; held drawings become longer frames, so the file stays small.'));
+    } else if (this.kind === 'sprite') {
+      checked = false;
+      const field = (label: string, value: string, type: string, change: (v: string) => void, min = '1', max = '36000') => {
+        const row = el('label', { class: 'share-row' });
+        const input = el('input', { type, 'aria-label': label, ...(type === 'number' ? { min, max, step: '1' } : { maxlength: '60' }) });
+        input.value = value;
+        input.addEventListener('input', () => { this.spriteClock = null; change(input.value); void this.summary(); });
+        row.append(el('span', {}, label), input); main.append(row); return input;
+      };
+      field('Animation name', this.sprite.name, 'text', v => { this.sprite.name = v; });
+      select(main, 'Frame range', this.sprite.range, [['all', 'Whole composition'], ['playback', 'Motion playback range'], ['explicit', 'Explicit frame range']], v => { if (v === 'explicit' && this.sprite.range !== 'explicit') { const c = this.comp, length = compLength(c, this.app.project.comps); const r = this.sprite.range === 'playback' ? playbackBounds(c.playbackRange, length) : { start: 0, end: length }; this.sprite.start = r.start; this.sprite.end = r.end; } this.sprite.range = v as SpriteOptions['range']; this.spriteClock = null; this.renderSide(); });
+      if (this.sprite.range === 'explicit') {
+        field('Start frame', String(this.sprite.start + 1), 'number', v => { this.sprite.start = Number(v) - 1; });
+        field('End frame', String(this.sprite.end), 'number', v => { this.sprite.end = Number(v); });
+      }
+      field('Columns', String(this.sprite.columns), 'number', v => { this.sprite.columns = Number(v); }, '1', '256');
+      select(main, 'Fixed pivot', this.sprite.pivot, [['center', 'Center'], ['bottom-center', 'Bottom-center']], v => { this.sprite.pivot = v as SpriteOptions['pivot']; });
+      select(main, 'Loop', String(this.sprite.loop), [['true', 'Loop'], ['false', 'Play once']], v => { this.sprite.loop = v === 'true'; });
+      main.append(el('p', { class: 'hint' }, 'Transparent cells, left to right, then down. Each cell is resized separately from its original render. Every timeline tick gets a cell, including holds. Preview the selected range with Play. Save the ZIP for its PNG and JSON.'));
+      main.append(el('canvas', { class: 'sprite-grid checker', width: '280', height: '160', 'aria-label': 'Sprite grid layout and fixed pivot' }));
     } else if (this.kind === 'frames') {
       select(main, 'Background', this.frames.background, [['transparent', 'See-through'], ['white', 'White']], (v) => { this.frames = { ...this.frames, background: v as FrameOpts['background'] }; save(FRAMES_KEY, this.frames); });
       const passes = el('fieldset', { class: 'share-passes' });
@@ -472,7 +620,7 @@ export class ShareView {
         passes.append(row);
       }
       advBody.append(passes);
-      select(advBody, 'Size', String(this.frames.scale), [['1', 'Full size'], ['0.5', 'Half'], ['0.25', 'Quarter'], ['2', 'Double']], (v) => { this.frames = { ...this.frames, scale: Number(v) }; save(FRAMES_KEY, this.frames); });
+      select(advBody, 'Size', this.frames.output ? 'custom' : String(this.frames.scale), [['custom', 'Custom dimensions above'], ['1', 'Full size'], ['0.5', 'Half'], ['0.25', 'Quarter'], ['2', 'Double']], (v) => { if (v === 'custom') return; this.frames = { ...this.frames, output: undefined, scale: Number(v) }; save(FRAMES_KEY, this.frames); this.renderSide(); });
       const numRow = el('label', { class: 'share-row' });
       const num = el('input', { type: 'number', min: '0', max: '99999', step: '1', 'aria-label': 'First file number' });
       num.value = String(this.frames.start);
@@ -487,7 +635,7 @@ export class ShareView {
     } else if (this.kind === 'picture') {
       checked = false;
       select(main, 'Background', this.picture.background, [['transparent', 'See-through'], ['white', 'White']], (v) => { this.picture = { ...this.picture, background: v as PictureOpts['background'] }; save(PICTURE_KEY, this.picture); });
-      select(advBody, 'Size', String(this.picture.scale), [['1', 'Full size'], ['0.5', 'Half'], ['2', 'Double']], (v) => { this.picture = { ...this.picture, scale: Number(v) }; save(PICTURE_KEY, this.picture); });
+      select(advBody, 'Size', this.picture.output ? 'custom' : String(this.picture.scale), [['custom', 'Custom dimensions above'], ['1', 'Full size'], ['0.5', 'Half'], ['0.25', 'Quarter'], ['2', 'Double']], (v) => { if (v === 'custom') return; this.picture = { ...this.picture, output: undefined, scale: Number(v) }; save(PICTURE_KEY, this.picture); this.renderSide(); });
       main.append(el('p', { class: 'hint' }, 'The frame the preview shows: move the slider under it to pick one.'));
     } else if (this.kind === 'animatic') {
       const setAnim = (patch: Partial<AnimaticOptions>) => { this.animatic = animaticOptions({ ...this.animatic, ...patch }); save(ANIMATIC_KEY, this.animatic); };
@@ -576,7 +724,7 @@ export class ShareView {
     s.append(el('p', { class: 'share-summary', 'aria-live': 'polite' }));
     s.append(el('progress', { class: 'share-progress', hidden: '', max: '1', value: '0', 'aria-label': 'Making progress' }));
     s.append(el('p', { class: 'share-status', role: 'status' }));
-    const label = { video: 'Make video', animatic: 'Make animatic', gif: 'Make GIF', apng: 'Make animated PNG', frames: 'Make ZIP of frames', picture: 'Make picture', board: this.sheets.format === 'pdf' ? 'Make storyboard PDF' : 'Make panel ZIP', blender: 'Make Blender package', backup: 'Save project file' }[this.kind];
+    const label = { video: 'Make video', animatic: 'Make animatic', gif: 'Make GIF', apng: 'Make animated PNG', frames: 'Make ZIP of frames', sprite: 'Make Sprite Sheet', picture: 'Make picture', board: this.sheets.format === 'pdf' ? 'Make storyboard PDF' : 'Make panel ZIP', blender: 'Make Blender package', backup: 'Save project file' }[this.kind];
     const go = el('button', { type: 'button', class: 'share-go primary', disabled: '' }, label);
     go.addEventListener('click', () => void this.make());
     const foot = el('div', { class: 'share-foot' });
@@ -594,6 +742,7 @@ export class ShareView {
     go.disabled = true;
     status.textContent = '';
     sum.textContent = '';
+    if (this.kind === 'sprite') { this.spritePreviewPlan = null; const cv = this.side.querySelector<HTMLCanvasElement>('.sprite-grid'); if (cv) cv.getContext('2d')!.clearRect(0, 0, cv.width, cv.height); }
     const c = this.comp;
     try {
       if (this.kind === 'video' || this.kind === 'animatic') {
@@ -616,9 +765,26 @@ export class ShareView {
         const p = planApng(this.app.project, this.apng, this.app.device.lite);
         sum.textContent = `${p.width} × ${p.height} · ${count(p.frames, 'frame')} · loops for ever`;
         go.disabled = false;
+      } else if (this.kind === 'sprite') {
+        const p = this.spritePlan;
+        this.spritePreviewPlan = p;
+        sum.textContent = `${p.width} × ${p.height} PNG · ${p.columns} × ${p.rows} grid · ${p.frames} ticks at ${p.fps} FPS · frames ${p.start + 1}–${p.end} · pivot (${p.pivot.x}, ${p.pivot.y})`;
+        const cv = this.side.querySelector<HTMLCanvasElement>('.sprite-grid');
+        if (cv) {
+          const g = cv.getContext('2d')!; g.clearRect(0, 0, cv.width, cv.height);
+          const k = Math.min(260 / p.width, 140 / p.height), w = p.cellWidth * k, h = p.cellHeight * k;
+          g.strokeStyle = '#aaa'; g.fillStyle = '#ddd'; g.font = '10px system-ui';
+          for (let i = 0; i < p.columns * p.rows; i++) {
+            const x = 10 + i % p.columns * w, y = 10 + Math.floor(i / p.columns) * h;
+            g.strokeRect(x, y, w, h);
+            if (i < p.frames) { if (w >= 18 && h >= 16) g.fillText(String(i + 1), x + 3, y + 12); g.fillStyle = '#ed7094'; g.fillRect(x + p.pivot.x * k - 2, y + p.pivot.y * k - 2, 4, 4); g.fillStyle = '#ddd'; }
+          }
+        }
+        go.disabled = false;
       } else if (this.kind === 'frames') {
         const len = compLength(c, this.app.project.comps);
-        sum.textContent = `${count(len, 'frame')} × ${count(this.frames.passes.length, 'pass', 'passes')} ·${Math.round(c.width * this.frames.scale)} × ${Math.round(c.height * this.frames.scale)} · one ZIP`;
+        const size = this.outputDimensions;
+        sum.textContent = `${count(len, 'frame')} × ${count(this.frames.passes.length, 'pass', 'passes')} · ${size.width} × ${size.height} · one ZIP`;
         go.disabled = false;
       } else if (this.kind === 'board') {
         const board = this.board;
@@ -627,7 +793,8 @@ export class ShareView {
         sum.textContent = this.sheets.format === 'pdf' ? `${n} panel${n === 1 ? '' : 's'} on ${pages} page${pages === 1 ? '' : 's'}` : `${n} PNG${n === 1 ? '' : 's'} at ${this.app.project.width} × ${this.app.project.height} and captions.csv, in a ZIP`;
         go.disabled = false;
       } else if (this.kind === 'picture') {
-        sum.textContent = `Frame ${this.app.frame + 1} · ${Math.round(c.width * this.picture.scale)} × ${Math.round(c.height * this.picture.scale)} PNG`;
+        const size = this.outputDimensions;
+        sum.textContent = `Frame ${this.app.frame + 1} · ${size.width} × ${size.height} PNG`;
         go.disabled = false;
       } else if (this.kind === 'blender') {
         const plan = planBlender(this.app.project, '');
@@ -649,7 +816,7 @@ export class ShareView {
   /** The current frame of the shot as a PNG (pinned drawings, the export compositor). */
   private async picturePng(): Promise<Blob> {
     const p = this.app.project, c = this.comp, frame = Math.min(this.app.frame, compLength(c, p.comps) - 1);
-    const w = Math.max(1, Math.round(c.width * this.picture.scale)), h = Math.max(1, Math.round(c.height * this.picture.scale));
+    const size = this.outputDimensions, w = size.width, h = size.height;
     const cv = document.createElement('canvas');
     cv.width = w;
     cv.height = h;
@@ -663,13 +830,15 @@ export class ShareView {
         await this.app.residency.pin(d);
       }
       if (this.picture.background === 'white') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
-      g.setTransform(this.picture.scale, 0, 0, this.picture.scale, 0, 0);
+      sampling(g, this.picture.resampling);
+      g.setTransform(w / c.width, 0, 0, h / c.height, 0, 0);
       drawComp(g, p, c.id, frame, { backgrounds: true, export: true });
       const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
       if (!blob) throw new Error('The browser could not make a PNG.');
       return blob;
     } finally {
       for (const d of pinned) this.app.residency.unpin(d);
+      cv.width = cv.height = 0;
       releaseScratch();
     }
   }
@@ -678,6 +847,7 @@ export class ShareView {
     if (this.abort) return;
     // the format with its own flow
     if (this.kind === 'backup') return this.hooks.backup();
+    this.spriteClock = null;
     if (this.app.playing) this.app.togglePlay();
     const s = this.side;
     const status = s.querySelector<HTMLElement>('.share-status')!;
@@ -697,6 +867,7 @@ export class ShareView {
     if (this.kind === 'video' || this.kind === 'animatic' || this.kind === 'gif' || this.kind === 'apng' || this.kind === 'picture') setExportStamp(this.stampText);
     let extra: { blob: Blob; file: string } | undefined;
     let notes: string[] = [];
+    let preview: Blob | undefined;
     try {
       // Sound wave effects need their sound decoded before the first frame renders
       await soundReady();
@@ -744,6 +915,10 @@ export class ShareView {
         blob = new Blob([r.zip as BlobPart], { type: 'application/zip' });
         file = `${name}-blender.zip`;
         notes = r.notes;
+      } else if (this.kind === 'sprite') {
+        const r = await exportSpriteSheet(this.app.project, { ...this.sprite }, this.app.device.lite, controller.signal, this.app.residency, (n, t) => progress(n, t, `Packing tick ${n} of ${t}`), this.app.device.limits.budget);
+        blob = r.blob; file = `${sanitizeName(this.sprite.name)}-sprites.zip`;
+        preview = new Blob([r.png as BlobPart], { type: 'image/png' });
       } else if (this.kind === 'frames') {
         const opts: ExportOptions = { ...DEFAULT_EXPORT, name: sanitizeName(this.frames.name || this.app.project.name), passes: this.frames.passes, scale: this.frames.scale, background: this.frames.background, range: 'all', start: this.frames.start };
         const r = await exportSequence(this.app.project, opts, [], (p) => progress(p.done, p.total, p.label ?? `Frame ${p.done} of ${p.total}`), controller.signal, this.app.residency);
@@ -756,7 +931,7 @@ export class ShareView {
       }
       if (controller.signal.aborted || !this.open) return;
       this.abort = null;
-      this.result(blob, file, extra, notes);
+      this.result(blob, file, extra, notes, preview);
     } catch (e) {
       if (!this.open) return;
       const msg = controller.signal.aborted || (e instanceof DOMException && e.name === 'AbortError') ? 'Stopped. Change the settings and try again.' : `Could not make it: ${e instanceof Error ? e.message : String(e)}`;
@@ -770,13 +945,14 @@ export class ShareView {
   }
 
   /** The finished file: look at it, then save it or send it. */
-  private result(blob: Blob, file: string, extra?: { blob: Blob; file: string }, notes: string[] = []): void {
+  private result(blob: Blob, file: string, extra?: { blob: Blob; file: string }, notes: string[] = [], preview?: Blob): void {
     this.releaseUrl();
     this.url = URL.createObjectURL(blob);
     const s = this.side;
     s.replaceChildren(el('h3', {}, 'Ready'));
     let media: HTMLElement;
-    if (this.kind === 'board') media = el('p', { class: 'share-zip' }, this.sheets.format === 'pdf' ? 'Storyboard sheets: each panel with its number, timing, picture and captions.' : 'A ZIP of panel PNGs with captions.csv (and subtitles.srt when panels have dialogue).');
+    if (this.kind === 'sprite' && preview) { this.extraUrl = URL.createObjectURL(preview); media = el('img', { src: this.extraUrl, class: 'share-result sprite-result checker', alt: 'Exported transparent sprite grid' }); }
+    else if (this.kind === 'board') media = el('p', { class: 'share-zip' }, this.sheets.format === 'pdf' ? 'Storyboard sheets: each panel with its number, timing, picture and captions.' : 'A ZIP of panel PNGs with captions.csv (and subtitles.srt when panels have dialogue).');
     else if (this.kind === 'video' || this.kind === 'animatic') media = el('video', { controls: '', playsinline: '', loop: '', src: this.url, class: 'share-result', 'aria-label': 'Your video' });
     else if (this.kind === 'frames') media = el('p', { class: 'share-zip' }, 'A ZIP of numbered PNG frames, one folder per pass.');
     else if (this.kind === 'blender') {

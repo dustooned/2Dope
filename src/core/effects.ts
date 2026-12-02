@@ -8,7 +8,7 @@
  * on twos or threes, the way hand-drawn boil looks.
  */
 
-import { PALETTES, DITHER_METHODS, type DitherMethod, type PaletteId } from './dither';
+import { PALETTES, DITHER_METHODS, readDitherColors, type DitherMethod, type PaletteId } from './dither';
 import { valueAt, type Interp, type Key, type Prop, type Side } from './anim';
 
 export type EffectType = 'boil' | 'roughen' | 'grain' | 'blur' | 'texture' | 'turbulence' | 'dither' | 'shadow' | 'glow' | 'dirblur' | 'radialblur' | 'posterize' | 'mosaic' | 'edges' | 'threshold' | 'twirl' | 'mirror' | 'offset' | 'wave' | 'fringe' | 'tv' | 'vignette' | 'echo' | 'motionblur' | 'fill' | 'outline' | 'blinds' | 'kaleido' | 'soundwave' | 'timecode' | 'drawon' | 'glitch' | 'rgbsplit' | 'shake' | 'longshadow' | 'duotone' | 'wipe' | 'halftone' | 'starglow' | 'spotblur' | 'gradient';
@@ -62,6 +62,8 @@ export interface LayerEffect {
   style?: TextureStyle;
   /** Dither only: the colours, the method, and grey-first. (Amount is the mix, size the pixel size.) */
   palette?: PaletteId;
+  /** Concrete 1–60 color snapshot, carried by projects and portable presets. */
+  customColors?: string[];
   method?: DitherMethod;
   gray?: boolean;
   /** The kind's further settings (direction, colour, centre...), by `EffectDef.extras` key; missing = default. */
@@ -249,7 +251,14 @@ export const EFFECT_TYPES: EffectDef[] = [
       { key: 'tg', label: 'Green threshold', kind: 'range', min: -100, max: 100, step: 1, unit: '', def: 0 },
       { key: 'tb', label: 'Blue threshold', kind: 'range', min: -100, max: 100, step: 1, unit: '', def: 0 },
       { key: 'hard', label: 'Hard edges', kind: 'toggle', def: false },
-    ] },
+      { key: 'pageAnchor', label: 'Page-anchored ordered pattern', kind: 'toggle', def: false },
+      { key: 'threshold', label: 'Luminance threshold', kind: 'range', min: -100, max: 100, step: 1, unit: '', def: 0 },
+      { key: 'patternStrength', label: 'Pattern strength', kind: 'range', min: 0, max: 100, step: 1, unit: '%', def: 100 },
+      { key: 'patternScale', label: 'Pattern scale', kind: 'range', min: 1, max: 8, step: 1, unit: '', def: 1 },
+      { key: 'motion', label: 'Pattern motion', kind: 'choice', options: [{ id: 'static', label: 'Static' }, { id: 'pulse', label: 'Threshold pulse' }], def: 'static' },
+      { key: 'motionAmount', label: 'Pulse strength', kind: 'range', min: 0, max: 100, step: 1, unit: '%', def: 20 },
+      { key: 'cycle', label: 'Pulse cycle', kind: 'number', min: 1, max: 36000, unit: ' frames', def: 24 },
+    ], frameDependent: e => param<string>(e, 'motion') === 'pulse' && Number(param(e, 'motionAmount')) > 0 },
   { id: 'fill', label: 'Fill', hint: 'Recolour everything visible, keeping its shape and soft edges (fill)', target: 'layer', amount: 100, size: 0, hold: 1, amountRange: [0, 100], sizeRange: [0, 0], amountLabel: 'Opacity', sizeLabel: 'Size', amountUnit: '%', sizeUnit: '', animated: false, seeded: false,
     extras: [
       { key: 'color', label: 'Colour', kind: 'color', def: '#e24b4a' },
@@ -626,7 +635,8 @@ export function readEffects(v: unknown): LayerEffect[] | undefined {
       ...(def.id === 'texture' ? { style: TEXTURE_STYLES.some((t) => t.id === r.style) ? (r.style as TextureStyle) : 'paper' } : {}),
       ...(def.id === 'dither'
         ? {
-            palette: PALETTES.some((p) => p.id === r.palette) ? (r.palette as PaletteId) : 'pico8',
+            palette: r.palette === 'custom' && readDitherColors(r.customColors) ? 'custom' : PALETTES.some((p) => p.id === r.palette) ? (r.palette as PaletteId) : 'pico8',
+            ...(readDitherColors(r.customColors) ? { customColors: readDitherColors(r.customColors) } : {}),
             method: DITHER_METHODS.some((m) => m.id === r.method) ? (r.method as DitherMethod) : 'bayer4',
             gray: r.gray === true,
           }
@@ -721,7 +731,7 @@ export function setPictureStamp(f: (id: string) => string): void { pictureStamp 
 export function effectsKey(l: { id: string; effects?: LayerEffect[] }, frame: number): string {
   const fx = activeEffects(l);
   const start = fx.some((e) => e.type === 'timecode') ? `|s${(l as { start?: number }).start ?? 0}` : '';
-  return fx.length ? start + fx.map((e) => effectAt(e, frame)).map((e) => `${e.type}:${e.target}:${e.amount}:${e.size}:${e.style ?? ''}:${e.palette ?? ''}:${e.method ?? ''}:${e.gray ? 'g' : ''}:${e.seed}:${effectTick(e, frame)}${effectDef(e.type).frameDependent?.(e) ? `@${frame}` : ''}${e.params ? `:${JSON.stringify(e.params)}` : ''}${e.type === 'outline' && param<string>(e, 'paint') === 'picture' && param<string>(e, 'picture') ? `~${pictureStamp(param<string>(e, 'picture'))}` : ''}`).join(',') : '';
+  return fx.length ? start + fx.map((e) => effectAt(e, frame)).map((e) => `${e.type}:${e.target}:${e.amount}:${e.size}:${e.style ?? ''}:${e.palette ?? ''}:${e.method ?? ''}:${e.customColors?.join(',') ?? ''}:${e.gray ? 'g' : ''}:${e.seed}:${effectTick(e, frame)}${effectDef(e.type).frameDependent?.(e) ? `@${frame}` : ''}${e.params ? `:${JSON.stringify(e.params)}` : ''}${e.type === 'outline' && param<string>(e, 'paint') === 'picture' && param<string>(e, 'picture') ? `~${pictureStamp(param<string>(e, 'picture'))}` : ''}`).join(',') : '';
 }
 
 // ---------------------------------------------------------------------------------------------

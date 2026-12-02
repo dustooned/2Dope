@@ -100,6 +100,8 @@ function blankDrawing(id: string, num: number): Omit<Drawing, 'line'> {
  */
 export class Project {
   name = 'Untitled';
+  /** Starting category for export suggestions only; never limits editing. */
+  purpose?: import('./projectstarter').ProjectPurpose;
   created = new Date().toISOString();
   readonly drawings = new Map<string, Drawing>();
   readonly comps = new Map<string, Comp>();

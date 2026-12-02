@@ -20,7 +20,7 @@ export const ASPECTS: Aspect[] = [
 export const TIERS = [720, 1080, 1440] as const;
 export type Tier = (typeof TIERS)[number];
 
-export const MIN_SIDE = 64;
+export const MIN_SIDE = 16;
 export const MAX_SIDE = 4096;
 
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);

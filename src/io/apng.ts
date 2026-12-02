@@ -1,4 +1,5 @@
 import { videoFramesReady } from '../view/videoframes';
+import { outputSize, sampling, type RasterOutput } from './outputsize';
 import { makeCanvas } from '../brush/raster';
 import { compLength, frameContent, exportComp } from '../core/comp';
 import type { Drawing, Project } from '../core/project';
@@ -11,7 +12,7 @@ import { crc32 } from './zip';
  * Consecutive identical frames (a drawing held on twos, threes...) become one longer frame.
  */
 
-export interface ApngOptions {
+export interface ApngOptions extends RasterOutput {
   /** Longest side in pixels (0 = the shot's own size). */
   size: number;
   background: 'transparent' | 'white' | 'black';
@@ -25,7 +26,7 @@ export function planApng(project: Pick<Project, 'comp' | 'comps' | 'main'> & { a
   if (!Number.isInteger(frames) || frames < 1 || !Number.isFinite(fps) || fps < 1 || fps > 120) throw new Error('Invalid shot timing.');
   const edge = opts.size > 0 ? opts.size : Math.max(comp.width, comp.height);
   const scale = Math.min(1, edge / Math.max(comp.width, comp.height));
-  const width = Math.max(1, Math.round(comp.width * scale)), height = Math.max(1, Math.round(comp.height * scale));
+  const { width, height } = outputSize(comp.width, comp.height, opts, scale, lite);
   const maxBytes = (lite ? 48 : 128) * 1024 * 1024;
   // a rough worst case: about half a byte a pixel per distinct frame
   if (width * height * frames * 0.5 > maxBytes * 2) throw new Error('This animated PNG would be too large for this device. Choose a smaller size, or make a video.');
@@ -139,7 +140,8 @@ export async function exportApng(project: Project, opts: ApngOptions, lite: bool
           g.fillStyle = opts.background === 'black' ? '#000' : '#fff';
           g.fillRect(0, 0, p.width, p.height);
         }
-        g.setTransform(p.scale, 0, 0, p.scale, 0, 0);
+        sampling(g, opts.resampling);
+        g.setTransform(p.width / project.comps.get(p.comp)!.width, 0, 0, p.height / project.comps.get(p.comp)!.height, 0, 0);
         drawComp(g, project, p.comp, frame, { backgrounds: true, export: true });
         const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
         if (!blob) throw new Error('The browser could not make a PNG.');

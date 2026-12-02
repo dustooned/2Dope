@@ -1,16 +1,18 @@
 /**
- * Motion: adding, editing and keying shape masks (core/shapemask.ts) on the selected layer.
- * Edit mode shows the mask's points on the canvas: drag a point, drag a handle (a smooth point's
- * other handle follows; Alt breaks it into a corner), drag inside the outline to move the whole
- * mask, double-tap a point to switch corner ↔ smooth. Every finished gesture and every setting
+ * Motion: adding, drawing, editing and keying shape masks (core/shapemask.ts) on the selected
+ * layer. Draw with the pen: tap for a corner, press and drag for a smooth point, tap the first
+ * point (or Finish) to close. Edit mode shows the mask's points on the canvas: drag a point, drag a
+ * handle (a smooth point's other handle follows; Alt breaks it into a corner), drag inside the
+ * outline to move the whole mask, double-tap a point to switch corner ↔ smooth, tap the edge to add
+ * a point there (in every key), Delete removes the selected point. Every finished gesture and every setting
  * change is one undo step; with Auto-key on (or once the outline is keyed) edits write keys at the
  * playhead.
  */
 import { apply, invert, type Layer, type Mat } from './core/comp';
 import type { Vec2 } from './core/anim';
 import {
-  ellipsePath, insidePath, isCorner, keyPathAt, MAX_MASKS, moveHandle, movePoint, newShapeMask, nextMaskName, pathAt, rectPath, removePathKey,
-  setNumberAt, setPathAt, toggleSmooth, translatePath, type MaskMode, type MaskPath, type ShapeMask,
+  deletePoint, ellipsePath, insertPoint, insidePath, isCorner, keyPathAt, MAX_MASK_POINTS, MAX_MASKS, MIN_MASK_POINTS, moveHandle, movePoint, newShapeMask, nextMaskName, pathAt, rectPath, removePathKey,
+  segmentAt, setNumberAt, setPathAt, toggleSmooth, translatePath, type MaskMode, type MaskPath, type ShapeMask,
 } from './core/shapemask';
 import type { CompEditor } from './compedit';
 
@@ -32,6 +34,34 @@ interface Drag {
   moved: boolean;
   startPt: Vec2;
   zoom: number;
+  /** A point was added on the edge by this gesture (one Undo step even without a move). */
+  inserted?: boolean;
+  /** The outline with that point, before the drag moved it. */
+  insertedPath?: ShapeMask['path'];
+}
+
+/** A mask being drawn with the pen: an open outline in layer space, not in the document yet. */
+export interface MaskDraft {
+  layer: string;
+  path: MaskPath;
+  /** The point whose handles the pen is pulling out (press and drag), or null. */
+  pulling: number | null;
+  inverse: Mat;
+  startPt: Vec2;
+  zoom: number;
+  moved: boolean;
+}
+
+/** The nearest place on an outline's edge to a stage point: segment, t along it, distance (stage units). */
+export function nearestEdge(path: MaskPath, toStage: (v: Vec2) => Vec2, pt: Vec2, steps = 32): { seg: number; t: number; d: number } {
+  let best = { seg: 0, t: 0, d: Infinity };
+  for (let seg = 0; seg < path.points.length; seg++) {
+    for (let k = 1; k < steps; k++) {
+      const q = toStage(segmentAt(path, seg, k / steps)), d = Math.hypot(q[0] - pt[0], q[1] - pt[1]);
+      if (d < best.d) best = { seg, t: k / steps, d };
+    }
+  }
+  return best;
 }
 
 const coarse = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -41,8 +71,13 @@ export class MaskEditor {
   editing: string | null = null;
   /** The point whose handles show. */
   point: number | null = null;
+  /** The mask being drawn with the pen, or null. */
+  draft: MaskDraft | null = null;
   private drag: Drag | null = null;
   private lastTap = { at: 0, index: -1 };
+
+  /** Drawing or editing a mask (the canvas belongs to the mask until Done or Esc). */
+  get active(): boolean { return this.editing !== null || this.draft !== null; }
 
   constructor(private readonly ed: CompEditor) {}
 
@@ -57,7 +92,7 @@ export class MaskEditor {
     return layer && mask ? { layer, mask } : null;
   }
 
-  get dragging(): boolean { return this.drag !== null; }
+  get dragging(): boolean { return this.drag !== null || this.draft?.pulling != null; }
 
   /** The playhead in the layer's time. */
   private frame(l: Layer): number { return this.ed.frameOf(l); }
@@ -81,6 +116,7 @@ export class MaskEditor {
   /** Edit one of the selected layer's masks on the canvas (null = stop). */
   start(id: string | null): void {
     this.end(true);
+    this.draft = null;
     this.editing = id;
     this.point = null;
     if (id) { if (this.ed.pathEditing) this.ed.setPathEditing(false); if (this.ed.anchorEditing) this.ed.setAnchorEditing(false); }
@@ -88,7 +124,97 @@ export class MaskEditor {
     this.ed.redraw();
   }
 
-  stop(): void { if (this.editing !== null) this.start(null); }
+  /** Stop drawing (the unfinished outline is dropped) or editing. */
+  stop(): void { if (this.active) this.start(null); }
+
+  // -------------------------------------------------------------------------------------------
+  // Drawing a mask with the pen
+
+  /** Start drawing a new mask on the selected layer. */
+  startDrawing(): boolean {
+    const l = this.ed.primary;
+    if (!l || !MaskEditor.eligible(l) || l.locked) { this.ed.notice('Select an unlocked drawing or clip layer first.'); return false; }
+    if ((l.shapeMasks?.length ?? 0) >= MAX_MASKS) { this.ed.notice(`A layer can have up to ${MAX_MASKS} shape masks.`); return false; }
+    const m = this.matrix(l);
+    if (Math.abs(m[0] * m[3] - m[1] * m[2]) < 1e-10) { this.ed.notice('Restore the layer scale before drawing its mask.'); return false; }
+    this.start(null);
+    this.draft = { layer: l.id, path: { points: [], inH: [], outH: [] }, pulling: null, inverse: invert(m), startPt: [0, 0], zoom: 1, moved: false };
+    this.ed.onChange();
+    this.ed.redraw();
+    return true;
+  }
+
+  /** Tap: a corner; press and drag: a smooth point; tap the first point: close. */
+  private drawDown(pt: Vec2, zoom: number): boolean {
+    const d = this.draft, l = d ? this.ed.layer(d.layer) : undefined;
+    if (!d || !l || l.locked) return false;
+    const first = d.path.points[0];
+    if (first && d.path.points.length >= MIN_MASK_POINTS) {
+      const q = apply(this.matrix(l), first);
+      if (Math.hypot(q[0] - pt[0], q[1] - pt[1]) < (coarse() ? 22 : 12) / zoom) { this.finishDrawing(); return true; }
+    }
+    if (d.path.points.length >= MAX_MASK_POINTS) { this.ed.notice(`A mask can have up to ${MAX_MASK_POINTS} points. Tap the first point to close it.`); return true; }
+    d.inverse = invert(this.matrix(l));
+    d.path.points.push(apply(d.inverse, pt));
+    d.path.inH.push([0, 0]);
+    d.path.outH.push([0, 0]);
+    d.pulling = d.path.points.length - 1;
+    d.startPt = pt; d.zoom = zoom; d.moved = false;
+    this.ed.onChange();
+    this.ed.redraw();
+    return true;
+  }
+
+  private drawMove(pt: Vec2): void {
+    const d = this.draft;
+    if (!d || d.pulling === null) return;
+    if (!d.moved && Math.hypot(pt[0] - d.startPt[0], pt[1] - d.startPt[1]) * d.zoom < 4) return;
+    d.moved = true;
+    const p = d.path.points[d.pulling]!, local = apply(d.inverse, pt), out: Vec2 = [local[0] - p[0], local[1] - p[1]];
+    d.path.outH[d.pulling] = out;
+    d.path.inH[d.pulling] = [-out[0], -out[1]];
+    this.ed.redraw();
+  }
+
+  /** Close the outline and add it as a mask (one Undo step), then edit it. */
+  finishDrawing(): boolean {
+    const d = this.draft;
+    if (!d) return false;
+    if (d.path.points.length < MIN_MASK_POINTS) { this.ed.notice(`A mask needs at least ${MIN_MASK_POINTS} points.`); return false; }
+    const l = this.ed.layer(d.layer);
+    this.draft = null;
+    if (!l) { this.ed.onChange(); return false; }
+    const mask = newShapeMask(d.path, nextMaskName(l.shapeMasks));
+    const ok = this.ed.edit('Draw shape mask', c => {
+      const x = c.layers.find(y => y.id === l.id);
+      if (x && !x.locked && (x.shapeMasks?.length ?? 0) < MAX_MASKS) x.shapeMasks = [...(x.shapeMasks ?? []), mask];
+    });
+    if (ok) this.start(mask.id); else { this.ed.onChange(); this.ed.redraw(); }
+    return ok;
+  }
+
+  /** Take back the last point drawn (the draft is not in the document, so this is not an Undo step). */
+  removeLastPoint(): boolean {
+    const d = this.draft;
+    if (!d || !d.path.points.length) return false;
+    d.path.points.pop(); d.path.inH.pop(); d.path.outH.pop(); d.pulling = null;
+    this.ed.onChange();
+    this.ed.redraw();
+    return true;
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Points on an existing mask
+
+  /** Delete the selected point from the outline and every key (one Undo step; three points stay). */
+  deleteSelectedPoint(): boolean {
+    const t = this.target(), i = this.point;
+    if (!t || i === null || t.layer.locked) return false;
+    if (t.mask.path.value.points.length <= MIN_MASK_POINTS) { this.ed.notice(`A mask needs at least ${MIN_MASK_POINTS} points.`); return false; }
+    const ok = this.change(t.layer.id, t.mask.id, 'Delete mask point', m => { m.path = deletePoint(m.path, i); });
+    if (ok) { this.point = null; this.ed.onChange(); }
+    return ok;
+  }
 
   /** Change one mask of a layer as one undo step. */
   change(layerId: string, maskId: string, label: string, fn: (m: ShapeMask, l: Layer) => void): boolean {
@@ -154,6 +280,7 @@ export class MaskEditor {
 
   /** Grab a handle, a point or the inside of the outline. False when nothing is there. */
   down(pt: Vec2, zoom: number, alt = false): boolean {
+    if (this.draft) return this.drawDown(pt, zoom);
     const t = this.target();
     if (!t || t.layer.locked) return false;
     const m = this.matrix(t.layer);
@@ -169,6 +296,22 @@ export class MaskEditor {
     }
     path.points.forEach((p, index) => pick(p, { kind: 'point', index }));
     const inverse = invert(m), local = apply(inverse, pt);
+    if (!grab) {
+      // on the edge: a new point there, in the outline and every key; the same drag moves it
+      const edge = nearestEdge(path, (v) => apply(m, v), pt);
+      if (edge.d < reach) {
+        if (path.points.length >= MAX_MASK_POINTS) { this.ed.notice(`A mask can have up to ${MAX_MASK_POINTS} points.`); return true; }
+        const before = structuredClone(this.ed.comp.layers);
+        const live = t.layer.shapeMasks!.find(x => x.id === t.mask.id)!;
+        live.path = insertPoint(live.path, edge.seg, edge.t);
+        const index = edge.seg + 1;
+        this.point = index;
+        this.lastTap = { at: performance.now(), index };
+        this.drag = { layer: t.layer.id, mask: t.mask.id, grab: { kind: 'point', index }, before, start: pathAt(live.path, this.frame(t.layer)), startLocal: local, inverse, alt, moved: false, startPt: pt, zoom, inserted: true, insertedPath: structuredClone(live.path) };
+        this.ed.liveChanged();
+        return true;
+      }
+    }
     if (!grab && insidePath(path, local)) grab = { kind: 'move' };
     if (!grab) return false;
     const chosen = grab as Grab;
@@ -192,12 +335,15 @@ export class MaskEditor {
   }
 
   moveTo(pt: Vec2): void {
+    if (this.draft) { this.drawMove(pt); return; }
     const d = this.drag;
     if (!d) return;
     if (!d.moved && Math.hypot(pt[0] - d.startPt[0], pt[1] - d.startPt[1]) * d.zoom < 3) return;
-    const before = d.before.find(l => l.id === d.layer), m = before?.shapeMasks?.find(x => x.id === d.mask);
+    const before = d.before.find(l => l.id === d.layer), was = before?.shapeMasks?.find(x => x.id === d.mask);
     const live = this.ed.layer(d.layer), liveMask = live?.shapeMasks?.find(x => x.id === d.mask);
-    if (!before || !m || !live || !liveMask) return;
+    if (!before || !was || !live || !liveMask) return;
+    // a point added by this gesture: every key already has it
+    const m = d.insertedPath ? { ...was, path: d.insertedPath } : was;
     d.moved = true;
     const local = apply(d.inverse, pt), g = d.grab;
     let next: MaskPath;
@@ -213,14 +359,15 @@ export class MaskEditor {
 
   /** Finish a drag: one undo step if anything moved. */
   end(cancel = false): void {
+    if (this.draft) { this.draft.pulling = null; this.ed.redraw(); }
     const d = this.drag;
     this.drag = null;
     if (!d) return;
-    if (cancel || !d.moved) {
-      if (d.moved) { this.ed.comp.layers = d.before; this.ed.liveChanged(); }
+    if (cancel || (!d.moved && !d.inserted)) {
+      if (d.moved || d.inserted) { this.ed.comp.layers = d.before; if (d.inserted) this.point = null; this.ed.liveChanged(); }
       return;
     }
-    const label = d.grab.kind === 'move' ? 'Move shape mask' : d.grab.kind === 'point' ? 'Move mask point' : 'Curve mask point';
+    const label = d.inserted ? 'Add mask point' : d.grab.kind === 'move' ? 'Move shape mask' : d.grab.kind === 'point' ? 'Move mask point' : 'Curve mask point';
     this.ed.commit(label, d.before);
   }
 
