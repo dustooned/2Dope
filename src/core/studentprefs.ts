@@ -22,7 +22,13 @@ export interface StudentSetup {
   ui: StudentUI; level: InterfaceLevel; quickMenu: QuickMenuPrefs;
   workspaces: WorkspaceLayouts;
   rangeGesture: boolean; inkPaint: boolean; quickShape: boolean; fingerPaint: boolean;
+  /** How long the pen rests at the end of a stroke before QuickShape snaps it (ms). */
+  quickShapeDelay: QuickShapeDelay;
 }
+/** QuickShape hold choices (ms): Short, Normal (the default), Long, Very long. */
+export const QUICKSHAPE_DELAYS = [300, 450, 700, 1000] as const;
+export type QuickShapeDelay = typeof QUICKSHAPE_DELAYS[number];
+export const readQuickShapeDelay = (v: unknown): QuickShapeDelay => (QUICKSHAPE_DELAYS as readonly unknown[]).includes(v) ? v as QuickShapeDelay : 450;
 export interface StudentProfile { id: string; name: string; setup: StudentSetup }
 export interface StudentProfiles { version: 1; active: string | null; profiles: StudentProfile[] }
 const obj = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
@@ -37,7 +43,7 @@ export function readStudentSetup(value: unknown): StudentSetup {
   const v = obj(value);
   return { ui: readStudentUI(v.ui), workspaces: readWorkspaceLayouts(v.workspaces), level: v.level === 'full' || v.level === 'clean' ? v.level : 'simple',
     quickMenu: readQuickMenu(v.quickMenu), rangeGesture: v.rangeGesture === true, inkPaint: v.inkPaint === true,
-    quickShape: v.quickShape !== false, fingerPaint: v.fingerPaint === true };
+    quickShape: v.quickShape !== false, fingerPaint: v.fingerPaint === true, quickShapeDelay: readQuickShapeDelay(v.quickShapeDelay) };
 }
 export const profileName = (value: string): string => value.trim().replace(/\s+/g, ' ').slice(0, 40);
 export function readStudentProfiles(value: unknown): StudentProfiles {

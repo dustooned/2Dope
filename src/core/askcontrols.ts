@@ -37,6 +37,7 @@ export function controlEntries(): ControlEntry[] {
     pref('interface.autoHide', 'Auto-hide interface', 'Hide the controls while you draw', 'autohide hide disappear fullscreen clean screen toolbar', 'Interface'),
     pref('drawing.inkPaint', 'Ink & Paint', 'Fills colour automatically under your ink', 'auto paint colour automatically', 'Drawing'),
     pref('drawing.quickShape', 'QuickShape', 'Hold at the end of a stroke to make a shape', 'quick shape straight line perfect circle snap', 'Drawing'),
+    pref('drawing.quickShapeDelay', 'QuickShape hold', 'How long to hold before a stroke snaps to a shape', 'quick shape delay hold time wait too fast slow snaps by accident', 'Drawing'),
     pref('drawing.fingerPaint', 'Finger paints', 'Draw with a finger as well as the pen', 'finger touch draw no pencil', 'Drawing'),
     pref('quickmenu.show', 'QuickMenu button', 'Show or hide the QuickMenu button', 'quick menu radial six actions', 'QuickMenu'),
     pref('gestures.rangeHold', 'Hold ruler to set playback range', 'Hold the frame numbers and drag to loop', 'loop range playback ruler hold', 'Gestures'),

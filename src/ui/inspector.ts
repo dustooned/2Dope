@@ -1,3 +1,4 @@
+import { linkedScale, stepScale } from '../core/valueedit';
 import type { App } from '../app';
 import { isAnimated, type Vec2 } from '../core/anim';
 import { BLEND_MODES, layerEnd, PART_LABEL, PART_NAMES, partOf, PLAY_MODES, type BlendMode, type DrawingsLayer, type Layer, type PartName, type PlayMode } from '../core/comp';
@@ -274,9 +275,11 @@ export class MotionInspector {
     const key = el('button', { type: 'button', class: 'mi-key', 'data-key': n, 'aria-label': `Keyframe for ${label}` }, '◆');
     key.disabled = l.locked;
     key.addEventListener('click', () => ed.toggleKey(l.id, n));
-    row.append(key, el('span', { class: 'mi-label' }, label));
+    const name = el('span', { class: 'mi-label', title: 'Drag left / right to change (Shift ×10, Alt fine)' }, label);
+    row.append(key, name);
     const v = ed.valueNow(l, n);
     const parts = Array.isArray(v) ? 2 : 1;
+    const linked = () => n === 'scale' && !ed.layer(l.id)?.scaleFree;
     const storedOf = (x: number) => (n === 'remap' ? Math.max(0, Math.min(ed.contentLength(l) - 1, Math.round(x) - 1)) : r.min !== undefined && r.max !== undefined && !Array.isArray(v) ? Math.max(r.min, Math.min(r.max, x)) : x);
     const nums = el('span', { class: 'mi-nums' });
     for (let i = 0; i < parts; i++) {
@@ -286,11 +289,37 @@ export class MotionInspector {
         const x = Number(input.value);
         if (!Number.isFinite(x)) { this.shape = ''; this.update(); return; }
         const now = ed.valueNow(l, n);
-        const next: number | Vec2 = Array.isArray(now) ? (i ? [now[0], x] : [x, now[1]]) : storedOf(x);
+        const next: number | Vec2 = Array.isArray(now) ? (linked() ? linkedScale([now[0], now[1]], i as 0 | 1, x) : i ? [now[0], x] : [x, now[1]]) : storedOf(x);
         ed.setValue(l.id, n, next, `Change ${label.toLowerCase()}`);
       });
-      if (parts > 1) nums.append(el('span', { class: 'mi-axis' }, i ? 'Y' : 'X'));
+      // arrow keys step like dragging: Shift ×10, Alt fine
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const step = (r.step ?? 1) * stepScale(e) * (e.key === 'ArrowUp' ? 1 : -1);
+        input.value = String(Math.round((Number(input.value) + step) * 1000) / 1000);
+        input.dispatchEvent(new Event('change'));
+      });
+      if (parts > 1) {
+        const axis = el('span', { class: 'mi-axis', title: `Drag left / right to change ${i ? 'Y' : 'X'}` }, i ? 'Y' : 'X');
+        this.dragValue(axis, l, n, label, i as 0 | 1, r, storedOf);
+        nums.append(axis);
+      }
       nums.append(input);
+    }
+    this.dragValue(name, l, n, label, 0, r, storedOf);
+    if (n === 'scale') {
+      const on = !l.scaleFree;
+      const chain = el('button', { type: 'button', class: `mi-link${on ? ' on' : ''}`, 'aria-pressed': String(on), 'aria-label': 'Keep scale proportions',
+        title: on ? 'Keep proportions is on: X and Y scale together. Tap to change them separately.' : 'Keep proportions is off. Tap to keep X and Y in proportion.' }, on ? '⛓' : '⇹');
+      chain.disabled = l.locked;
+      chain.addEventListener('click', () => {
+        const free = !ed.layer(l.id)?.scaleFree;
+        this.editLayer(l, free ? 'Scale X and Y separately' : 'Keep scale proportions', (x) => { if (free) x.scaleFree = true; else delete x.scaleFree; });
+        this.app.onNotice?.(free ? 'Keep proportions off: X and Y scale separately' : 'Keep proportions on: X and Y scale together');
+        this.shape = ''; this.update();
+      });
+      nums.append(chain);
     }
     if (r.unit) nums.append(el('span', { class: 'mi-unit' }, r.unit));
     row.append(nums);
@@ -305,6 +334,47 @@ export class MotionInspector {
       s.addEventListener('pointercancel', () => { if (this.scrubbing) { this.scrubbing = false; ed.scrubEnd('', true); } });
       box.append(s);
     }
+  }
+
+  /**
+   * Drag a label (or the X / Y beside a box) left or right to change the value, one undo step when
+   * let go: the same speeds as Motion's rows (Shift ×10, Alt fine); Scale keeps its proportions
+   * while its lock is on.
+   */
+  private dragValue(handle: HTMLElement, l: Layer, n: PropKey, label: string, part: 0 | 1, r: Range, storedOf: (x: number) => number): void {
+    const ed = this.ed;
+    if (n === 'remap') return; // frame numbers: type them (a drag would drift between 1-based and stored)
+    handle.classList.add('mi-drag');
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || ed.layer(l.id)?.locked) return;
+      const x0 = e.clientX, start = ed.valueNow(l, n);
+      const kind = ed.rowProp(n);
+      const per = (r.step ?? 1) * (kind === 'position' || kind === 'anchor' ? 1 : 0.5);
+      let moved = false;
+      try { handle.setPointerCapture(e.pointerId); } catch { /* stale pointer */ }
+      const move = (m: PointerEvent) => {
+        const dx = m.clientX - x0;
+        if (!moved && Math.abs(dx) < 4) return;
+        if (!moved) { moved = true; this.scrubbing = true; ed.scrubStart(); handle.classList.add('scrubbing'); }
+        const d = dx * per * stepScale(m);
+        let v: number | Vec2;
+        if (Array.isArray(start)) {
+          const [x, y] = start;
+          v = n === 'scale' && !ed.layer(l.id)?.scaleFree ? linkedScale([x, y], part, (part ? y : x) + d) : part ? [x, y + d] : [x + d, y];
+        } else v = storedOf(start + d);
+        ed.scrubSet(l.id, n, v);
+        this.refresh(l);
+      };
+      const up = (u: PointerEvent) => {
+        handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+        handle.classList.remove('scrubbing');
+        if (!moved) return;
+        this.scrubbing = false;
+        ed.scrubEnd(`Change ${label.toLowerCase()}`, u.type === 'pointercancel');
+        this.refresh(l);
+      };
+      handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+    });
   }
 
   /** Live values and keys at the playhead (every update; boxes you are typing in are left alone). */

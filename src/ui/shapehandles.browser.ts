@@ -130,6 +130,17 @@ try {
   stroke([[100, 100], [100, 60]]); await settle();
   check('With Shape handles off, pressing on an end draws a new stroke instead', app.history.peekUndo() !== before && app.lastShape?.shape?.kind !== 'line');
   app.setShapeHandles(true);
+
+  // the hold time comes from App settings → Drawing options (QuickShape hold)
+  await fresh(); app.quickShape = true; app.setQuickShapeDelay(1000);
+  stroke([[20, 40], [100, 40]], false); await settle(560);
+  const early = app.snappedShape;
+  await settle(560); const late = app.snappedShape; pointer('pointerup', 100, 40); await settle();
+  check('With a 1 s hold, a line has not snapped at 0.56 s but has by 1.1 s', early === null && late !== null, { early, late });
+  await fresh(); app.quickShape = true; app.setQuickShapeDelay(300);
+  stroke([[20, 40], [100, 40]], false); await settle(380); const quick = app.snappedShape; pointer('pointerup', 100, 40); await settle();
+  check('With a short hold it snaps after 0.3 s', quick !== null, { quick });
+  app.setQuickShapeDelay(450);
 } catch (e) {
   check(String(e), false);
 } finally {

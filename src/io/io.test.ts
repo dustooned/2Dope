@@ -486,3 +486,14 @@ describe('naming imported projects', () => {
     const d = sample(); d.name = 'untitled'; nameUntitled(d, '  '); expect(d.name).toBe('untitled');
   });
 });
+
+describe('Scale Keep proportions lock in the file', () => {
+  it('saves a layer whose lock is off, and leaves the field out when it is on', () => {
+    const f = sample(), comp = Object.values(f.comps)[0]!, l = comp.layers[0]!;
+    expect(parseProjectFile(stringifyProjectFile(f)).comps[Object.keys(f.comps)[0]!]!.layers[0]!.scaleFree).toBeUndefined();
+    l.scaleFree = true;
+    const text = stringifyProjectFile(f);
+    expect(text).toMatch(/"scaleFree": ?true/);
+    expect(parseProjectFile(text).comps[Object.keys(f.comps)[0]!]!.layers[0]!.scaleFree).toBe(true);
+  });
+});

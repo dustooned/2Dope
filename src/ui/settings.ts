@@ -48,7 +48,7 @@ export class AppSettingsUI {
     const body = el('div', 'app-settings-body'), section = el('details', 'student-settings-section');
     const liveSetup = (): StudentSetup => readStudentSetup({ ui: this.app.studentUI, level: this.app.interfaceLevel,
       quickMenu: this.prefs(), rangeGesture: this.app.rangeGestureEnabled, inkPaint: this.app.inkPaint.enabled,
-      quickShape: this.app.quickShape, fingerPaint: this.app.fingerPaint, workspaces: this.app.workspaceLayouts });
+      quickShape: this.app.quickShape, fingerPaint: this.app.fingerPaint, quickShapeDelay: this.app.quickShapeDelay, workspaces: this.app.workspaceLayouts });
     const initial = liveSetup();
     let stored: unknown; try { stored = JSON.parse(localStorage.getItem(STUDENT_PROFILES_KEY) ?? 'null'); } catch { /* recover invalid preferences */ }
     const profiles = readStudentProfiles(stored);
@@ -99,14 +99,20 @@ export class AppSettingsUI {
     const levelRow=el('label','app-settings-field'), level=el('select'); level.setAttribute('aria-label','Interface level');
     for(const [value,label] of [['clean','Focus'],['simple','Simple'],['full','Full']]){const o=el('option','',label);o.value=value!;level.append(o);} levelRow.append(el('span','','Interface'),level);
     const inkPaint=switchRow({id:'set-inkpaint',label:'Ink & Paint',ariaLabel:'Enable Ink & Paint',help:'Fills colour automatically under your ink'}), quickShape=switchRow({id:'set-quickshape',label:'QuickShape',ariaLabel:'Enable QuickShape',help:'Hold at the end of a stroke to make a shape'}), fingerPaint=switchRow({id:'set-fingerpaint',label:'Finger paints',ariaLabel:'Enable finger painting',help:'Draw with a finger as well as the pen'});
+    // how long QuickShape waits: only meaningful while QuickShape is on
+    const delayRow=el('label','app-settings-field quickshape-delay'), delay=el('select'); delay.setAttribute('aria-label','QuickShape hold time');
+    for(const [ms,label] of [[300,'Short (0.3 s)'],[450,'Normal (0.45 s)'],[700,'Long (0.7 s)'],[1000,'Very long (1 s)']] as const){const o=el('option','',label);o.value=String(ms);delay.append(o);}
+    delayRow.append(el('span','','QuickShape hold'),delay);
+    const syncDelay=()=>{delay.disabled=!quickShape.checked;delayRow.classList.toggle('off',!quickShape.checked);};
+    quickShape.button.addEventListener('click',()=>queueMicrotask(syncDelay));
     const restore = (text: string, run: () => void) => {
       const b = el('button', '', text); b.type = 'button';
       b.addEventListener('click', () => { run(); message.textContent = 'Defaults are in the draft. Apply settings to keep them.'; });
       return b;
     };
     const defaults = readStudentSetup({});
-    options.append(pref(inkPaint.row,'drawing.inkPaint'),pref(quickShape.row,'drawing.quickShape'),pref(fingerPaint.row,'drawing.fingerPaint'),el('p','menu-note','These switches change drawing behavior. The Tools and controls page only changes which controls are shown. Auto Paint still respects this device’s canvas limits.'),
-      restore('Restore drawing defaults',()=>{inkPaint.checked=defaults.inkPaint;quickShape.checked=defaults.quickShape;fingerPaint.checked=defaults.fingerPaint;}));
+    options.append(pref(inkPaint.row,'drawing.inkPaint'),pref(quickShape.row,'drawing.quickShape'),pref(delayRow,'drawing.quickShapeDelay'),pref(fingerPaint.row,'drawing.fingerPaint'),el('p','menu-note','These switches change drawing behavior. The Tools and controls page only changes which controls are shown. Auto Paint still respects this device’s canvas limits.'),
+      restore('Restore drawing defaults',()=>{inkPaint.checked=defaults.inkPaint;quickShape.checked=defaults.quickShape;fingerPaint.checked=defaults.fingerPaint;delay.value=String(defaults.quickShapeDelay);syncDelay();}));
     // device-only, like the pen settings: choosing a profile leaves it alone
     const autoRow = el('label', 'app-settings-field'), autoHide = el('select'); autoHide.setAttribute('aria-label', 'Auto-hide interface');
     for (const [value, label] of AUTOHIDE_CHOICES) { const o = el('option', '', label); o.value = value; autoHide.append(o); }
@@ -167,13 +173,13 @@ export class AppSettingsUI {
     const readDraft = (): StudentSetup => readStudentSetup({
       ui:{tools:Object.fromEntries([...toolChecks].map(([id,c])=>[id,c.checked])),controls:Object.fromEntries([...controlChecks].map(([id,c])=>[id,c.checked]))},
       level:level.value,quickMenu:{showButton:show.checked,edge:edge.value,actions:selects.map(s=>s.value)},
-      rangeGesture:rangeGesture.checked,inkPaint:inkPaint.checked,quickShape:quickShape.checked,fingerPaint:fingerPaint.checked,
+      rangeGesture:rangeGesture.checked,inkPaint:inkPaint.checked,quickShape:quickShape.checked,fingerPaint:fingerPaint.checked,quickShapeDelay:Number(delay.value),
       workspaces: workspace.read(),
     });
     const fillSetup = (setup:StudentSetup) => {
       workspace.fill(setup.workspaces);
       fill(setup.quickMenu);level.value=setup.level;rangeGesture.checked=setup.rangeGesture;
-      inkPaint.checked=setup.inkPaint;quickShape.checked=setup.quickShape;fingerPaint.checked=setup.fingerPaint;
+      inkPaint.checked=setup.inkPaint;quickShape.checked=setup.quickShape;fingerPaint.checked=setup.fingerPaint;delay.value=String(setup.quickShapeDelay);syncDelay();
       for(const [id,c] of toolChecks)c.checked=setup.ui.tools[id as keyof StudentSetup['ui']['tools']];
       for(const [id,c] of controlChecks)c.checked=setup.ui.controls[id as keyof StudentSetup['ui']['controls']];
     };
@@ -225,6 +231,7 @@ export class AppSettingsUI {
       if(setup.level!==this.app.interfaceLevel)this.app.setInterfaceLevel(setup.level);
       if(setup.rangeGesture!==this.app.rangeGestureEnabled)this.app.setRangeGestureEnabled(setup.rangeGesture);
       if(setup.quickShape!==this.app.quickShape)this.app.setQuickShape(setup.quickShape);
+      if(setup.quickShapeDelay!==this.app.quickShapeDelay)this.app.setQuickShapeDelay(setup.quickShapeDelay);
       if(setup.fingerPaint!==this.app.fingerPaint)this.app.setFingerPaint(setup.fingerPaint);
       if(setup.inkPaint!==this.app.inkPaint.enabled)this.app.setInkPaint(setup.inkPaint);
       for(const id of toShow)setHidden(id,false);

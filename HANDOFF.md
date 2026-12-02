@@ -2,6 +2,35 @@
 
 ## Current state (2026-11-30) — read this first
 
+### Shape (Bezier) masks — plan only (2026-12-01, not built; plan committed, awaiting the user's answers)
+
+- `docs/BEZIER-MASK-PLAN-2026-12-01.md`: proposal for keyed Bezier masks on drawings and comp layers (`LayerBase.shapeMasks`, add / subtract / intersect, invert, feather, expansion, opacity; path keys with equal point counts; applied in `view/composite.ts` `drawLayer` at the Layer mask's stage; schema 19 written only when used). Recommended first slice: Motion, Rectangle / Ellipse masks with point and handle editing and a keyed outline; the pen comes in slice 2.
+- Behaviour study of a desktop compositor's masks is outside the repo: `../reference/2dope-research/research/effectcraft-masks-2026-12-01.md`.
+- Awaiting the user's approval and three open questions (name, Draw editing, effects order). No code or tests changed.
+
+### Motion values: Keep proportions and drag to change (2026-12-01, pushed)
+
+The user asked for Motion numbers that can lock and toggle proportional scaling and shift by dragging, as in After Effects-class compositors.
+
+- Already there: Motion's layer rows drag a value left/right (Shift ×10, Alt/Ctrl/Cmd ×0.1); Scale stayed linked only while X equalled Y.
+- New `core/valueedit.ts` (+ test): `linkedScale`, `changedPart`, `keepProportions`, `stepScale`.
+- File: optional `scaleFree: true` on any layer (`core/comp.ts` `LayerBase`; `io/schema.ts` read, file write and load, like `anchorFixed`); absent = the lock is on. No schema bump; older builds drop it and keep proportions. Round trip in `io/io.test.ts`.
+- `ui/motion.ts`: a chain button (`data-act="scalelink"`, `aria-pressed`) on the Scale row toggles the lock (one undo step, a sentence); the row drag and the X/Y type-in keep the ratio while it is on.
+- `ui/inspector.ts`: the same chain beside Scale's boxes; typing X or Y keeps the ratio; new `dragValue` makes the setting's name and the X / Y labels drag to change (one undo step per drag, Motion's speeds, clamped like the slider; not for the frame-number field); Up/Down in a box step with Shift ×10 / Alt fine, one undo step each.
+- Not done: locking other pairs (Position, Anchor), canvas transform handles (unchanged), per-property locks.
+- New fixture `tests/motionvalues.html` (`src/ui/motionvalues.browser.ts`, 11 checks). Manual (Motion, after the Inspector paragraph) and `UPDATES`.
+- Checks: `npm test` 1058 passed, 1 skipped; `npm run build`; full browser suite 102 of 102 (motionvalues 11/11).
+
+### QuickShape hold time (2026-12-01, UX plan step 6 second item, pushed)
+
+- `core/studentprefs.ts`: `StudentSetup.quickShapeDelay` (one of `QUICKSHAPE_DELAYS` 300 / 450 / 700 / 1000 ms; anything else reads as 450, the old fixed value), so student profiles carry it. `app.ts`: `quickShapeDelay` (device key `2dope.quickshape.delay`) and `setQuickShapeDelay`; `armShape` uses it instead of the removed `SHAPE_HOLD_MS`.
+- `ui/settings.ts`: App settings → Drawing → **QuickShape hold** select under the QuickShape switch (part of the draft: read, filled from a profile, restored by Restore drawing defaults, applied by Apply settings); disabled and dimmed while the QuickShape switch is off. Ask finds it (`core/askcontrols.ts` `drawing.quickShapeDelay`).
+- Tests: `core/studentprefs.test.ts` (choices and fallback); `tests/shapehandles.html` two new checks (1 s: not snapped at 0.56 s, snapped by 1.1 s; 0.3 s: snapped by 0.38 s).
+- Manual (QuickShape paragraph) and `UPDATES` "QuickShape hold time".
+- Checks: `npm test` 1058 passed, 1 skipped; `npm run build`; full browser suite 102 of 102 on the final tree (an earlier run had `drawperf` stuck on Running… while other fixtures ran at the same time). shapehandles 14/14, settings-pages 14/14, studentprofiles 28/28, askpoint 10/10. Desktop Chromium: the select shows four choices at Normal, disables when the switch is turned off in the draft and re-enables; dialog cancelled (nothing applied).
+- Note: an earlier fixture run of mine hung because the 127.0.0.1:5217 test server was not running; started it and reran.
+- Next in step 6: palette import, then feather / saved selections / colour wand. A separate session wrote `docs/BEZIER-MASK-PLAN-2026-12-01.md` (not built; awaiting the user's answers).
+
 ### Saved size and opacity points (2026-12-01, UX plan step 6 first item, pushed)
 
 The first of step 6's small habits (the research audit lists "Brush size/opacity memory points on the sliders" as partly built: per-brush memory only).
