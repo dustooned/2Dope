@@ -14,3 +14,34 @@ export function modeButtons(o: { icons?: boolean; className?: string } = {}): { 
     return { mode, button };
   });
 }
+
+/**
+ * The highlight behind the active mode button, which slides to the new mode instead of jumping
+ * (docs/DRAW-ENTRY-MOTION-2026-11-29.md, "The pill that slides"). Call after aria-pressed changes.
+ * A hidden row places it without sliding the next time it shows; a resized row moves it at once.
+ */
+export function slidePill(row: HTMLElement): void {
+  let pill = row.querySelector<HTMLElement>(':scope > .mode-pill');
+  if (!pill) {
+    pill = el('span', { class: 'mode-pill', 'aria-hidden': 'true' });
+    row.append(pill);
+    row.classList.add('has-pill');
+    new ResizeObserver(() => { row.classList.remove('pill-ready'); slidePill(row); }).observe(row);
+  }
+  const on = row.querySelector<HTMLElement>(':scope > [data-ws][aria-pressed="true"]');
+  pill.hidden = !on;
+  // hidden (no boxes): place it without sliding when it shows again
+  if (!on || !row.getClientRects().length || !on.offsetWidth) {
+    row.classList.remove('pill-ready');
+    return;
+  }
+  pill.style.setProperty('--pill-x', `${on.offsetLeft}px`);
+  pill.style.setProperty('--pill-y', `${on.offsetTop}px`);
+  pill.style.setProperty('--pill-w', `${on.offsetWidth}px`);
+  pill.style.setProperty('--pill-h', `${on.offsetHeight}px`);
+  pill.style.setProperty('--pill-r', getComputedStyle(on).borderRadius);
+  // first placement (or after being hidden or resized): no slide; from then on it slides
+  if (!row.classList.contains('pill-ready')) {
+    requestAnimationFrame(() => requestAnimationFrame(() => row.classList.add('pill-ready')));
+  }
+}

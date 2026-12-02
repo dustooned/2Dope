@@ -5,7 +5,7 @@ import { EASINGS } from '../core/anim';
 import type { App, Workspace } from '../app';
 import type { Tool } from '../core/stroke';
 import { decorate } from './icons';
-import { modeButtons } from './modebar';
+import { modeButtons, slidePill } from './modebar';
 import { STUDENT_TOOLS, type StudentTool } from '../core/studentprefs';
 import { isPaintingWorkspace, optionsRow, toolChoice, type OptionsState } from '../core/workspace';
 import { isCommandHidden, orderCommands } from '../core/commandprefs';
@@ -109,6 +109,8 @@ export class Bubbles {
   /** How far down the bubble rows reach (px from the stage top); the canvas fits below it. */
   private topClear = -1;
   private lastWorkspace: Workspace | null = null;
+  /** The mode the sliding highlight was last moved to. */
+  private pillAt = '';
 
   constructor(private readonly app: App, private readonly stage: HTMLElement, private readonly hooks: BubbleHooks) {
     // Share comes last: watch the movie, then make it
@@ -729,6 +731,7 @@ export class Bubbles {
     for (const b of this.modes.querySelectorAll<HTMLButtonElement>('[data-ws]')) b.setAttribute('aria-pressed', String(!sharing && b.dataset.ws === ws));
     const shareMode = this.modes.querySelector<HTMLButtonElement>('[data-mode="share"]');
     if (shareMode) { shareMode.setAttribute('aria-pressed', String(sharing)); shareMode.hidden = ws === 'board' && !!this.hooks.story?.controlsInPanel && !sharing; }
+    if ((sharing ? 'share' : ws) !== this.pillAt) { this.pillAt = sharing ? 'share' : ws; slidePill(this.modes); }
     const paintingSig = `${sig}|${a.inkPaint.enabled}|${a.inkPaint.ink}|${a.autoPaintSupported}|${JSON.stringify(a.studentUI)}|${JSON.stringify(layout)}|${this.moreTools}|${this.editingTools}|${this.transformOptions}|${ws === 'animate' && a.tool === 'pen' ? a.nextPoseBlocked ?? 'pose' : ''}`;
     if (paintingSig === this.sig) return;
     this.sig = paintingSig;

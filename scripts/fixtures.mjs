@@ -1,4 +1,6 @@
 // Runs the browser fixtures (tests/*.html) in headless Chrome in real time and prints each summary.
+// Reduced motion is on, so a mode switch reaches its end state at once (tests/modemotion.html turns
+// the motion back on to check it).
 // Start a dev server on its own origin first: npx vite --host 127.0.0.1 --port 5217
 // Usage: npm run test:browser [-- --base http://127.0.0.1:5217] [fixture names...]
 // Chrome's --virtual-time-budget leaves fixtures that wait on IndexedDB, image encoding or animation
@@ -19,7 +21,7 @@ const LIMIT_S = 240;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = mkdtempSync(join(tmpdir(), '2dope-fixtures-'));
 const port = 9300 + Math.floor(Math.random() * 600);
-const chrome = spawn(chromePath, ['--headless=new', ...(process.env.GPU ? [] : ['--disable-gpu']), `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(chromePath, ['--headless=new', ...(process.env.GPU ? [] : ['--disable-gpu']), '--force-prefers-reduced-motion', `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
 
 let failed = 0;
 try {
