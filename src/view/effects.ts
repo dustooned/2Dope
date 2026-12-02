@@ -428,7 +428,7 @@ function silhouette(c: HTMLCanvasElement, tag: string, colour: string): HTMLCanv
   return s;
 }
 
-function blurCanvas(c: HTMLCanvasElement, radius: number): void {
+export function blurCanvas(c: HTMLCanvasElement, radius: number): void {
   if (radius < 1) return;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   const img = g.getImageData(0, 0, c.width, c.height);

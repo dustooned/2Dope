@@ -316,7 +316,7 @@ export function planBlender(project: { name: string; main: string; activeComp?: 
         bc.layers.push({ ...base, kind: 'camera', parent: null, channels: cameraChannels });
       } else if (l.kind === 'drawings' && l.adjust) {
         notes.add(`“${l.name}” is an adjustment layer: its effects change everything below it, so it stays in 2Dope (Blender gets the layers without them).`);
-      } else if (temporal || panned || l.kind === 'drawings' && (clips(l) || l.mask || l.tweenVectors || activeEffects(l).length > 0 || partsActive(l))) {
+      } else if (temporal || panned || l.kind === 'drawings' && (clips(l) || l.mask || l.shapeMasks?.length || l.tweenVectors || activeEffects(l).length > 0 || partsActive(l))) {
         // what Blender cannot do with an image plane: 2Dope renders the layer as it draws it.
         // Clipped: in the comp's space (it depends on the layer below); otherwise on its own page
         // with no transform, so the plane keeps the layer's moves
@@ -346,8 +346,8 @@ export function planBlender(project: { name: string; main: string; activeComp?: 
           notes.add(panned ? `“${l.name}” moves with Parallax, so Blender gets rendered shot-sized frames with its moves in them.` : temporal ? `“${l.name}”: Echo or motion blur is baked into comp-sized frames with its moves.` : `“${l.name}” is clipped to the layer below, so Blender gets it as rendered frames with its moves in them.`);
         } else if (l.kind === 'drawings') {
           bc.layers.push({ ...base, kind: 'drawings', size: [project.width, project.height], frames: runs(per) });
-          const what = [l.mask ? 'mask' : '', activeEffects(l).length ? 'effects' : '', partsActive(l) ? 'Ink / Colour settings' : '', l.tweenVectors ? 'vector tweens' : ''].filter(Boolean);
-          notes.add(`“${l.name}”: its ${what.join(' and ')} ${what.length === 1 && l.mask ? 'is' : 'are'} rendered into its pictures (still moving as a plane in Blender).`);
+          const what = [l.mask ? 'mask' : '', l.shapeMasks?.length ? 'shape masks' : '', activeEffects(l).length ? 'effects' : '', partsActive(l) ? 'Ink / Colour settings' : '', l.tweenVectors ? 'vector tweens' : ''].filter(Boolean);
+          notes.add(`“${l.name}”: its ${what.join(' and ')} ${what.length === 1 && l.mask && !l.shapeMasks?.length ? 'is' : 'are'} rendered into its pictures (still moving as a plane in Blender).`);
         }
       } else if (l.kind === 'drawings') {
         const per: (string | null)[] = [];
@@ -363,7 +363,8 @@ export function planBlender(project: { name: string; main: string; activeComp?: 
       } else {
         const n = comps.get(l.comp);
         if (!n) continue;
-        const effected = activeEffects(l).length > 0;
+        // shape masks, like effects, belong to this placement: rendered in 2Dope
+        const effected = activeEffects(l).length > 0 || !!l.shapeMasks?.length;
         if (!effected && instanceable(l, c, comps)) {
           bc.layers.push({ ...base, kind: 'instance', size: [n.width, n.height], comp: n.id });
           todo.push(n.id);
@@ -396,7 +397,7 @@ export function planBlender(project: { name: string; main: string; activeComp?: 
             per.push(image);
           }
           bc.layers.push({ ...base, kind: 'baked', size: [n.width, n.height], frames: runs(per) });
-          notes.add(effected ? `“${l.name}” has group effects, so Blender gets rendered frames on the group page, still moving as a plane. Effects past the group page edge are cropped.` : `“${l.name}” is offset, retimed, looping or customised, so Blender gets it as rendered frames (a collection instance cannot run on its own clock).`);
+          notes.add(effected ? `“${l.name}” has ${activeEffects(l).length ? 'group effects' : 'shape masks'}, so Blender gets rendered frames on the group page, still moving as a plane. Effects past the group page edge are cropped.` : `“${l.name}” is offset, retimed, looping or customised, so Blender gets it as rendered frames (a collection instance cannot run on its own clock).`);
         }
       }
     }

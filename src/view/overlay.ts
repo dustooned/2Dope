@@ -3,6 +3,7 @@ import { spatialHandle } from '../core/precision';
 import { apply } from '../core/comp';
 import type { CompEditor } from '../compedit';
 import type { Viewport } from './viewport';
+import { isCorner, pathAt, tracePath } from '../core/shapemask';
 
 const pathCache = new WeakMap<Prop<Vec2>, Vec2[]>();
 function pathSamples(prop: Prop<Vec2>): Vec2[] {
@@ -111,7 +112,43 @@ export function drawMotionOverlay(g: CanvasRenderingContext2D, ed: CompEditor, v
       for (const [i, key] of prop.keys.entries()) { const p = point(key.v), selected = key.f === ed.pathFrame; if (selected) for (const side of ['in', 'out'] as const) { if (side === 'in' && i === 0 || side === 'out' && i === prop.keys.length - 1) continue; const h = spatialHandle(prop, i, side), q = point([key.v[0] + h[0], key.v[1] + h[1]]); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); g.beginPath(); g.arc(q[0], q[1], 7, 0, Math.PI * 2); g.fillStyle = '#1d1d22'; g.fill(); g.stroke(); } g.beginPath(); g.rect(p[0] - 6, p[1] - 6, 12, 12); g.fillStyle = selected ? '#60caff' : '#fff'; g.fill(); g.stroke(); }
     }
   }
+  if (!simple) drawMasks(g, ed, scr);
   g.restore();
+}
+
+/** The selected layer's shape masks: thin outlines; the one being edited with its points and handles. */
+function drawMasks(g: CanvasRenderingContext2D, ed: CompEditor, scr: (p: [number, number]) => [number, number]): void {
+  const layer = ed.primary;
+  if (!layer?.shapeMasks?.length || ed.selected.length !== 1) return;
+  const m = ed.masks.matrix(layer), f = ed.frameOf(layer), toScr = (v: Vec2) => scr(apply(m, v));
+  // screen-space outline: map every curve control point (an affine map keeps Beziers Beziers)
+  const screenPath = (p: ReturnType<typeof pathAt>) => ({ points: p.points.map(toScr), inH: p.inH.map((h, i) => { const a = toScr(p.points[i]!), b = toScr([p.points[i]![0] + h[0], p.points[i]![1] + h[1]]); return [b[0] - a[0], b[1] - a[1]] as Vec2; }), outH: p.outH.map((h, i) => { const a = toScr(p.points[i]!), b = toScr([p.points[i]![0] + h[0], p.points[i]![1] + h[1]]); return [b[0] - a[0], b[1] - a[1]] as Vec2; }) });
+  for (const mask of layer.shapeMasks) {
+    const editing = mask.id === ed.masks.editing, p = screenPath(pathAt(mask.path, f));
+    g.save();
+    g.lineWidth = editing ? 2 : 1.25;
+    g.strokeStyle = editing ? '#ffd24a' : mask.visible ? 'rgba(255, 210, 74, 0.7)' : 'rgba(255,255,255,0.35)';
+    if (!editing) g.setLineDash([6, 5]);
+    g.beginPath(); tracePath(g, p); g.stroke();
+    g.setLineDash([]);
+    if (editing) {
+      const sel = ed.masks.point;
+      if (sel !== null && sel < p.points.length && !isCorner(p, sel)) {
+        const at = p.points[sel]!;
+        for (const h of [p.inH[sel]!, p.outH[sel]!]) {
+          const q: Vec2 = [at[0] + h[0], at[1] + h[1]];
+          g.beginPath(); g.moveTo(at[0], at[1]); g.lineTo(q[0], q[1]); g.stroke();
+          g.beginPath(); g.arc(q[0], q[1], 6, 0, Math.PI * 2); g.fillStyle = '#1d1d22'; g.fill(); g.stroke();
+        }
+      }
+      p.points.forEach((q, i) => {
+        g.beginPath();
+        if (isCorner(p, i)) g.rect(q[0] - 5.5, q[1] - 5.5, 11, 11); else g.arc(q[0], q[1], 6, 0, Math.PI * 2);
+        g.fillStyle = i === sel ? '#ffd24a' : '#fff'; g.fill(); g.strokeStyle = '#1d1d22'; g.lineWidth = 1.5; g.stroke();
+      });
+    }
+    g.restore();
+  }
 }
 
 function anchorStage(ed: CompEditor, l: NonNullable<ReturnType<CompEditor['layer']>>): [number, number] {

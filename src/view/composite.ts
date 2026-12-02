@@ -36,6 +36,8 @@ import {
 import type { Drawing, Project } from '../core/project';
 import { strokeLength, type StrokeRecord } from '../core/stroke';
 import { tweenStrokes } from '../core/vectortween';
+import { masksAt, masksKey } from '../core/shapemask';
+import { cutWithMasks } from './shapemask';
 
 /** Which planes of each drawing to draw: everything, only linework (with vectors), or only fills. */
 /** `ink` and `text` split a caption's Ink plane into its balloon ink and its letters (other drawings: ink = line, text = nothing). */
@@ -525,12 +527,14 @@ function drawLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, l: La
     const mask = l.mask ? project.drawings.get(l.mask) : undefined;
     const masked = !!mask && !mask.parked;
     const lf = layerFrame(l, frame);
+    // shape masks cut the flattened page after its paint, Layer mask and effects
+    const shapes = masksAt(l.shapeMasks, lf);
     // effects (line boil...): the layer is painted part by part and processed first
     // while you work effects can be faster (half size) or off; exports always render them in full
     const fxScale = opt.export ? 1 : fxPreviewScale();
     const drawing = d;
     const fx = activeEffects(l).length && (opt.export || fxPreview !== 'off') ? drawEffected(l, lf, project.width, project.height, planes, depth, (t, part) => paintPlanes(t, drawing, part, opt, { layer: l, lf, depth, comp: c, frame, project }), opt.source ? undefined : `${d.id}:${d.rev}${tweenKey}:${l.video ? `v${videoAt(l, frame, c.fps)}:${videoFrameReady(l.video.asset, videoAt(l, frame, c.fps) ?? 0) ? 1 : 0}` : ''}:${l.parts ? JSON.stringify(l.parts) : ''}${l.caption ? captionSignature(captionAtFrame(c, l, frame)!, lf) : ''}`, c.fps, fxScale) : null;
-    if (alpha >= 1 && l.blend === 'normal' && !masked && !fx && !poses) direct = d;
+    if (alpha >= 1 && l.blend === 'normal' && !masked && !shapes.length && !fx && !poses) direct = d;
     else {
       // effects that reach past the art (shadow, glow) come back on a grown page; a caption placed
       // past its page edge gets the room it needs too, so it is never cut at the page
@@ -556,6 +560,7 @@ function drawLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, l: La
         for (const v of maskSrc?.vectors ?? mask.vectors) drawVectorStroke(sg, v);
         sg.globalCompositeOperation = 'source-over';
       }
+      if (shapes.length) cutWithMasks(source, shapes, { scale: res, x: pad * res, y: pad * res }, masksKey(l.shapeMasks, lf));
     }
   } else if (l.kind === 'comp') {
     const n = project.comps.get(l.comp);
@@ -575,6 +580,8 @@ function drawLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, l: La
         source = scaled;
       }
     }
+    const shapes = masksAt(l.shapeMasks, layerFrame(l, frame));
+    if (shapes.length && source) cutWithMasks(source, shapes, { scale: source.width / (n.width + 2 * pad), x: pad * (source.width / (n.width + 2 * pad)), y: pad * (source.width / (n.width + 2 * pad)) }, masksKey(l.shapeMasks, layerFrame(l, frame)));
   }
   if (poses && source) {
     g.globalAlpha = alpha / poses.length;

@@ -38,6 +38,7 @@ import { contentFrameAt, type PinProp, type PlayMode } from './core/comp';
 import { paintedNear, paintedRoute } from './paintedroute';
 import { totalFrames } from './core/timeline';
 import { layerContentBox } from './view/contentbox';
+import { MaskEditor } from './maskedit';
 import type { Command } from './core/history';
 import type { App } from './app';
 import { MAX_LAYERS } from './io/schema';
@@ -126,6 +127,8 @@ export interface GestureOptions {
   allowLocked?: boolean;
   simple?: boolean;
   autoKey?: boolean;
+  /** Alt held: a mask handle drag breaks a smooth point into a corner. */
+  alt?: boolean;
 }
 
 interface Gesture {
@@ -227,7 +230,20 @@ export class CompEditor {
   private gesture: Gesture | null = null;
   private clipGesture: {project: App['project']; comp: Comp; before: Layer[]; frame: number; id: string; kind: AssetClipGesture} | null = null;
 
+  /** Shape masks on the selected layer: add, edit on the canvas, key. */
+  readonly masks: MaskEditor = new MaskEditor(this);
+
   constructor(private readonly app: App) {}
+
+  notice(text: string): void { this.app.onNotice?.(text); }
+  redraw(): void { this.app.requestRender(); }
+  /** A live (not yet undoable) change: redraw and refresh views. */
+  liveChanged(): void { this.changedLive(); }
+  /** Finish a live gesture as one undo step from `before`. */
+  commit(label: string, before: Layer[]): void {
+    this.push(label, this.comp.id, before, structuredClone(this.comp.layers));
+    this.changed();
+  }
 
   get comp(): Comp {
     return this.app.project.comp;
@@ -483,6 +499,7 @@ export class CompEditor {
   }
 
   reset(): void {
+    this.masks.end(true); this.masks.editing = null; this.masks.point = null;
     this.gesture = null; this.clipGesture = null; this.pathDrag = null; this.anchorDrag = null; this.anchorEditing = false; this.drawingPath = false; this.pathStroke = null;
     if (this.pathEditing) { this.pathEditing = false; if (this.pathView !== null) this.throughCamera = this.pathView; this.pathView = null; this.pathFrame = null; }
     this.parallaxCompare = false;
@@ -862,6 +879,7 @@ export class CompEditor {
   select(id: string | null, add = false): void {
     if (this.anchorEditing) this.setAnchorEditing(false);
     if (this.pathEditing) this.setPathEditing(false);
+    if (this.masks.editing && (id === null || add || id !== this.primary?.id)) this.masks.stop();
     this.picks++;
     if (id === null) this.selected = [];
     else if (add) this.selected = this.selected.includes(id) ? this.selected.filter((x) => x !== id) : [...this.selected, id];
@@ -1856,6 +1874,7 @@ export class CompEditor {
     this.gestureEnd(true);
     if (on && (!this.canEditAnchor || this.app.playing || this.app.strokeActive)) { this.app.onNotice?.('Select unlocked artwork or a null at the playhead first.'); return; }
     if (on && this.pathEditing) this.setPathEditing(false);
+    if (on && this.masks.editing) this.masks.stop();
     this.anchorEditing = on; this.onChange(); this.app.requestRender();
   }
   /** Reposition a pivot without changing the layer matrix at this frame. */
@@ -2020,6 +2039,7 @@ export class CompEditor {
 
   setPathEditing(on: boolean): void {
     if (on && this.anchorEditing) this.setAnchorEditing(false);
+    if (on && this.masks.editing) this.masks.stop();
     this.gestureEnd(true);
     if (!on) { this.pathEditing = false; this.pathFrame = null; if (this.pathView !== null) this.throughCamera = this.pathView; this.pathView = null; this.onChange(); this.app.requestRender(); return; }
     const layer = this.primary;
@@ -2172,6 +2192,7 @@ export class CompEditor {
     if (this.anchorEditing && this.app.workspace === 'motion') return this.anchorStart(pt, zoom);
     if (this.drawingPath && this.app.workspace === 'motion') { this.pathStroke = [pt]; this.pathZoom = zoom; this.app.requestRender(); return true; }
     if (this.pathEditing && this.app.workspace === 'motion') return this.pathStart(pt, zoom);
+    if (this.masks.editing && this.app.workspace === 'motion' && !options.simple) return this.masks.down(pt, zoom, options.alt);
     const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) * zoom <= HANDLE_PX;
     const sel = this.primary;
     let kind: GestureKind = 'move';
@@ -2218,13 +2239,14 @@ export class CompEditor {
   }
 
   get dragging(): boolean {
-    return this.gesture !== null || this.clipGesture !== null || this.pathDrag !== null || this.anchorDrag !== null;
+    return this.gesture !== null || this.clipGesture !== null || this.pathDrag !== null || this.anchorDrag !== null || this.masks.dragging;
   }
 
   gestureMove(pt: Vec2): void {
     if (this.pathStroke) { const last = this.pathStroke[this.pathStroke.length - 1]!; if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 1.5) { this.pathStroke.push(pt); this.app.requestRender(); } return; }
     if (this.anchorDrag) { this.anchorMove(pt); return; }
     if (this.pathDrag) { this.pathMove(pt); return; }
+    if (this.masks.dragging) { this.masks.moveTo(pt); return; }
     const g = this.gesture;
     if (!g) return;
     const c = this.comp;
@@ -2367,6 +2389,7 @@ export class CompEditor {
     }
     this.anchorEnd(cancel);
     this.pathEnd(cancel);
+    this.masks.end(cancel);
     this.assetClipEnd(cancel);
     this.snapGuides = [];
     const g = this.gesture;

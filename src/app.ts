@@ -394,6 +394,7 @@ export class App {
     this.lassoDraft = [];
     if (this.editor.anchorEditing) this.editor.setAnchorEditing(false);
     if (this.editor.pathEditing) this.editor.setPathEditing(false);
+    this.editor.masks.stop();
     if (this.playing) this.togglePlay();
     this.editor.parallaxCompare = false;
     if (w === 'motion') this.leaveBlankPage();
@@ -7040,10 +7041,10 @@ export class App {
   /** Motion workspace: grab a layer (or its handles) under the pointer. Double-tap a precomp to go inside. */
   private motionDown(e: PointerEvent): boolean {
     const ed = this.editor;
-    const grabbed = ed.gestureStart(this.stagePoint(e), this.view.zoom, e.shiftKey || ed.multiSelect);
+    const grabbed = ed.gestureStart(this.stagePoint(e), this.view.zoom, e.shiftKey || ed.multiSelect, { alt: e.altKey });
     const hit = grabbed ? (ed.primary?.id ?? '') : '';
     const now = performance.now();
-    if (grabbed && !ed.anchorEditing && !ed.pathEditing && hit === this.lastTap.layer && now - this.lastTap.at < 350 && ed.primary?.kind === 'comp') {
+    if (grabbed && !ed.anchorEditing && !ed.pathEditing && !ed.masks.editing && hit === this.lastTap.layer && now - this.lastTap.at < 350 && ed.primary?.kind === 'comp') {
       ed.gestureEnd(true);
       this.lastTap = { at: 0, layer: '' };
       ed.enter(hit);
@@ -7653,6 +7654,7 @@ export class App {
       if (e.key === 'Escape' && this.editor.anchorEditing) { e.preventDefault(); this.editor.setAnchorEditing(false); return; }
       if (e.key === 'Escape' && this.editor.drawingPath) { e.preventDefault(); this.editor.gestureEnd(true); this.editor.setDrawingPath(false); return; }
       if (e.key === 'Escape' && this.editor.pathEditing) { e.preventDefault(); this.editor.setPathEditing(false); return; }
+      if (e.key === 'Escape' && this.editor.masks.editing) { e.preventDefault(); this.editor.gestureEnd(true); this.editor.masks.stop(); return; }
       if (e.code === 'Delete' || e.code === 'Backspace') {
         e.preventDefault();
         if (this.editor.keys.size) this.editor.deleteKeys();

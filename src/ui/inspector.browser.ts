@@ -37,7 +37,7 @@ await check('The Inspector button opens it on the right; it shows the selected l
   expect(b, 'no Inspector button'); b!.click(); await wait();
   expect(!panel().hidden && b!.getAttribute('aria-pressed') === 'true', 'did not open');
   ed.select(id); motion.update(); await wait();
-  expect(tabs().join() === 'Layer,Timing,Transform,Drawing', `tabs: ${tabs()}`);
+  expect(tabs().join() === 'Layer,Timing,Transform,Drawing,Masks', `tabs: ${tabs()}`);
   expect(panel().querySelector('.mi-kind')?.textContent === 'Drawing', 'kind not shown');
   expect(panel().querySelector('.mi-title')?.textContent === layer().name, 'not this layer');
 });

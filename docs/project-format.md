@@ -1,4 +1,25 @@
-# The .2dope project format (schemas 3–13)
+# The .2dope project format (schemas 3–19)
+
+## Shape masks (schema 19)
+
+A drawings or comp layer may have `shapeMasks`: an array of at most 8 masks, applied top to
+bottom. Each mask is
+`{ id, name, mode, inverted, visible, path, feather, expansion, opacity }`:
+
+- `mode`: `add`, `subtract` or `intersect`. The first visible mask in `add` mode starts from
+  nothing; in `subtract` or `intersect` mode it starts from the whole page.
+- `path`: `{ value, keys }`. An outline is `{ points: [[x, y]…], inH: [[dx, dy]…], outH: [[dx, dy]…] }`,
+  3–256 points, closed, in the layer's own page pixels; handles are relative to their point
+  (both zero = a corner). Keys are `{ f, v, in, out }` like other keys (layer frames, sides
+  `linear` / `bezier` / `hold`), and every key has the same number of points as `value`.
+- `feather` (0–500 px, centred on the edge), `expansion` (−1000–1000 px) and `opacity` (0–100)
+  are ordinary keyed numbers (`{ value, keys }`).
+
+The masks cut the layer's flattened picture after its paint, Layer mask and effects, and before
+its opacity, blend mode and clipping group. A file needs reader 19 only when a layer has shape
+masks; files without them are still written as the lowest schema their contents need. Older
+readers refuse a 19 file with the "made by a newer version" message rather than dropping masks.
+Blender export renders masked layers into their pictures.
 
 ## Paper and print finishes (schema 13)
 
