@@ -1,5 +1,5 @@
 import { iconSvg } from './icons';
-import { ABOUT_TEXT, withSchoolLinks } from '../about';
+import { ABOUT_TEXT } from '../about';
 import { FIGURES, glyphSvg } from './manualfigs';
 import { MANUAL, UPDATES, type Block } from './manualtext';
 import { el } from './dom';
@@ -81,7 +81,7 @@ export function openManual(start: 'overview' | 'updates' | string = 'overview', 
     toc.append(a);
     pick.append(el('option', { value: id }, title));
   };
-  add('about', 'About 2Dope', ABOUT_TEXT.map((t) => { const p = el('p', {}); p.append(...withSchoolLinks(t)); return p; }));
+  add('about', 'About 2Dope', ABOUT_TEXT.map((t) => el('p', {}, t)));
   for (const s of MANUAL) add(s.id, s.title, s.blocks.map(block));
   add(
     'updates',

@@ -5,7 +5,7 @@ import { iconSvg } from './icons';
 import type { FileUI } from './files';
 import { SAMPLES, type SampleId } from '../io/samples';
 import { el } from './dom';
-import { ABOUT_CREDIT, SCHOOL_NAME, schoolLink } from '../about';
+import { ABOUT_CREDIT } from '../about';
 
 const SORT_KEY = '2dope.m2.sort';
 
@@ -506,11 +506,11 @@ export class Gallery {
 
   private footer(): HTMLElement {
     const f = el('footer', { class: 'gfoot' });
-    // the credit opens About 2Dope; the college's name opens its Digital Media Arts page
-    const about = el('button', { type: 'button', title: 'About 2Dope' }, ABOUT_CREDIT.replace(` at ${SCHOOL_NAME}`, ''));
+    // the credit opens About 2Dope
+    const about = el('button', { type: 'button', title: 'About 2Dope' }, ABOUT_CREDIT);
     about.addEventListener('click', () => this.onAbout?.());
     const credit = el('span', { class: 'gcredit' });
-    credit.append(about, ' at ', schoolLink());
+    credit.append(about);
     f.append(el('span', { class: 'hint gstorage' }), el('span', { class: 'spacer' }), credit);
     const bar = el('div', { class: 'gselbar', hidden: '' });
     const label = el('span', { class: 'gsel' });

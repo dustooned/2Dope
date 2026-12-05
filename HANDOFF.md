@@ -1137,17 +1137,16 @@ the old end (like adjustment layers); Story's narrow-screen layouts (<960 px) ar
 ### About / credit area (2026-11-14)
 
 - `src/about.ts` holds the credit text (`ABOUT_CREDIT`, `ABOUT_TEXT`): designed, programmed and
-  developed by Professor T at the school; tested and updated regularly for student
+  developed by Professor T, the sole developer; tested and updated regularly for student
   access to creative software.
 - The manual's first section is **About 2Dope** (`ui/manual.ts`; first so `openManual('about')`
   can scroll it to the top). Projects (`ui/gallery.ts` footer) shows the credit as a 44 px button
   (`.gcredit`, wraps to its own line under 600 px) that opens it (`gallery.onAbout`, `main.ts`).
-- "the school" is a link to https://2dope.xyz (Digital Media Arts),
-  new tab, in the Projects credit and the manual (`schoolLink`, `withSchoolLinks` in `src/about.ts`);
-  the rest of the credit opens About.
-- Checks: in the browser on the 127.0.0.1:5217 test origin, the credit shows at the bottom right
-  of Projects on one row (button and link, 44 px each) and opens the manual on About 2Dope; both
-  links point to the the school page. `npx vitest run --dir src` 842 passed, 1 skipped; build passed;
+- (2026-12-05) The institution name and its external link were removed from the credit, the
+  manual and `src/about.ts`; the credit names only Professor T.
+- Checks (2026-11-14, before the 2026-12-05 removal): in the browser on the 127.0.0.1:5217 test
+  origin, the credit shows at the bottom right of Projects and opens the manual on About 2Dope.
+  `npx vitest run --dir src` 842 passed, 1 skipped; build passed;
   full browser suite 79 of 80 (before the link change) with `paintingworkflow` failing once
   while other tests ran on the same machine, then 21/21 twice on its own; `projectpreview`
   7/7 and `firstrun` 5/5 on the final code.
