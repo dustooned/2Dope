@@ -120,7 +120,7 @@ and flash risk were checked by hand in the in-app browser and in `core/effects.t
    the canvas has focus, or make the key configurable. (Unblocks all keyboard use.)
 2. **Done 2026-12-06 (local), also Projects; see HANDOFF.** Share: add `aria-modal`, move focus in, make the content behind it `inert`, and return focus
    to the Share button on close. Check other full-screen panels for the same pattern.
-3. Contrast: change the primary button (dark text on `#ff5a8a`, or a darker accent), the
+3. **Done 2026-12-06 (local), see HANDOFF.** Contrast: change the primary button (dark text on `#ff5a8a`, or a darker accent), the
    `#858591` hints and `.flip-kind`.
 4. Add a Display page in Settings: UI/text scale (then remove `maximum-scale=1,
    user-scalable=no`), high contrast plus `forced-colors` styles, and an in-app Reduce

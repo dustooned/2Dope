@@ -1,5 +1,31 @@
 # 2Dope maintenance handoff
 
+## Colour contrast, audit fix #3 (2026-12-06, local)
+
+- `style.css`:
+  - `--accent` `#ff5a8a` → `#ff6392`: pink text on `--panel-2` goes from 4.47 to 4.71:1;
+  - `--on-accent` `#fff` → `#1d1d22`: text on pink fills goes from 2.97 to 5.96:1;
+  - four rules that hard-coded `#fff` on the accent now use `--on-accent`: `.ask-go`,
+    `.bar-tray-done`, the starter ✓ and `.paint-frame-done`;
+  - `.fr-starts .hint` drops `opacity: .8`: `--muted` on `--panel-2` is 4.78:1;
+  - the active flipbook card's `.flip-kind` uses `--state-text` (7.6:1).
+
+  Canvas overlay colours and the saved label/palette `#ff5a8a` values in `.ts` files are
+  unchanged on purpose: they are graphics or project data, not UI text.
+- The earlier timing multi-selection work and audit fixes #1–#2 were committed locally as
+  `c9e905e` and `a5f46de` (not pushed). `io/ditherpalette.ts` is still uncommitted, as before.
+- Checks: axe re-run over first-run, all workspaces, the menu and the manual found **0
+  colour-contrast violations** (before: 9). Its undetermined items were checked by hand:
+  slider readout over its fill is 4.96, the active mode label 6.15, and pink rail names on
+  their dark tag about 5.5. The rest are icons or overlapped labels. `npm test` **1105
+  passed, 1 skipped**; build passed. The in-app browser shows Apply settings as `#1d1d22`
+  on `#ff6392`. Full browser run (after fixes #1–#3): **113/114**. The only failure is
+  spritesheet's dither "new option must be opt-in" assertion, the same full-run-only failure
+  recorded on 2026-12-02. A separate spritesheet rerun passed **10/10**. This is not a clean
+  full-suite pass.
+- Not checked: how the dark-on-pink buttons look on iPad, and Windows High Contrast
+  (forced-colors styles are still fix #4).
+
 ## Share and Projects as modal panels, audit fix #2 (2026-12-06, local)
 
 - New `ui/modalpanel.ts` `holdModal(panel, first)`:
