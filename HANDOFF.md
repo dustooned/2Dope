@@ -1,5 +1,24 @@
 # 2Dope maintenance handoff
 
+## Timing multi-selection holds (2026-12-02, local)
+
+- `ui/xsheet.ts` preserves the selected range or separate drawings when editing a Hold.
+  Ctrl/Cmd-click toggles individual drawings (including Hold cells); drag/Shift-click keeps
+  range selection. Slide, −/+ and editor left/right apply a relative adjustment to the selected
+  holds through `App.changeHold`; typed durations use `App.setExposure`. Mixed holds are shown
+  explicitly. Enter/blur commits once, Escape cancels; editing an unselected Hold selects it alone.
+  The existing shared History, ripple and linked-cel commands remain the only timing edit path.
+- Keyboard activation opens the Hold editor; its buttons also work from the keyboard.
+  `ui/strip.ts` adds Ctrl/Cmd-click toggles to timeline blocks. `style.css` makes mixed-hold
+  text readable in the inline editor. Manual and UPDATES describe the controls.
+- Checks: `npm test` **1105 passed, 1 skipped**; production build passed (existing mixed-import
+  and chunk-size warnings). New `timingselection` browser fixture **10/10**, plus `onstrip`
+  **13/13**, `workspacecontrols` **5/5**, `workspacefixes` **23/23** on isolated port 5225.
+  Native Chromium keyboard activation, relative multi-edit and commit passed; mixed editor
+  screenshot inspected in ignored `.rea-work/timing-proof/`. Physical touch/iPad not checked.
+- These changes are local, uncommitted and unpublished. Preserve the unrelated pre-existing
+  `io/ditherpalette.ts` memory-limit edit.
+
 ## Simple Story shots (2026-12-02)
 
 User approved the student-focused first slice after the SBP study: panel identity, reliable
@@ -1144,6 +1163,10 @@ the old end (like adjustment layers); Story's narrow-screen layouts (<960 px) ar
   (`.gcredit`, wraps to its own line under 600 px) that opens it (`gallery.onAbout`, `main.ts`).
 - (2026-12-05) The institution name and its external link were removed from the credit, the
   manual and `src/about.ts`; the credit names only Professor T.
+- (2026-12-06) Projects footer reads "Built for the community by Professor T": the first part
+  opens About, "Professor T" links to https://dustooned.com in a new tab (`developerLink`,
+  `withDeveloperLinks`, `DEVELOPER_URL` in `src/about.ts`). The manual's About text links the
+  name the same way and says 2Dope is built for the community.
 - Checks (2026-11-14, before the 2026-12-05 removal): in the browser on the 127.0.0.1:5217 test
   origin, the credit shows at the bottom right of Projects and opens the manual on About 2Dope.
   `npx vitest run --dir src` 842 passed, 1 skipped; build passed;
@@ -1163,10 +1186,6 @@ browser suite 80 of 80. Pushed to `origin/main` at the user's request.
 Scope: the Flipbook rail (`ui/flipmode.ts`) and its styling. Clips / the Time strip (`ui/strip.ts`,
 `ui/rails.ts`) were compared but not changed. Read for this: next-phase.md ("Animate", "The rail",
 Phase 4) and the `TIMELINE-*` docs.
-- (2026-12-06) Projects footer reads "Built for the community by Professor T": the first part
-  opens About, "Professor T" links to https://dustooned.com in a new tab (`developerLink`,
-  `withDeveloperLinks`, `DEVELOPER_URL` in `src/about.ts`). The manual's About text links the
-  name the same way and says 2Dope is built for the community.
 
 **Gap list (wanted vs. the rail before this pass), and what was done:**
 

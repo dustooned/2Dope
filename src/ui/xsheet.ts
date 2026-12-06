@@ -96,7 +96,7 @@ export class XSheet {
   /** The press being tracked: pending (could be a tap, a scroll or a hold), selecting a range, lifted (held), or moving the lifted block. */
   private press: { id: number; x: number; y: number; type: string; mode: 'pending' | 'select' | 'lift' | 'moving'; canSelect: boolean; timer: number; to: number | null; numTap?: HTMLElement } | null = null;
   /** Sliding on a hold number: the drawing, where the finger started, the hold before and now. */
-  private holdSlide: { id: number; index: number; x: number; len0: number; len: number; moved: boolean; badge: HTMLElement } | null = null;
+  private holdSlide: { id: number; index: number; x: number; len0: number; len: number; max: number; moved: boolean; badge: HTMLElement } | null = null;
   private lastHold = 0;
 
   show(on: boolean): void {
@@ -134,22 +134,32 @@ export class XSheet {
       if (!e.isPrimary) return this.endPress(true);
       const row = this.rowOf(e.target);
       if (!row) return;
+      const index = Number(row.dataset.exp);
+      if (e.ctrlKey || e.metaKey) {
+        this.anchor = index;
+        app.setSelection(app.selection.includes(index) ? app.selection.filter(i => i !== index) : [...app.selection, index]);
+        this.body.focus({ preventScroll: true });
+        return;
+      }
       if ((e.target as HTMLElement).closest('.xs-note')) {
         this.editNote(row);
         return;
       }
       // the hold number: slide sideways to change it, tap it to type it
-      const badge = (e.target as HTMLElement).closest<HTMLElement>('.xs-hold');
+      let badge = (e.target as HTMLElement).closest<HTMLElement>('.xs-hold');
       if (badge) {
         e.stopPropagation();
-        const index = Number(row.dataset.exp);
+        if (!app.selection.includes(index)) {
+          app.setSelection([index]);
+          badge = this.body.querySelector<HTMLElement>(`.xs-row[data-exp="${index}"] .xs-hold`)!;
+        }
         const len = app.project.exposures[index]?.length ?? 1;
-        this.holdSlide = { id: e.pointerId, index, x: e.clientX, len0: len, len, moved: false, badge };
+        const max = Math.max(...app.targets.map(i => app.project.exposures[i]!.length));
+        this.holdSlide = { id: e.pointerId, index, x: e.clientX, len0: len, len, max, moved: false, badge };
         try { badge.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
         return;
       }
       const frame = Number(row.dataset.frame);
-      const index = Number(row.dataset.exp);
       this.body.focus({ preventScroll: true });
       try {
         this.body.setPointerCapture(e.pointerId);
@@ -177,8 +187,8 @@ export class XSheet {
         const dx = e.clientX - hs.x;
         if (!hs.moved && Math.abs(dx) < 6) return;
         hs.moved = true;
-        hs.len = Math.max(1, Math.min(99, hs.len0 + Math.round(dx / 14)));
-        hs.badge.textContent = String(hs.len);
+        hs.len = hs.len0 + Math.max(1 - hs.max, Math.min(Math.max(0, 99 - hs.max), Math.round(dx / 14)));
+        hs.badge.textContent = String(Math.max(1, hs.len));
         hs.badge.classList.add('sliding');
         return;
       }
@@ -205,8 +215,7 @@ export class XSheet {
         hs.badge.classList.remove('sliding');
         if (hs.moved) {
           if (hs.len !== hs.len0) {
-            app.setSelection([hs.index]);
-            app.setExposure(hs.len);
+            app.changeHold(hs.len - hs.len0);
           }
           this.signature = '';
           this.update();
@@ -256,6 +265,16 @@ export class XSheet {
     this.body.addEventListener('dblclick', (e) => {
       const row = this.rowOf(e.target);
       if (row && !(e.target as HTMLElement).closest('.xs-note')) this.editCell(row);
+    });
+    this.body.addEventListener('click', (e) => {
+      const badge = (e.target as HTMLElement).closest<HTMLElement>('.xs-hold');
+      if (e.detail !== 0 || !badge) return;
+      const index = Number(this.rowOf(badge)!.dataset.exp);
+      if (!app.selection.includes(index)) {
+        app.setSelection([index]);
+        const current = this.body.querySelector<HTMLElement>(`.xs-row[data-exp="${index}"] .xs-hold`);
+        if (current) this.editHold(index, current);
+      } else this.editHold(index, badge);
     });
     this.body.addEventListener('keydown', (e) => this.onKey(e));
   }
@@ -328,6 +347,11 @@ export class XSheet {
   private onKey(e: KeyboardEvent): void {
     const app = this.app;
     if (this.editing) return;
+    // Let a focused Hold button activate normally, rather than opening the drawing-number cell.
+    if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).closest('.xs-hold')) {
+      e.stopPropagation();
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.code === 'KeyZ') {
       e.preventDefault();
@@ -426,14 +450,31 @@ export class XSheet {
   private editHold(index: number, badge: HTMLElement): void {
     if (this.editing) return;
     const len = this.app.project.exposures[index]?.length ?? 1;
+    const hold = this.app.currentHold;
+    const max = Math.max(...this.app.targets.map(i => this.app.project.exposures[i]!.length));
     const box = el('span', { class: 'xs-holdedit' });
     const input = el('input', { type: 'number', inputmode: 'numeric', min: '1', max: '99', step: '1', 'aria-label': 'Hold in frames', class: 'xs-input' });
-    input.value = String(len);
-    const step = (d: number) => { input.value = String(Math.max(1, Math.min(99, (Number(input.value) || len) + d))); input.focus(); };
+    input.value = hold === null ? '' : String(hold);
+    input.classList.toggle('mixed', hold === null);
+    input.placeholder = 'Mixed';
+    input.title = 'Type a duration for every selected drawing; −/+ or left/right adjust each hold';
+    let delta = 0;
+    let typed = false;
+    input.addEventListener('input', () => { typed = true; });
+    const step = (d: number) => {
+      if (typed) input.value = String(Math.max(1, Math.min(99, (Number(input.value) || len) + d)));
+      else {
+        delta = Math.max(1 - max, Math.min(Math.max(0, 99 - max), delta + d));
+        input.value = hold === null ? '' : String(Math.max(1, len + delta));
+        input.placeholder = delta ? `Mixed ${delta > 0 ? '+' : ''}${delta}` : 'Mixed';
+      }
+      input.focus();
+    };
     const minus = el('button', { type: 'button', 'aria-label': 'One frame shorter' }, '\u2212');
     const plus = el('button', { type: 'button', 'aria-label': 'One frame longer' }, '+');
     for (const [b, d] of [[minus, -1], [plus, 1]] as const) {
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); step(d); });
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
+      b.addEventListener('click', () => step(d));
     }
     box.append(minus, input, plus);
     this.editing = input;
@@ -446,20 +487,24 @@ export class XSheet {
       done = true;
       this.editing = null;
       const n = Math.round(Number(input.value));
-      if (commit && Number.isInteger(n) && n >= 1 && n <= 99 && n !== len) {
-        this.app.setSelection([index]);
-        this.app.setExposure(n);
+      if (commit) {
+        if (!typed && delta) this.app.changeHold(delta);
+        else if (typed && Number.isInteger(n) && n >= 1 && n <= 99 && n !== hold) this.app.setExposure(n);
       }
       this.signature = '';
       this.update();
       this.body.focus();
     };
-    input.addEventListener('keydown', (e) => {
+    box.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Enter') finish(true);
+      if (e.key === 'Enter' && e.target === input) finish(true);
       else if (e.key === 'Escape') finish(false);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        step(e.key === 'ArrowLeft' ? -1 : 1);
+      }
     });
-    input.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) finish(true); }, 0));
+    box.addEventListener('focusout', () => setTimeout(() => { if (!box.contains(document.activeElement)) finish(true); }, 0));
   }
 
   private editNote(row: HTMLElement): void {
@@ -535,7 +580,7 @@ export class XSheet {
     }
     const targets = app.targets;
     const hold = commonHold(p.exposures, targets);
-    this.infoEl.textContent = `${p.length} frames · ${p.fps} fps · exposure ${targets.length === 0 ? '-' : hold === null ? 'mixed' : hold}`;
+    this.infoEl.textContent = `${p.length} frames · ${p.fps} fps · ${targets.length} selected · hold ${targets.length === 0 ? '-' : hold === null ? 'mixed' : hold}`;
   }
 
   private rebuild(): void {

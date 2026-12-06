@@ -359,7 +359,7 @@ export class Strip {
           this.drag = { kind: 'resize', index, before, startX: p.x, moved: false };
           // dragging the edge of an unselected block acts on that block only
           if (!app.selection.includes(index)) app.setSelection([index]);
-        } else if (app.multiSelect) {
+        } else if (app.multiSelect || e.ctrlKey || e.metaKey) {
           // Select mode: a tap adds or removes this drawing
           const sel = app.selection.includes(index) ? app.selection.filter((x) => x !== index) : [...app.selection, index].sort((a, b) => a - b);
           app.setSelection(sel);
