@@ -1163,6 +1163,10 @@ browser suite 80 of 80. Pushed to `origin/main` at the user's request.
 Scope: the Flipbook rail (`ui/flipmode.ts`) and its styling. Clips / the Time strip (`ui/strip.ts`,
 `ui/rails.ts`) were compared but not changed. Read for this: next-phase.md ("Animate", "The rail",
 Phase 4) and the `TIMELINE-*` docs.
+- (2026-12-06) Projects footer reads "Built for the community by Professor T": the first part
+  opens About, "Professor T" links to https://dustooned.com in a new tab (`developerLink`,
+  `withDeveloperLinks`, `DEVELOPER_URL` in `src/about.ts`). The manual's About text links the
+  name the same way and says 2Dope is built for the community.
 
 **Gap list (wanted vs. the rail before this pass), and what was done:**
 
