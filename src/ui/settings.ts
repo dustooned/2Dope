@@ -120,6 +120,9 @@ export class AppSettingsUI {
     const levelSection = el('section', 'settings-interface');
     levelSection.append(el('h3','','Interface'),pref(levelRow,'interface.level'),el('p','menu-note','Focus shows just the canvas and your tools, Simple adds the modes and timeline, and Full is the classic layout.'),
       pref(autoRow,'interface.autoHide'),el('p','menu-note','Draw and Animate only, on this device. With a pause chosen, the first touch after hiding brings the controls back and draws nothing. While the pen is down hides them only during a stroke. Escape also brings them back.'));
+    // device-only keyboard access, like auto-hide: choosing a profile leaves it alone
+    const tabFocus = switchRow({ id: 'set-tabfocus', label: 'Tab moves between controls', help: 'For keyboard and screen reader use', checked: this.app.tabMovesFocus });
+    levelSection.append(pref(tabFocus.row, 'interface.tabFocus'), el('p', 'menu-note', 'Off: Tab moves between controls while you use the keyboard, and opens Quick Animate after you draw or click. On: Tab always moves between controls; Quick Animate stays on the Quick button and as a QuickMenu action. This option applies to this browser/device.'));
     section.setAttribute('aria-labelledby', 'quickmenu-settings-title');
     const h = el('summary', '', 'QuickMenu'); h.id = 'quickmenu-settings-title';
     section.append(h, el('p', 'menu-note', 'Choose six actions, clockwise from the top. Tap QuickMenu or press Q in Draw and Animate. Preferences apply to this browser/device.'));
@@ -237,6 +240,7 @@ export class AppSettingsUI {
       for(const id of toShow)setHidden(id,false);
       this.app.setPenPrefs(pen.read());
       this.app.setAutoHide(readAutoHide(autoHide.value));
+      this.app.setTabMovesFocus(tabFocus.checked);
       this.apply(setup.quickMenu); done();
     });
     close.addEventListener('click', done); cancel.addEventListener('click', done);

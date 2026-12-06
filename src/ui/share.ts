@@ -25,6 +25,7 @@ import { decorate } from './icons';
 import { el } from './dom';
 import { exportArt } from './starterart';
 import { outputSize, sampling, type RasterOutput } from '../io/outputsize';
+import { holdModal, type ModalHold } from './modalpanel';
 
 const VIDEO_KEY = '2dope.video-export';
 const KIND_KEY = '2dope.share.kind';
@@ -138,10 +139,12 @@ export class ShareView {
   private url: string | null = null;
   private raf = 0;
   private checkId = 0;
+  private modal: ModalHold | null = null;
+  private readonly back: HTMLButtonElement;
 
   constructor(private readonly app: App, private readonly hooks: ShareHooks) {
     const head = el('div', { class: 'share-head' });
-    const back = el('button', { type: 'button', class: 'share-back', title: 'Back to your work (Esc)' }, 'Back');
+    const back = el('button', { type: 'button', class: 'share-back', title: 'Back to your work (Esc)' }, 'Back'); this.back = back;
     decorate(back, 'close');
     back.addEventListener('click', () => this.close());
     head.append(back, el('span', { class: 'share-title' }, 'Share'), el('span', { class: 'share-sub' }, 'Choose a destination, check the preview, then export'));
@@ -209,6 +212,8 @@ export class ShareView {
     document.body.classList.add('share-open');
     this.renderSide();
     this.loop();
+    // a modal for keyboard and screen readers: the work behind is out of reach until Back
+    this.modal = holdModal(this.root, this.back);
     this.hooks.onOpenChange(true);
   }
 
@@ -223,6 +228,7 @@ export class ShareView {
     this.releaseUrl();
     if (this.prevWs && this.prevWs !== this.app.workspace) this.app.setWorkspace(this.prevWs);
     this.prevWs = null;
+    this.modal?.release(document.querySelector<HTMLElement>('#canvas')); this.modal = null;
     this.hooks.onOpenChange(false);
   }
 

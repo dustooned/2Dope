@@ -5,6 +5,7 @@ import { iconSvg } from './icons';
 import type { FileUI } from './files';
 import { SAMPLES, type SampleId } from '../io/samples';
 import { el } from './dom';
+import { holdModal, type ModalHold } from './modalpanel';
 import { COMMUNITY_LINE, developerLink } from '../about';
 
 const SORT_KEY = '2dope.m2.sort';
@@ -103,9 +104,14 @@ export class Gallery {
     const loading = el('p', { class: 'menu-note', role: 'status' }, 'Loading projects…');
     const cancel = el('button', { type: 'button', class: 'gback' }, 'Back to drawing'); cancel.addEventListener('click', () => this.close());
     this.root.replaceChildren(cancel, loading);
+    // a modal for keyboard and screen readers: the drawing behind is out of reach until Back
+    this.root.setAttribute('role', 'dialog');
+    this.modal?.release(); this.modal = holdModal(this.root, cancel);
     await this.files.savePreview();
     if (!this.isOpen || token !== this.openToken) return;
     await this.render();
+    // the render replaced the Back button that had focus
+    if (this.isOpen && !this.root.contains(document.activeElement)) this.root.querySelector<HTMLElement>('.gback, button')?.focus({ preventScroll: true });
   }
 
   close(): void {
@@ -117,7 +123,9 @@ export class Gallery {
     this.closeMenu();
     this.revoke();
     this.root.replaceChildren();
+    this.modal?.release(document.querySelector<HTMLElement>('#canvas')); this.modal = null;
   }
+  private modal: ModalHold | null = null;
 
   private revoke(): void {
     for (const u of this.urls) URL.revokeObjectURL(u);

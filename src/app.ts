@@ -110,6 +110,7 @@ const FILL_KEY = '2dope.m1.fill';
 type SnapPoint = { x: number; y: number; id: string; end: 'start' | 'end' | null };
 
 const FLIPBOOK_KEY = '2dope.flipbook';
+const TAB_FOCUS_KEY = '2dope.keyboard.tabMovesFocus';
 const PAINT_OVER_KEY = '2dope.paintOver';
 const DRAW_MOTION_KEY = '2dope.drawMotion';
 const FILL_MODE_KEY = '2dope.fill.mode';
@@ -593,6 +594,21 @@ export class App {
   autoHidden = false;
   /** This device's auto-hide choice. */
   autoHide: AutoHideChoice = readAutoHide(loadJSON<unknown>(AUTOHIDE_KEY));
+  /** This device: Tab always moves between controls (keyboard access) instead of opening Quick Animate. */
+  tabMovesFocus = loadJSON<unknown>(TAB_FOCUS_KEY) === true;
+  setTabMovesFocus(on: boolean): void {
+    if (on === this.tabMovesFocus) return;
+    this.tabMovesFocus = on; saveJSON(TAB_FOCUS_KEY, on);
+    this.onNotice?.(on ? 'Tab now always moves between controls.' : 'Tab opens Quick Animate again after you draw or click.');
+  }
+  /** Mouse, pen or touch has been used this session; until then Tab moves focus, for keyboard-only use. */
+  private pointerUsed = false;
+  /** The last input was a key rather than a pointer. A click on the canvas leaves focus (and its ring) where it was. */
+  private lastInputKey = true;
+  /** Tab should move focus rather than run the Quick Animate shortcut. */
+  private tabNavigates(target: Element | null): boolean {
+    return this.tabMovesFocus || !this.pointerUsed || (this.lastInputKey && !!target && target !== document.body && target.matches(':focus-visible'));
+  }
   setAutoHide(choice: AutoHideChoice): void {
     if (choice === this.autoHide) return;
     this.autoHide = choice; saveJSON(AUTOHIDE_KEY, choice);
@@ -6589,6 +6605,7 @@ export class App {
     window.addEventListener('pointerdown', () => this.finishGlide(), true);
     window.addEventListener('wheel', () => this.finishGlide(), { capture: true, passive: true });
     window.addEventListener('keydown', () => this.finishGlide(), true);
+    window.addEventListener('pointerdown', () => { this.pointerUsed = true; this.lastInputKey = false; }, { capture: true, passive: true });
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     window.addEventListener('blur', () => {
@@ -7583,7 +7600,10 @@ export class App {
     const target = e.target instanceof Element ? e.target : null;
     const control = target?.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"])');
     const activation = (e.code === 'Enter' || e.code === 'Space') && target?.closest('button,summary,[role="button"]');
-    if (document.querySelector('dialog[open]') || e.defaultPrevented || control || activation || target?.closest('[data-own-keys]')) {
+    // Keyboard users move between controls with Tab (WCAG 2.1.1); Tab stays Quick Animate after drawing or clicking.
+    const keyNav = e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && this.tabNavigates(target);
+    if (down) this.lastInputKey = true;
+    if (document.querySelector('dialog[open]') || e.defaultPrevented || control || activation || keyNav || target?.closest('[data-own-keys]')) {
       // A release can land in a control after a canvas keydown. Clear navigation state
       // without turning that control's Space activation into canvas playback.
       if (!down) {
@@ -7856,6 +7876,8 @@ export class App {
       case 'Tab':
         // Tab = Quick Animate; Shift+Tab hides all interface (four-finger tap does too).
         e.preventDefault();
+        // Focus left on a control by keyboard before the pointer took over: let it go, so the next Tab is the shortcut too.
+        if (target instanceof HTMLElement && target !== document.body) target.blur();
         if (e.shiftKey) this.toggleUI();
         else this.onToggleQuick();
         break;

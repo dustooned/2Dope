@@ -35,6 +35,7 @@ export function controlEntries(): ControlEntry[] {
     pref('profiles.profile', 'Student profiles', 'Save and choose a whole setup', 'profile setup student class save settings', 'Profiles'),
     pref('interface.level', 'Interface level', 'Focus, Simple or Full', 'layout simple full focus bars', 'Interface'),
     pref('interface.autoHide', 'Auto-hide interface', 'Hide the controls while you draw', 'autohide hide disappear fullscreen clean screen toolbar', 'Interface'),
+    pref('interface.tabFocus', 'Tab moves between controls', 'Use Tab to move through buttons instead of opening Quick Animate', 'keyboard tab focus accessibility screen reader navigate ada', 'Interface'),
     pref('drawing.inkPaint', 'Ink & Paint', 'Fills colour automatically under your ink', 'auto paint colour automatically', 'Drawing'),
     pref('drawing.quickShape', 'QuickShape', 'Hold at the end of a stroke to make a shape', 'quick shape straight line perfect circle snap', 'Drawing'),
     pref('drawing.quickShapeDelay', 'QuickShape hold', 'How long to hold before a stroke snaps to a shape', 'quick shape delay hold time wait too fast slow snaps by accident', 'Drawing'),

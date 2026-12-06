@@ -1,5 +1,78 @@
 # 2Dope maintenance handoff
 
+## Share and Projects as modal panels, audit fix #2 (2026-12-06, local)
+
+- New `ui/modalpanel.ts` `holdModal(panel, first)`:
+  - sets `aria-modal`;
+  - makes every other `body` child `inert`, except `<dialog>`s, live/status/alert regions
+    (toasts) and anything already inert;
+  - focuses `first`.
+
+  `release(fallback)` restores the page and returns focus to the opener, or to the fallback
+  (the canvas) when the opener is gone. If focus has already moved into a new dialog, it is
+  left there.
+- `ui/share.ts`: Share holds the page on `show()`, with focus on Back, and releases on `close()`.
+- `ui/gallery.ts`: Projects now has `role=dialog` and holds the page from open, with focus
+  on Back. After the async render replaces Back, focus moves to the new Back button.
+- Manual/UPDATES: line added to the 2026-12-06 entry.
+- Checks: `npm test` **1105 passed, 1 skipped**; build passed. New `modalpanel` fixture
+  **15/15**. Fixtures **13/13**: modalpanel, tabfocus, shareexport, storyexport,
+  projectpreview, projectstarters, importeffects, motionfinish, outputsizing,
+  clipboardassets, workspacecontrols, captions, storyui.
+- In-app browser, real keys: Enter on Share puts focus on Back. 60 Tabs and 25 Shift+Tabs
+  stay inside. Escape closes Share and returns focus to the Share button with its focus
+  ring, leaving 0 inert elements. Share help opens the manual over Share, with focus inside
+  it, and Share is still open after closing the manual. Projects from the Menu: role
+  dialog, focus on "← Drawing"; Escape restores the page.
+- Not checked: a screen reader, and iPad/VoiceOver. Other overlays (time-lapse, presenting)
+  were not reviewed.
+
+## Keyboard Tab access, audit fix #1 (2026-12-06, local)
+
+- `app.ts`: Tab/Shift+Tab move focus (no `preventDefault`) when any of these hold:
+  - the new device setting `tabMovesFocus` (`2dope.keyboard.tabMovesFocus`) is on;
+  - no pointerdown has happened yet this session (keyboard-only start);
+  - the last input was a key and the focused element matches `:focus-visible`.
+
+  Otherwise Tab stays Quick Animate and Shift+Tab hides the interface, as before. When the
+  shortcut runs it blurs the focused element, so a stale keyboard focus left behind by a
+  canvas click doesn't capture the next Tab. Ctrl/Meta/Alt+Tab are never taken.
+- Settings → Interface: a "Tab moves between controls" switch (device-only, not in student
+  profiles), applied with Apply. Ask entry `interface.tabFocus`. Manual shortcut row and
+  UPDATES updated.
+- New fixture `tabfocus` (`src/ui/tabfocus.browser.ts`) **17/17**. It covers the
+  pre-pointer state, the post-pointer shortcut, Shift+Tab, text fields, Ctrl+Tab, a
+  focus-visible button, tab-then-draw on a button and on the canvas, and setting
+  persistence and reload.
+- Checks: `npm test` **1105 passed, 1 skipped**; build passed (existing chunk-size warning).
+  Fixtures **13/13**: askpoint, autohide, commandrow, modemotion, parallax, playbackrange,
+  quickmenu, settings-pages, studentprofiles, switches, tabfocus, timingselection,
+  workspacelayout. Real keyboard input (CDP, no bypass) walked all 36 Draw / 47 Motion
+  stops. In the in-app browser with real clicks and keys: click the canvas, Tab opens Quick
+  Animate, Tab closes it.
+- Not checked: Safari/iPad hardware keyboards (`:focus-visible` heuristics differ), and a
+  screen reader.
+
+## Accessibility audit (2026-12-06, local)
+
+- Report only, no source changes: `docs/ACCESSIBILITY-AUDIT-2026-12-06.md`. axe-core 4.14.1
+  ran over first-run, all workspaces, the menu and the manual, with custom keyboard, text,
+  target, reflow and forced-colors checks. Script and results are in ignored `.rea-work/`.
+- Blocking issues: the global Tab handler (`app.ts` about line 7856) cancels Tab even on focused
+  buttons, so there is no keyboard navigation outside dialogs. The viewport meta also
+  disables zoom. Other findings: accent-button contrast (2.96:1), label-in-name, missing
+  `aria-valuenow` on grips, and small targets in Timing/Motion.
+- Part 2 (`.rea-work/a11y-audit2.mjs` plus in-app browser): with Tab bypassed, Draw (36 stops)
+  and Motion (47) loop correctly, the canvas is reachable and Shift+Tab works. The brush
+  sliders and Motion region/separator have no focus ring. The accessibility tree shows 0
+  unnamed controls. Settings is a proper modal. Share (`role=dialog`) doesn't take focus or
+  make the content behind it inert. Retro TV, Glitch and Shake can strobe, and there's no
+  flash warning. Settings has no Display/Accessibility page. The report ends with a
+  10-item prioritized fix list.
+- Not covered: a real NVDA/VoiceOver session, the Ask panel, pickers and context menus,
+  touch/iPad, and physical Enter on Menu. The earlier timing-selection edits below remain
+  uncommitted.
+
 ## Timing multi-selection holds (2026-12-02, local)
 
 - `ui/xsheet.ts` preserves the selected range or separate drawings when editing a Hold.
