@@ -1,6 +1,6 @@
 # 2Dope maintenance handoff
 
-## Masks in Draw, SVG to mask, soft mask hit test (2026-12-07, not committed)
+## Masks in Draw, SVG to mask, soft mask hit test (2026-12-07, pushed in 9ba2fa9)
 
 The user's "2, 4" from the next-steps list: edit masks from Draw; feather/grow in the hit test; SVG → mask.
 
