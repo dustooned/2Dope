@@ -1,4 +1,4 @@
-import { evalDynamic, shadeAmount, type BrushSettings, type InputSample } from '../core/brush';
+import { evalDynamic, shadeAmount, tiltFactors, type BrushSettings, type InputSample } from '../core/brush';
 import { hash01 } from '../core/rng';
 import { tiltAmount, type StrokePoint } from '../core/stroke';
 
@@ -140,7 +140,8 @@ export class DabWalker {
     const s: InputSample = { pressure: p.pressure, tilt: tiltAmount(p), speed: this.speed };
     const ts = b.tiltShade;
     const shade = shadeAmount(ts, p.tiltX, p.tiltY);
-    const diameter = b.size * (1 + (ts.size - 1) * shade);
+    const tilt = tiltFactors(b.tiltDyn, p.tiltX, p.tiltY);
+    const diameter = b.size * (1 + (ts.size - 1) * shade) * tilt.size;
     const taper = taperProfile(b, distance, this.totalLength, diameter);
     const size = Math.max(
       0.5,
@@ -151,7 +152,8 @@ export class DabWalker {
       b.flow *
       evalDynamic(b.flowDyn, s, hash01(this.seed, i, 2)) *
       evalDynamic(b.opacityDyn, s, hash01(this.seed, i, 3)) *
-      (1 + (ts.opacity - 1) * shade);
+      (1 + (ts.opacity - 1) * shade) *
+      tilt.opacity;
     let x = p.x;
     let y = p.y;
     if (b.scatter > 0) {
@@ -161,6 +163,8 @@ export class DabWalker {
     }
     let angle = (b.angle * Math.PI) / 180 + (b.followDirection ? this.dir : 0);
     let roundness = b.roundness;
+    // Tilt dynamics' azimuth: the tip turns to the way the pen leans (once it leans at all)
+    if (b.tiltDyn?.azimuth && Math.hypot(p.tiltX, p.tiltY) > 2) angle = (b.angle * Math.PI) / 180 + Math.atan2(p.tiltY, p.tiltX);
     if (shade > 0) {
       // The flat of the lead lies along the direction the pen leans (its azimuth).
       const azimuth = Math.atan2(p.tiltY, p.tiltX);

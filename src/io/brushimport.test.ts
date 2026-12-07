@@ -187,6 +187,23 @@ describe('more brush files', () => {
     expect(out[0]!.grain).toMatchObject({ bytes: PNG, depth: 0.6 });
   });
 
+  it('reads a combined brush as one brush with its second brush (Sub01) as the dual brush', async () => {
+    const archive = (root: Record<string, unknown>) => bplist({ $objects: ['$null', root, { 'NS.string': root.n as string }], $top: { root: { uid: 1 } } });
+    const zip = writeZip([
+      { name: 'A/Brush.archive', data: archive({ name: { uid: 2 }, n: 'Wash', paintSize: 0.4, dualBlendMode: 0, dynamicsTiltSize: 0.5, dynamicsTiltOpacity: 0.25, dynamicsTiltAngle: 0.17453292519943295, shapeAzimuth: 1 }) },
+      { name: 'A/Shape.png', data: PNG },
+      { name: 'A/Sub01/Brush.archive', data: archive({ name: { uid: 2 }, n: 'Wash texture', paintSize: 0.2, plotSpacing: 0.3 }) },
+      { name: 'A/Sub01/Shape.png', data: PNG },
+      { name: 'B/Brush.archive', data: archive({ name: { uid: 2 }, n: 'Plain' }) },
+    ]);
+    const out = await readProcreate(zip, 'Set.brushset');
+    expect(out.map(b => b.name)).toEqual(['Wash', 'Plain']);
+    expect(out[0]!.dual).toMatchObject({ name: 'Wash texture', size: 20, spacing: 0.3, tip: { kind: 'png', bytes: PNG } });
+    expect(out[0]!.tilt).toMatchObject({ size: 0.5, opacity: 0.25, start: 10 });
+    expect(out[0]!.report!.unsupported.find(u => u.key === 'dualBlendMode')!.why).toMatch(/combined brush/);
+    expect(out[1]!.dual).toBeUndefined();
+  });
+
   it('names ABR v6 tips from their presets, with size and spacing', async () => {
     const { abrPresets } = await import('./brushimport');
     const utf16 = (t: string) => { const w = new W().u32(t.length + 1); for (const c of t) w.u16(c.charCodeAt(0)); return w.u16(0).out; };
@@ -236,7 +253,7 @@ describe('Procreate import accuracy', () => {
     expect(r.unknown).toEqual(['fixtureFutureKey']);
     expect(r.mapped).toEqual(expect.arrayContaining(['dynamicsPressureSizeCurve', 'grainBlendMode', 'bundledGrainPath', 'plotMovingAverageStabilization', 'pencilTaperShape', 'textureOrientation']));
     const why = Object.fromEntries(r.unsupported.map((u) => [u.key, u.why]));
-    expect(why.dynamicsTiltSize).toMatch(/tilt/);
+    expect(r.mapped).toContain('dynamicsTiltSize');
     expect(why.dynamicsSpeedSize).toMatch(/pressure already/);
     expect(why.taperPressure).toMatch(/touch taper/);
     expect(r.mapped).toContain('dynamicsPressureOpacityCurve'); // read (a straight line)

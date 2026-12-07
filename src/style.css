@@ -6491,3 +6491,20 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   #canvas, .share-canvas, canvas { forced-color-adjust: none; }
   .skip-link { border: 2px solid ButtonText; }
 }
+
+/* Separate X / Y toggle on Motion's Position and Scale rows */
+.pstar.psplit { flex-basis: 30px; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
+.pstar.psplit.on { background: var(--state-bg); border-color: var(--state-line); color: var(--state-text); }
+
+/* Scrub wheel (View → Scrub wheel): turn the ring to step frames, tap the middle to play */
+.scrub-wheel { position: absolute; z-index: 15; right: 16px; bottom: calc(var(--flip-h, 0px) + 72px); width: 112px; height: 112px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; background: color-mix(in srgb, var(--panel) 90%, transparent); box-shadow: 0 4px 14px #0006; border: 1px solid var(--line, #3a3a44); }
+.scrub-wheel[hidden] { display: none; }
+.scrub-wheel.turning { cursor: grabbing; }
+.scrub-wheel:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.scrub-wheel-dial { position: absolute; inset: 4px; border-radius: 50%; pointer-events: none; }
+.scrub-wheel-notch { position: absolute; left: 50%; top: 0; width: 2px; height: 50%; margin-left: -1px; transform-origin: 50% 100%; }
+.scrub-wheel-notch::before { content: ''; position: absolute; left: 0; top: 2px; width: 2px; height: 8px; border-radius: 1px; background: var(--muted); }
+.scrub-wheel-notch.major::before { height: 13px; width: 3px; left: -0.5px; background: var(--text, #eee); }
+.scrub-wheel-notch:first-child::before { background: var(--accent); height: 15px; }
+.scrub-wheel-mid { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; font-size: var(--text-sm, 14px); font-weight: 700; font-variant-numeric: tabular-nums; background: var(--panel-2); border: 1px solid var(--line, #3a3a44); }
+@media (prefers-reduced-motion: no-preference) { .scrub-wheel:not(.turning) .scrub-wheel-dial { transition: transform .08s linear; } }

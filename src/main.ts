@@ -15,6 +15,7 @@ import { setVideoHooks } from './view/videoframes';
 import { CaptionEditor } from './ui/captioneditor';
 import { PaintingWorkspaceUI } from './ui/paintingworkspace';
 import { CanvasViewUI } from './ui/canvasview';
+import { ScrubWheelUI } from './ui/scrubwheel';
 import { ArtworkAssetsUI } from './ui/artworkassets';
 import { EffectsPanel, loadFxPreview } from './ui/effectspanel';
 import { setFxPreview } from './view/effects';
@@ -875,7 +876,8 @@ app.onThumbs = () => { strip.update(); flipMode.update(); layerCards.update(); }
 // Canvas view options (Overscan, safe areas, centre, frame overview) in the painting footer
 const canvasViewUI = new CanvasViewUI(app, $('#stage'));
 paintingUI.addViewButton(canvasViewUI.button);
-for (const k of ['onThumbs', 'onFrameChange', 'onToolChange', 'onWorkspaceChange'] as const) app[k] = chain(app[k], () => canvasViewUI.update());
+const scrubWheelUI = new ScrubWheelUI(app, $('#stage'));
+for (const k of ['onThumbs', 'onFrameChange', 'onToolChange', 'onWorkspaceChange'] as const) app[k] = chain(app[k], () => { canvasViewUI.update(); scrubWheelUI.update(); });
 // settings not at their usual value, in the stage corner (UX plan step 5)
 const onStrip = new OnStrip(app, $('#stage'));
 for (const k of ['onToolChange', 'onFrameChange', 'onWorkspaceChange'] as const) app[k] = chain(app[k], () => onStrip.update());

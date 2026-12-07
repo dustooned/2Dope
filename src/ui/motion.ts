@@ -12,7 +12,7 @@ import { newEffect } from '../core/effects';
 import { MOTION_PRESETS, presetOf, type MotionPresetId } from '../core/motionpresets';
 import { newSeed } from '../core/rng';
 import { WIGGLE_DEFAULTS, type LoopMode, type StaggerOrder, type WiggleDims, type WiggleOptions } from '../core/keytools';
-import { isCap, isFx, isPar, isPartProp, isPin, keyId, PROP_LABEL, type KeyRef, type PropKey, type PropName } from '../compedit';
+import { isCap, isFx, isPar, isPartProp, isPin, isSplit, keyId, PROP_LABEL, type SplitName, type KeyRef, type PropKey, type PropName } from '../compedit';
 import { askNumbers, askPathOptions, askText, confirmBox, pickBox } from './dialogs';
 import { reactToAudio } from './audioreactdialog';
 import type { SoundBank } from '../io/sound';
@@ -66,6 +66,8 @@ const fxText = (v: number | Vec2) => fmt(v as number);
 
 function show(n: PropName, v: number | Vec2): string {
   if (n === 'remap') return `#${Math.round(v as number) + 1}`;
+  if (n === 'position.x' || n === 'position.y') return fmt(v as number);
+  if (n === 'scale.x' || n === 'scale.y') return `${fmt(v as number)} %`;
   if (Array.isArray(v)) return n === 'scale' ? `${fmt(v[0])}, ${fmt(v[1])} %` : `${fmt(v[0])}, ${fmt(v[1])}`;
   if (n === 'rotation') return `${fmt(v)}°`;
   return `${fmt(v)} %`;
@@ -874,6 +876,13 @@ export class MotionPanel {
       left.append(el('button', { type: 'button', class: `pstar plink${linked ? ' on' : ''}`, 'data-act': 'scalelink', 'aria-pressed': String(linked), 'aria-label': 'Keep scale proportions',
         title: linked ? 'Keep proportions is on: X and Y scale together. Tap to change them separately.' : 'Keep proportions is off: X and Y change separately. Tap to keep them in proportion.' }, linked ? '⛓' : '⇹'));
     }
+    // Separate X / Y: Position and Scale can split into an X track and a Y track (and join again)
+    const splitOf = n === 'position' || n === 'position.x' ? 'position' : (n === 'scale' || n === 'scale.x') && l.kind !== 'camera' ? 'scale' : null;
+    if (splitOf) {
+      const split = n !== splitOf, what = PROP_LABEL[splitOf];
+      left.append(el('button', { type: 'button', class: `pstar psplit${split ? ' on' : ''}`, 'data-act': 'split', 'data-row': splitOf, 'aria-pressed': String(split), 'aria-label': `Separate ${what} X and Y`,
+        title: split ? `${what} X and Y have their own keys. Tap to join them into one ${what.toLowerCase()} row.` : `Tap to give ${what} X and Y their own keys and easing.` }, 'XY'));
+    }
     if (isPin(n) && ed.isOverridden(l, n)) left.append(el('button', { type: 'button', class: 'pstar', 'data-act': 'reset', 'data-row': n, title: "Back to the comp's own value" }, '↺'));
     else if (!isPin(n) && !isPar(n) && n !== 'remap' && !isPartProp(n) && inside) {
       const on = ed.isPinned(l.id, n as PropName);
@@ -1010,7 +1019,7 @@ export class MotionPanel {
       s.el.classList.add('scrubbing');
     }
     const kind = this.ed.rowProp(s.prop);
-    const per = kind === 'position' || kind === 'anchor' || s.prop === 'par:panX' || s.prop === 'par:panY' ? 1 : kind === 'remap' ? 1 / 8 : 0.5;
+    const per = kind === 'position' || kind === 'anchor' || kind === 'position.x' || kind === 'position.y' || s.prop === 'par:panX' || s.prop === 'par:panY' ? 1 : kind === 'remap' ? 1 / 8 : 0.5;
     const mod = stepScale(e);
     const d = dx * per * mod;
     let v: number | Vec2;
@@ -1062,6 +1071,14 @@ export class MotionPanel {
     if (!l) return;
     const ed = this.ed;
     switch (act.dataset.act) {
+      case 'split': {
+        const n = act.dataset.row as SplitName, on = !isSplit(l, n);
+        ed.setSplit([id], n, on);
+        this.app.onNotice?.(on ? `${PROP_LABEL[n]} X and Y now have their own keys` : `${PROP_LABEL[n]} X and Y joined into one row`);
+        this.signature = '';
+        this.update();
+        break;
+      }
       case 'scalelink': {
         const free = !l.scaleFree;
         ed.edit(free ? 'Scale X and Y separately' : 'Keep scale proportions', (c) => { const x = c.layers.find((y) => y.id === id); if (!x) return; if (free) x.scaleFree = true; else delete x.scaleFree; });
@@ -1181,7 +1198,7 @@ export class MotionPanel {
       const r = await askNumbers(title, [{ label: 'Value', value: v, unit: '' }]);
       if (r) this.ed.setValue(l.id, n, r[0]!, `Change ${this.ed.rowLabel(l, n).replace(/^\S+ /, '').toLowerCase()}`);
     } else {
-      const r = await askNumbers(title, [{ label: PROP_LABEL[kind], value: v, unit: kind === 'rotation' ? '°' : '%' }]);
+      const r = await askNumbers(title, [{ label: PROP_LABEL[kind], value: v, unit: kind === 'rotation' ? '°' : kind === 'position.x' || kind === 'position.y' ? 'px' : '%' }]);
       if (r) this.ed.setValue(l.id, n, kind === 'opacity' ? Math.max(0, Math.min(100, r[0]!)) : r[0]!, `Change ${PROP_LABEL[kind].toLowerCase()}`);
     }
   }

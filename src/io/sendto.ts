@@ -8,7 +8,7 @@
 
 import { artworkGraph, copyArtworkGraph, snapshotArtwork } from '../core/assetcopy';
 import { compLayer, newComp, type Comp, type DrawingsLayer, type Layer } from '../core/comp';
-import type { Prop, Vec2 } from '../core/anim';
+import { mapAxes, type Prop, type Vec2 } from '../core/anim';
 import { planeCanvas, type Drawing, type Parked, type Project } from '../core/project';
 import type { Residency } from '../core/residency';
 import type { StrokeRecord } from '../core/stroke';
@@ -56,8 +56,7 @@ export function fitStroke(r: StrokeRecord, f: Fit): StrokeRecord {
 
 /** A point property (position, anchor) moved onto the new page. */
 function fitPoint(p: Prop<Vec2>, f: Fit): Prop<Vec2> {
-  const m = (v: Vec2): Vec2 => [v[0] * f.s + f.ox, v[1] * f.s + f.oy];
-  return { value: m(p.value), keys: p.keys.map((k) => ({ ...k, v: m(k.v) })) };
+  return mapAxes(p, (x) => x * f.s + f.ox, (y) => y * f.s + f.oy);
 }
 
 /** A comp and its layers moved onto the new page (comp size, positions, anchors, part offsets). */

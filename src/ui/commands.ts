@@ -98,6 +98,7 @@ export const COMMANDS: readonly Command[] = [
 
   { id: 'paint.objects', label: 'Vector objects', title: 'Edit imported path nodes, fills, strokes and selection groups', contexts: ['paint'], order: 29, run: a => a.openVectorObjects?.(), isEnabled: a => a.drawing.vectors.some(v => !!v.shape) },
   { id: 'paint.svg', label: 'Export SVG', title: "Save this drawing's vector lines as an SVG file", contexts: ['paint'], order: 30, run: (a) => a.exportVectorSvg(), isEnabled: (a) => a.tool === 'pen' && a.drawing.vectors.some((v) => v.tool === 'pen') },
+  { id: 'paint.trace', label: 'Trace to vector lines', title: 'Turn this drawing’s Line pixels into vector lines you can reshape; Undo brings the pixels back', contexts: ['paint'], order: 32, run: (a) => { a.traceToVectors(); }, isEnabled: (a) => !a.project.layer.locked },
   { id: 'paint.rasterize', label: 'Rasterize imported vectors', title: 'Turn this drawing’s Ink vectors into pixels for painting and erasing; Undo restores the paths', contexts: ['paint'], order: 31, run: (a) => { a.rasterizeImportedVectors(); }, isEnabled: (a) => a.drawing.vectors.some((v) => !!v.shape) },
 
   // Editing a vector line's points

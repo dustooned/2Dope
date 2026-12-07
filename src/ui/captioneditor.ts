@@ -527,7 +527,7 @@ export class CaptionEditor {
     const lay = this.layer()!, rot = lay.transform.rotation, scl = lay.transform.scale;
     if (rot.value !== 0 || rot.keys.length || scl.value[0] !== 100 || scl.value[1] !== 100 || scl.keys.length) {
       const reset = el('button', { type: 'button', title: 'Back to level and 100% (the turn and scale handles on the canvas change them)' }, 'Straighten and reset size');
-      reset.addEventListener('click', () => app.editor.edit('Reset caption turn and scale', cc => { const x = cc.layers.find(y => y.id === this.layerId); if (x) { x.transform.rotation = { ...x.transform.rotation, value: 0, keys: [] }; x.transform.scale = { ...x.transform.scale, value: [100, 100], keys: [] }; } }));
+      reset.addEventListener('click', () => app.editor.edit('Reset caption turn and scale', cc => { const x = cc.layers.find(y => y.id === this.layerId); if (x) { x.transform.rotation = { ...x.transform.rotation, value: 0, keys: [] }; x.transform.scale = { value: [100, 100], keys: [] }; } }));
       row(place, 'Turn & scale', reset);
     }
 

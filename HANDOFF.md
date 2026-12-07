@@ -1,5 +1,42 @@
 # 2Dope maintenance handoff
 
+## Separate X/Y, scrub wheel, tilt + dual brush, trace to vector (2026-12-06, not committed)
+
+Uncommitted working-tree changes; nothing pushed.
+
+- **Separate X / Y keys (schema 21).** `Prop.split?: [Prop<number>, Prop<number>]` in
+  `core/anim.ts`; `splitProp`/`joinProp`/`keyFrames`/`mapAxes`/`mapVec`, and every key
+  helper works per dimension when split. `compedit.ts` has `DimProp` rows (`position.x/y`,
+  `scale.x/y`) and `setSplit` (one Undo). Motion has an **XY** button on Position and layer
+  Scale. Split-aware: Blender channels, send-to fit, reparenting, artwork shift, camera pan,
+  presets, motion presets, parallax bake. `minimumDrawingSchema` returns 21 only when a split
+  is used. Tests: `core/splitdims.test.ts`.
+- **Scrub wheel.** `core/scrubwheel.ts` (15° per frame) + `ui/scrubwheel.ts`, View option
+  `scrubWheel` (default off), shown in painting workspaces. Tests: `core/scrubwheel.test.ts`.
+- **Tilt dynamics.** `BrushSettings.tiltDyn` (size, opacity, start angle, azimuth); applied in
+  `DabWalker.make`. Brush settings → Paint → Tilt changes. Procreate `dynamicsTiltSize/
+  Opacity/Angle` and `shapeAzimuth` import.
+- **Dual brush.** `BrushSettings.dual` (Mask or Add); `RasterEngine` walks a second
+  `DabWalker` along the main dabs. Procreate combined brushes (`<uuid>/Sub01`) import as one
+  brush with `dual` instead of two brushes; only the Normal combine mode is reproduced.
+- **Real brush corpus.** All 26 `.brushset`/`.brush` files in the user's Procreate folder
+  imported (741 brushes after merging; 256 with tilt, 173 with dual). The harness was a
+  temporary scratch test and was deleted; nothing from that folder is in the repo.
+- **Trace to vector lines.** `core/trace.ts` (alpha threshold, chamfer distance, Zhang–Suen
+  thinning, skeleton walk split at junctions, spur pruning, smoothing, RDP). Command
+  `paint.trace` → `app.traceToVectors()`: replaces Line pixels with pen strokes (median
+  width as brush size, per-point `w`, per-line average colour), one Undo restores pixels and
+  vectors. Tests: `core/trace.test.ts`.
+- Manual paragraphs and UPDATES entries added for all four.
+- **Checks:** `vitest` 136 files, 1140 passed, 1 skipped (excluding `.claude/worktrees`);
+  `npm run build` passed. In the 2dope-test preview: split rows, independent Y edit, schema
+  round-trip and undo; scrub wheel turn/keys; dual mask/add coverage; trace of a curve, a
+  ring crossed by a line and a dot (5 lines, colours kept, undo/redo restore pixels).
+- **Gaps:** the canvas motion path is not drawn or draggable while Position is split; no
+  physical pen test of tilt; ABR dual brushes not parsed; Procreate combine modes other than
+  Normal not reproduced; trace has no threshold/tolerance UI and works on Line only (Fill is
+  left as is); timeline lasso and colour-label chips in Motion's layer menu not done.
+
 ## Public accessibility page at /ada (2026-12-06)
 
 - `public/ada/index.html` is served at 2dope.xyz/ada (Pages redirects /ada to /ada/). It is

@@ -84,6 +84,10 @@ export interface ImportedBrush {
   scatter?: number;
   /** 0..1: how much pen pressure changes the size. */
   pressureSize?: number;
+  /** Apple Pencil tilt: size and opacity change as the pen leans past `start` degrees; azimuth turns the tip. */
+  tilt?: { size: number; opacity: number; start: number; azimuth?: boolean };
+  /** Procreate combined brush: the second brush (its Sub01 folder), painted along the same stroke. */
+  dual?: ImportedBrush;
 }
 
 export interface BrushImportReport {
@@ -342,7 +346,8 @@ const NOT_MAPPED: [RegExp, string][] = [
   [/^(dualBlendMode|secondaryBrush)$|Secondary/, 'dual brush and secondary colour'],
   [/^(height|metallic|roughness)\w*$|^bundled(Height|Metallic|Roughness)Path$/, 'paint material maps (height, metallic, roughness)'],
   [/^hover/, 'hover preview'],
-  [/[Tt]ilt/, 'tilt dynamics (2Dope has tilt shading only)'],
+  [/^dynamicsTilt(Size|Opacity)$/, 'zero or off in this brush'],
+  [/[Tt]ilt/, 'tilt on a setting 2Dope does not vary with tilt (colour, bleed, gradation, roundness, count, grain)'],
   [/^dynamics(Wet\w*|Glaze\w*|Smudge\w*|Load|Mix|MixSoftening|Charge|Falloff|RenderType|PressureMix|PressureCharge|PressureBleed\w*|ColorVariation)$|^(wetEdges|burntEdges)\w*$|^rendering\w+$|^texturizedGrainFollowsCamera$/, 'wet mix, glaze and rendering modes'],
   [/^dynamics(Blur|BlurJitter|PressureBlurCurve)$/, 'blur'],
   [/^dynamicsPressure(Hue|Saturation|Brightness)(Curve)?$/, 'pressure colour'],
@@ -425,10 +430,14 @@ async function* readProcreateEntries(reader: ZipReader<unknown>, fileName: strin
     }
   }
   const dirOf = (k: string) => k.slice(0, k.length - 'brush.archive'.length);
+  // a combined brush keeps its second brush in <brush>/Sub01/: it sorts right after its main brush
+  const topOf = (k: string) => k.split('/')[0]!, first = new Map<string, number>();
+  archives.forEach((k, i) => { if (!first.has(topOf(k))) first.set(topOf(k), i); });
   archives.sort((a, b) => {
-    const ia = order.indexOf(dirOf(a).replace(/\/$/, '')), ib = order.indexOf(dirOf(b).replace(/\/$/, ''));
-    return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib);
+    const ia = order.indexOf(topOf(a)), ib = order.indexOf(topOf(b));
+    return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib) || first.get(topOf(a))! - first.get(topOf(b))! || a.length - b.length;
   });
+  let pending: ImportedBrush | null = null, pendingDir = '';
   const base = fileName.replace(/\.[a-z]+$/i, '');
   const find = (dir: string, file: string) => lower.get(`${dir}${file}`.toLowerCase()) ?? lower.get(`${dir}reset/${file}`.toLowerCase());
   let imported = 0;
@@ -588,12 +597,33 @@ async function* readProcreateEntries(reader: ZipReader<unknown>, fileName: strin
     const sv = Math.max(get(['dynamicsJitterStrokeLightness', 'strokeBrightnessJitter', 'colorDynamicsStrokeBrightness']) ?? 0, get(['dynamicsJitterStrokeDarkness', 'strokeDarknessJitter']) ?? 0);
     if ((dh ?? 0) + (ds ?? 0) + dv > 0) Object.assign(b, { hueJitter: clamp(dh ?? 0, 0, 1), satJitter: clamp(ds ?? 0, 0, 1), brightJitter: clamp(dv, 0, 1) });
     else if ((sh ?? 0) + (ss ?? 0) + sv > 0) Object.assign(b, { hueJitter: clamp(sh ?? 0, 0, 1), satJitter: clamp(ss ?? 0, 0, 1), brightJitter: clamp(sv, 0, 1), strokeColor: true });
+    // Apple Pencil tilt: size and opacity as the pen leans, from the tilt angle on; azimuth turns the tip
+    const tSize = get(['dynamicsTiltSize']) ?? 0, tOpacity = get(['dynamicsTiltOpacity']) ?? 0, azimuth = info?.shapeAzimuth === true;
+    if (tSize || tOpacity || azimuth) {
+      if (azimuth) used.add('shapeAzimuth');
+      // stored in radians from upright (0.17 is 10°)
+      const ta = get(['dynamicsTiltAngle']);
+      b.tilt = { size: clamp(tSize, -1, 1), opacity: clamp(tOpacity, 0, 1), start: clamp(((ta ?? 0) * 180) / Math.PI, 0, 80), ...(azimuth ? { azimuth: true } : {}) };
+    }
     const pull = get(['wetMixPull', 'dynamicsPull', 'paintPull', 'pull']);
     if (pull !== undefined && pull > 0) b.wetPull = clamp(pull, 0, 1);
     b.report = reportKeys(info, used, why);
+    const sub = /^(.*\/)sub\d+\/$/i.exec(dir);
+    if (sub && pending && pendingDir === sub[1] && !pending.dual) {
+      // the second brush of a combined brush: painted along the main brush's stroke
+      pending.dual = b;
+      const r = pending.report;
+      if (r) {
+        const i = r.unsupported.findIndex((u) => u.key === 'dualBlendMode');
+        if (i >= 0) r.unsupported[i] = { key: 'dualBlendMode', why: 'combined brush: the second brush paints over the first (Normal; other combine modes are not reproduced)' };
+      }
+      continue;
+    }
+    if (pending) yield pending;
+    pending = b; pendingDir = dir;
     imported++;
-    yield b;
   }
+  if (pending) yield pending;
   if (!imported) throw new BrushImportError(unreadable ? `${fileName}: the brush settings could not be read (the file may be damaged).` : `${fileName} has no Procreate brushes in it.`);
 }
 

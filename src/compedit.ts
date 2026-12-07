@@ -3,7 +3,7 @@ import { pathProp } from './core/motionpath';
 import { alignment, distribution, unionBoxes, snapBox, readSnap, type Alignment, type Distribution, type LayoutBox, type SnapPrefs, type SnapGuide } from './core/layout';
 import { syncCelGroups } from './core/cellink';
 import { assetClipTimingChange, assetTimingChange, type AssetTimingField, type AssetClipGesture } from './core/assettiming';
-import { CURVES, curveOf, EASED, easingOf, easingSides, isAnimated, moveKey, removeKey, reverseKeys, scaleKeyTimes, setAllEasings, setKey, setSegmentCurve, setSegmentEasing, setSegmentSide, shiftKeys, staticProp, valueAt, type Curve, type Easing, type Key, type Prop, type Side, type Vec2 } from './core/anim';
+import { CURVES, curveOf, EASED, easingOf, easingSides, isAnimated, joinProp, mapAxes, splitProp, moveKey, removeKey, reverseKeys, scaleKeyTimes, setAllEasings, setKey, setSegmentCurve, setSegmentEasing, setSegmentSide, shiftKeys, staticProp, valueAt, type Curve, type Easing, type Key, type Prop, type Side, type Vec2 } from './core/anim';
 import { loopKeys, smoothKeys, staggerOffsets, wiggle, type LoopMode, type StaggerOrder, type WiggleOptions } from './core/keytools';
 import { effectDef, keyableSettings, newEffect, plainName, stillSetting, temporalEffect } from './core/effects';
 import { presetKeys, presetOf, withPresetKeys, type MotionPresetId } from './core/motionpresets';
@@ -44,7 +44,15 @@ import type { App } from './app';
 import { MAX_LAYERS } from './io/schema';
 
 /** The properties the Motion view animates, by name. */
-export type PropName = 'position' | 'scale' | 'rotation' | 'opacity' | 'anchor' | 'zoom' | 'remap' | PartProp;
+export type PropName = 'position' | 'scale' | 'rotation' | 'opacity' | 'anchor' | 'zoom' | 'remap' | PartProp | DimProp;
+
+/** One dimension of a property with Separate X / Y on ("position.x", "scale.y"). */
+export type DimProp = `${SplitName}.${'x' | 'y'}`;
+export type SplitName = 'position' | 'scale';
+export const isDimProp = (n: string): n is DimProp => n === 'position.x' || n === 'position.y' || n === 'scale.x' || n === 'scale.y';
+const dimParts = (n: DimProp) => { const [base, axis] = n.split('.') as [SplitName, 'x' | 'y']; return { base, i: axis === 'x' ? 0 : 1 } as const; };
+/** Is this property animated as separate X and Y tracks? */
+export const isSplit = (l: Layer, n: SplitName): boolean => !!l.transform[n].split;
 
 /** A drawings layer's Line or Fill part property ("line.opacity", "fill.offset"...). */
 export type PartProp = `${PartName}.${'opacity' | 'offset'}`;
@@ -62,17 +70,26 @@ export const PROP_LABEL: Record<PropName, string> = {
   'line.offset': 'Line offset',
   'fill.opacity': 'Fill opacity',
   'fill.offset': 'Fill offset',
+  'position.x': 'Position X',
+  'position.y': 'Position Y',
+  'scale.x': 'Scale X',
+  'scale.y': 'Scale Y',
 };
 
 /** Which properties a layer shows, in order. */
 export function propsOf(l: Layer): PropName[] {
-  if (l.kind === 'camera') return ['position', 'rotation', 'zoom'];
-  if (l.kind === 'null') return ['position', 'scale', 'rotation'];
-  // "Frame" picks which frame of the layer's own timeline shows (swaps, freezes, ramps)
-  return ['position', 'scale', 'rotation', 'opacity', 'remap'];
+  const base: PropName[] = l.kind === 'camera' ? ['position', 'rotation', 'zoom'] : l.kind === 'null' ? ['position', 'scale', 'rotation']
+    // "Frame" picks which frame of the layer's own timeline shows (swaps, freezes, ramps)
+    : ['position', 'scale', 'rotation', 'opacity', 'remap'];
+  // Separate X / Y: the property shows as two rows, each with its own keys
+  return base.flatMap((n): PropName[] => (n === 'position' || n === 'scale') && isSplit(l, n) ? [`${n}.x`, `${n}.y`] : [n]);
 }
 
 export function getProp(l: Layer, n: PropName): Prop {
+  if (isDimProp(n)) {
+    const { base, i } = dimParts(n), p = l.transform[base];
+    return (p.split ?? splitProp(p).split!)[i];
+  }
   if (isPartProp(n)) {
     const [part, field] = n.split('.') as [PartName, 'opacity' | 'offset'];
     return l.kind === 'drawings' ? (partOf(l, part)[field] as Prop) : (defaultPart()[field] as Prop);
@@ -83,6 +100,12 @@ export function getProp(l: Layer, n: PropName): Prop {
 }
 
 function setPropOn(l: Layer, n: PropName, p: Prop): void {
+  if (isDimProp(n)) {
+    const { base, i } = dimParts(n), whole = splitProp(l.transform[base]), split = [...whole.split!] as [Prop<number>, Prop<number>];
+    split[i] = p as Prop<number>;
+    l.transform[base] = { ...whole, value: [valueAt(split[0], 0), valueAt(split[1], 0)], keys: [], split };
+    return;
+  }
   if (isPartProp(n)) {
     const [part, field] = n.split('.') as [PartName, 'opacity' | 'offset'];
     if (l.kind === 'drawings') l.parts = { ...l.parts, [part]: { ...partOf(l, part), [field]: p } };
@@ -269,9 +292,11 @@ export class CompEditor {
         const f0 = Math.max(0, layerFrame(l, this.app.frame)), tr = l.transform;
         const base = { position: valueAt(tr.position, f0), scale: valueAt(tr.scale, f0), rotation: valueAt(tr.rotation, f0), opacity: valueAt(tr.opacity, f0) };
         for (const pk of presetKeys(id, base, f0, comp.fps, size)) {
-          const prop = tr[pk.prop] as Prop;
+          // Separate X / Y: the preset is written on the joined property, then split again
+          const raw = tr[pk.prop] as Prop, prop = joinProp(raw as Prop<Vec2>) as Prop;
           // a preset sets its own timing: a position path that moved at an even speed no longer does
-          (tr as unknown as Record<string, Prop>)[pk.prop] = withPresetKeys(prop.keys, prop.value, pk.keys) as Prop;
+          const next = withPresetKeys(prop.keys, prop.value, pk.keys) as Prop;
+          (tr as unknown as Record<string, Prop>)[pk.prop] = raw.split ? splitProp(next as Prop<Vec2>) : next;
         }
       }
     });
@@ -1023,7 +1048,7 @@ export class CompEditor {
     const c = this.comp, f = this.app.frame;
     this.parallaxCompare = false;
     this.editProject('Keep this look', () => {
-      const moved = (p: Prop<Vec2>, [dx, dy]: Vec2): Prop<Vec2> => ({ ...p, value: [p.value[0] + dx, p.value[1] + dy], keys: p.keys.map((k) => ({ ...k, v: [k.v[0] + dx, k.v[1] + dy] as Vec2 })) });
+      const moved = (p: Prop<Vec2>, [dx, dy]: Vec2): Prop<Vec2> => mapAxes(p, (x) => x + dx, (y) => y + dy);
       for (const l of c.layers) {
         const delta = plan.deltas.get(l.id);
         if (!delta) continue;
@@ -1401,6 +1426,21 @@ export class CompEditor {
     }
     if (isAnimated(p) || this.autoKey) return setKey(p, f, value as never, this.lastEase, this.keyAtStart && !isAnimated(p) ? 0 : undefined) as Prop;
     return { ...p, value } as Prop;
+  }
+
+  /**
+   * Separate X / Y: turn a Position or Scale into two tracks (X and Y each keep their own keys and
+   * easing), or join them back into one (a key wherever either had one). One undo step.
+   */
+  setSplit(ids: readonly string[], n: SplitName, on: boolean): void {
+    this.edit(on ? `Separate ${PROP_LABEL[n].toLowerCase()} X / Y` : `Join ${PROP_LABEL[n].toLowerCase()} X / Y`, (c) => {
+      for (const id of ids) {
+        const l = c.layers.find((x) => x.id === id);
+        if (!l || l.locked || (n === 'scale' && l.kind === 'camera')) continue;
+        l.transform = { ...l.transform, [n]: on ? splitProp(l.transform[n]) : joinProp(l.transform[n]) };
+      }
+    });
+    this.keys.clear();
   }
 
   setValue(id: string, n: PropKey, value: number | Vec2, label = 'Change value'): void {

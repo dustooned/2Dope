@@ -125,6 +125,17 @@ export interface BrushSettings {
   /** Pulled-string (lazy mouse) stabilizer instead of exponential smoothing. */
   pulledString: boolean;
   tiltShade: TiltShade;
+  /**
+   * Tilt dynamics (Procreate's Apple Pencil tilt settings): leaning the pen changes size and
+   * opacity on top of pressure, and can turn the tip to the way the pen leans. Missing = none.
+   */
+  tiltDyn?: TiltDynamics;
+  /**
+   * Dual brush: a second brush walks the same stroke. 'add' paints its marks too (Procreate's
+   * combined brushes); 'mask' lets the main brush show only where the second one touches
+   * (Photoshop's dual brush: broken, dry or textured strokes). Missing = one brush.
+   */
+  dual?: DualBrush;
   /** Soft (anti-aliased) edges. Off = hard pixel edges, so fills lock tight to the line. Default on. */
   antiAlias?: boolean;
   /** Post-correction 0..1: smooth the stroke after the pen lifts (0 = off). */
@@ -157,6 +168,62 @@ export function shadeAmount(ts: TiltShade, tiltX: number, tiltY: number): number
   if (!ts.enabled) return 0;
   const deg = Math.min(90, Math.hypot(tiltX, tiltY));
   return smoothstep(ts.threshold, ts.threshold + 20, deg);
+}
+
+export interface DualBrush {
+  mode: 'add' | 'mask';
+  /** The second brush's own tip picture; missing = a round tip of `hardness`. */
+  tipImage?: string;
+  hardness: number;
+  /** Size as a fraction of the main brush's size (0.05..4). */
+  size: number;
+  /** Dab spacing as a fraction of its diameter. */
+  spacing: number;
+  /** Sideways scatter as a multiple of its size. */
+  scatter: number;
+  roundness: number;
+  /** Random size per dab, 0..1. */
+  sizeJitter?: number;
+  /** Turn the tip with the stroke. */
+  follow?: boolean;
+  /** Its own opacity, 0..1 (add mode). */
+  opacity?: number;
+}
+
+/** The settings the second brush of a dual brush paints with: the main brush's feel, its own tip. */
+export function dualSettings(b: BrushSettings): BrushSettings | null {
+  const d = b.dual;
+  if (!d) return null;
+  const out: BrushSettings = { ...b, size: Math.max(0.5, b.size * d.size), hardness: d.hardness, spacing: d.spacing, scatter: d.scatter, roundness: d.roundness, angle: 0,
+    followDirection: !!d.follow, flow: 1, opacity: d.opacity ?? 1, sizeDyn: { ...b.sizeDyn, jitter: d.sizeJitter ?? 0 }, opacityDyn: { ...b.opacityDyn, jitter: 0 }, flowDyn: dyn('off'),
+    tiltShade: { ...b.tiltShade, enabled: false }, grain: 0 };
+  delete out.dual; delete out.tiltDyn;
+  if (d.tipImage) out.tipImage = d.tipImage; else delete out.tipImage;
+  return out;
+}
+
+export interface TiltDynamics {
+  /** -1..1: at full tilt the size grows by this much (1 = twice as big); negative shrinks it. */
+  size: number;
+  /** 0..1: at full tilt the opacity drops by this much. */
+  opacity: number;
+  /** Degrees from upright where tilt starts to count (0..80); full effect when the pen lies flat. */
+  start: number;
+  /** Turn the tip to the way the pen leans (its azimuth), like a chisel or the side of a pencil. */
+  azimuth?: boolean;
+}
+
+/** 0 (upright, or before `start`) .. 1 (flat) for a pen tilt in degrees on X and Y. */
+export function tiltRamp(t: TiltDynamics, tiltX: number, tiltY: number): number {
+  const deg = Math.min(90, Math.hypot(tiltX, tiltY)), start = Math.max(0, Math.min(80, t.start));
+  return deg <= start ? 0 : Math.min(1, (deg - start) / (90 - start));
+}
+
+/** The size and opacity multipliers tilt dynamics give a pen tilt. */
+export function tiltFactors(t: TiltDynamics | undefined, tiltX: number, tiltY: number): { size: number; opacity: number } {
+  if (!t) return { size: 1, opacity: 1 };
+  const r = tiltRamp(t, tiltX, tiltY);
+  return { size: Math.max(0.05, 1 + Math.max(-1, Math.min(1, t.size)) * r), opacity: 1 - clamp01(t.opacity) * r };
 }
 
 export interface InputSample {
@@ -424,5 +491,20 @@ export function sanitizeBrushExtras(b: BrushSettings): BrushSettings {
   if (b.grainRef !== undefined && !(typeof b.grainRef === 'number' && Number.isFinite(b.grainRef) && b.grainRef > 0)) delete b.grainRef;
   if (b.grainMode !== undefined && b.grainMode !== 'height') delete b.grainMode;
   if (b.grainBoil !== undefined && b.grainBoil !== 1 && b.grainBoil !== 2 && b.grainBoil !== 3) delete b.grainBoil;
+  if (b.dual !== undefined) {
+    const d = b.dual as unknown as Record<string, unknown> | null, num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+    if (!d || typeof d !== 'object' || (d.mode !== 'add' && d.mode !== 'mask') || !num(d.size) || !num(d.spacing) || !num(d.hardness)) delete b.dual;
+    else b.dual = {
+      mode: d.mode, hardness: clamp01(d.hardness as number), size: Math.max(0.05, Math.min(4, d.size as number)), spacing: Math.max(0.02, Math.min(4, d.spacing as number)),
+      scatter: num(d.scatter) ? Math.max(0, Math.min(8, d.scatter as number)) : 0, roundness: num(d.roundness) ? Math.max(0.05, Math.min(1, d.roundness as number)) : 1,
+      ...(typeof d.tipImage === 'string' && d.tipImage ? { tipImage: d.tipImage } : {}), ...(num(d.sizeJitter) ? { sizeJitter: clamp01(d.sizeJitter as number) } : {}),
+      ...(d.follow === true ? { follow: true } : {}), ...(num(d.opacity) ? { opacity: clamp01(d.opacity as number) } : {}),
+    };
+  }
+  if (b.tiltDyn !== undefined) {
+    const t = b.tiltDyn as unknown as Record<string, unknown> | null, num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+    if (!t || typeof t !== 'object' || !num(t.size) || !num(t.opacity) || !num(t.start)) delete b.tiltDyn;
+    else b.tiltDyn = { size: Math.max(-1, Math.min(1, t.size as number)), opacity: clamp01(t.opacity as number), start: Math.max(0, Math.min(80, t.start as number)), ...(t.azimuth === true ? { azimuth: true } : {}) };
+  }
   return b;
 }

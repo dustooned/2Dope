@@ -194,6 +194,7 @@ export function buildPanel(app: App, root: HTMLElement): void {
     for (const key of section.dyn ?? []) {const editor=dynamicEditor(app,key,refreshers);fs.append(editor);refreshers.push(()=>{editor.hidden=!supported(key);});}
     if (section.tilt) fs.append(tiltEditor(app, refreshers));
     if (section.title === 'Paint') { const boil = grainBoilEditor(app, refreshers); fs.append(boil); refreshers.push(() => { boil.hidden = app.tool === 'pen'; }); }
+    if (section.title === 'Paint') { const dual = dualEditor(app, refreshers); fs.append(dual); refreshers.push(() => { dual.hidden = app.tool === 'pen'; }); }
     refreshers.push(()=>{fs.hidden=app.tool==='pen' && (section.tilt===true || section.title==='Colour and wet mix');});
     body.append(fs);
   }
@@ -513,10 +514,93 @@ function tiltEditor(app: App, refreshers: (() => void)[]): HTMLElement {
     wrap.append(row);
   }
   wrap.append(el('p', { class: 'hint' }, 'Tilt a pen past "Starts at", or hold Alt with a mouse.'));
+  // Tilt dynamics: leaning the pen changes size and opacity (on top of pressure) and can turn the tip
+  wrap.append(el('strong', { class: 'tilt-dyn-title' }, 'Tilt changes'));
+  const tdefs: { prop: 'size' | 'opacity' | 'start'; label: string; min: number; max: number; step: number; unit?: string; title: string }[] = [
+    { prop: 'size', label: 'Size', min: -1, max: 1, step: 0.01, title: 'How much leaning the pen changes the size: right makes it bigger, left smaller. 0 = off.' },
+    { prop: 'opacity', label: 'Opacity', min: 0, max: 1, step: 0.01, title: 'How much lighter the stroke gets as the pen leans. 0 = off.' },
+    { prop: 'start', label: 'From', min: 0, max: 80, step: 1, unit: '°', title: 'How far the pen leans from upright before tilt changes anything.' },
+  ];
+  const tilt = () => app.brush.tiltDyn ?? { size: 0, opacity: 0, start: 0 };
+  const setTilt = (patch: Partial<NonNullable<typeof app.brush.tiltDyn>>) => {
+    const next = { ...tilt(), ...patch };
+    if (!next.size && !next.opacity && !next.azimuth) delete app.brush.tiltDyn; else app.brush.tiltDyn = next;
+    app.brushChanged();
+  };
+  for (const d of tdefs) {
+    const row = el('label', { class: 'row', title: d.title });
+    const input = el('input', { type: 'range', min: String(d.min), max: String(d.max), step: String(d.step), 'aria-label': `Tilt changes ${d.label.toLowerCase()}` });
+    const out = el('output');
+    input.addEventListener('input', () => { setTilt({ [d.prop]: Number(input.value) }); out.textContent = fmt(tilt()[d.prop], d.step, d.unit); });
+    syncs.push(() => { input.value = String(tilt()[d.prop]); out.textContent = fmt(tilt()[d.prop], d.step, d.unit); });
+    row.append(el('span', { class: 'name' }, d.label), input, out);
+    wrap.append(row);
+  }
+  const az = el('label', { class: 'row toggle', title: 'The tip turns to the way the pen leans, like a chisel nib or the side of a pencil.' });
+  const azBox = el('input', { type: 'checkbox' });
+  az.append(azBox, el('span', {}, 'Tip follows the lean'));
+  azBox.addEventListener('change', () => setTilt({ azimuth: azBox.checked || undefined }));
+  syncs.push(() => { azBox.checked = !!app.brush.tiltDyn?.azimuth; });
+  wrap.append(az);
   refreshers.push(() => {
     box.checked = app.brush.tiltShade.enabled;
     for (const s of syncs) s();
   });
+  return wrap;
+}
+
+/**
+ * Dual brush: a second brush along the same stroke. Add paints its marks too; Mask shows the main
+ * brush only where the second one touches (dry, broken or textured strokes).
+ */
+function dualEditor(app: App, refreshers: (() => void)[]): HTMLElement {
+  const wrap = el('div', { class: 'tilt dual-brush' });
+  const on = el('label', { class: 'row toggle', title: 'Paint with a second brush along the same stroke' });
+  const box = el('input', { type: 'checkbox' });
+  on.append(box, el('span', {}, 'Dual brush'));
+  wrap.append(on);
+  const fallback = { mode: 'mask' as const, hardness: 0.6, size: 0.4, spacing: 0.25, scatter: 1.2, roundness: 1 };
+  const set = (patch: Partial<NonNullable<typeof app.brush.dual>>) => { app.brush.dual = { ...(app.brush.dual ?? fallback), ...patch }; app.brushChanged(); };
+  box.addEventListener('change', () => { if (box.checked) set({}); else { delete app.brush.dual; app.brushChanged(); } sync(); });
+  const modeId = 'dual-mode-label';
+  const modes = el('div', { class: 'grain-boil-seg', role: 'group', 'aria-labelledby': modeId });
+  const modeRow = el('div', { class: 'row' }, ''); modeRow.append(el('span', { class: 'name', id: modeId }, 'Combine'), modes);
+  const modeButtons = ([['mask', 'Mask', 'The main brush shows only where the second brush touches'], ['add', 'Add', 'Both brushes paint']] as const).map(([mode, label, title]) => {
+    const b = el('button', { type: 'button', title, 'aria-pressed': 'false' }, label);
+    b.addEventListener('click', () => { set({ mode }); sync(); });
+    modes.append(b);
+    return [mode, b] as const;
+  });
+  const defs: { prop: 'size' | 'spacing' | 'scatter' | 'hardness'; label: string; min: number; max: number; step: number; title: string }[] = [
+    { prop: 'size', label: 'Size ×', min: 0.05, max: 4, step: 0.05, title: 'The second brush’s size, as a multiple of the main brush’s size' },
+    { prop: 'spacing', label: 'Spacing', min: 0.02, max: 4, step: 0.01, title: 'Space between its dabs, as a fraction of its size' },
+    { prop: 'scatter', label: 'Scatter', min: 0, max: 8, step: 0.1, title: 'How far its dabs wander from the line' },
+    { prop: 'hardness', label: 'Hardness', min: 0, max: 1, step: 0.01, title: 'Edge of its round tip (a brush with its own tip picture keeps the picture)' },
+  ];
+  const syncs: (() => void)[] = [];
+  const rows: HTMLElement[] = [modeRow];
+  for (const d of defs) {
+    const row = el('label', { class: 'row', title: d.title });
+    const input = el('input', { type: 'range', min: String(d.min), max: String(d.max), step: String(d.step), 'aria-label': `Dual brush ${d.label.replace(' ×', '').toLowerCase()}` });
+    const out = el('output');
+    input.addEventListener('input', () => { set({ [d.prop]: Number(input.value) }); out.textContent = fmt(Number(input.value), d.step); });
+    syncs.push(() => { const v = (app.brush.dual ?? fallback)[d.prop]; input.value = String(v); out.textContent = fmt(v, d.step); });
+    row.append(el('span', { class: 'name' }, d.label), input, out);
+    rows.push(row);
+  }
+  const note = el('p', { class: 'hint' }, '');
+  rows.push(note);
+  wrap.append(...rows);
+  const sync = () => {
+    const d = app.brush.dual;
+    box.checked = !!d;
+    for (const r of rows) r.hidden = !d;
+    for (const [mode, b] of modeButtons) b.setAttribute('aria-pressed', String((d ?? fallback).mode === mode));
+    for (const s of syncs) s();
+    note.textContent = d?.tipImage ? 'The second brush uses its own tip picture (from the imported brush).' : 'The second brush uses a round tip.';
+  };
+  refreshers.push(sync);
+  sync();
   return wrap;
 }
 

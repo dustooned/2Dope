@@ -1,12 +1,12 @@
 import { anySelected, maskCanvas } from './clip';
 import { symmetryCopies } from '../core/adjust';
 import type { StrokeRecord } from '../core/stroke';
-import type { BrushSettings } from '../core/brush';
+import { dualSettings, type BrushSettings } from '../core/brush';
 import { hash01 } from '../core/rng';
 import { grainBoilShift } from '../core/grainboil';
 import { jitterColor, mixColor } from '../core/color';
 import { strokeLength } from '../core/stroke';
-import { dabBounds, dabsForStroke, type Dab } from './dabs';
+import { DabWalker, dabBounds, dabsForStroke, type Dab } from './dabs';
 
 export function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -392,6 +392,13 @@ export class RasterEngine {
   private tip: HTMLCanvasElement | null = null;
   private shadeTip: HTMLCanvasElement | null = null;
   private hasShade = false;
+  /**
+   * Dual brush: the second brush's walker follows the main dabs; in 'mask' mode its coverage goes
+   * to `dualBuffer` (made when first needed) and cuts the stroke; in 'add' mode it paints into the stroke.
+   */
+  private dual: { walker: DabWalker; brush: BrushSettings; mode: 'add' | 'mask'; tip: HTMLCanvasElement | null; seed: number } | null = null;
+  private dualBuffer: HTMLCanvasElement | null = null;
+  private hasDual = false;
   private bbox: { x0: number; y0: number; x1: number; y1: number } | null = null;
   /** Colour dynamics / wet mix: each dab has its own colour (seeded by the stroke and dab index). */
   private dabColour = false;
@@ -482,6 +489,8 @@ export class RasterEngine {
     if (width === this.width && height === this.height) return;
     this.width = width;
     this.height = height;
+    if (this.dualBuffer) this.dualBuffer.width = this.dualBuffer.height = 0;
+    this.dualBuffer = null;
     for (const c of [this.buffer, this.shadeBuffer, this.grained, this.work, this.clipImageCanvas, this.stencil]) {
       c.width = width;
       c.height = height;
@@ -554,10 +563,41 @@ export class RasterEngine {
     this.tip = this.tipIn(color);
     this.shadeTip = tipSprite(record.brush.tiltShade.hardness, color);
     this.hasShade = false;
+    this.startDual(record, color);
     this.bbox = null;
     this.bctx.clearRect(0, 0, this.width, this.height);
     this.sctx.clearRect(0, 0, this.width, this.height);
     this.resetHard();
+  }
+
+  /** Set up (or clear) the dual brush's walker and buffer for this stroke. */
+  private startDual(record: StrokeRecord, color: string): void {
+    const brush = dualSettings(record.brush), mode = record.brush.dual?.mode ?? 'add';
+    this.hasDual = false;
+    if (!brush) { this.dual = null; return; }
+    const tip = (brush.tipImage ? imageTipSprite(brush.tipImage, mode === 'mask' ? '#000000' : color) : null) ?? tipSprite(brush.hardness, mode === 'mask' ? '#000000' : color);
+    this.dual = { walker: new DabWalker(brush, record.seed ^ 0x5bd1, undefined), brush, mode, tip, seed: record.seed };
+    if (mode === 'mask') {
+      if (!this.dualBuffer) this.dualBuffer = makeCanvas(this.width, this.height);
+      ctx2d(this.dualBuffer).clearRect(0, 0, this.width, this.height);
+    }
+  }
+
+  /** The dual brush's dabs along the main dabs just laid: painted (add) or kept as the mask. */
+  private addDualDabs(dabs: Dab[]): void {
+    const d = this.dual;
+    if (!d || !d.tip || !dabs.length) return;
+    const out: Dab[] = [];
+    for (const m of dabs) out.push(...d.walker.push({ x: m.x, y: m.y, pressure: m.pressure, tiltX: 0, tiltY: 0, t: 0 }));
+    if (!out.length) return;
+    this.hasDual = true;
+    if (d.mode === 'mask') {
+      const g = ctx2d(this.dualBuffer!);
+      for (const x of mirrored(out, this.record)) drawDab(g, x, d.tip, 1);
+      g.globalAlpha = 1;
+      return;
+    }
+    for (const x of mirrored(out, this.record)) { this.stamp(this.bctx, x, d.tip, 0, null, d.brush.opacity); this.grow(x); }
   }
 
   /** Forget the hardened picture (a new stroke, or the same one laid again). */
@@ -593,6 +633,7 @@ export class RasterEngine {
       this.grow(d);
     }
     this.flushStamps();
+    this.addDualDabs(dabs);
     this.bctx.globalAlpha = 1;
     this.sctx.globalAlpha = 1;
   }
@@ -740,6 +781,7 @@ export class RasterEngine {
       g.clearRect(d.x, d.y, d.w, d.h);
       g.drawImage(this.buffer, d.x, d.y, d.w, d.h, d.x, d.y, d.w, d.h);
       if (this.hasShade) g.drawImage(this.shadeBuffer, d.x, d.y, d.w, d.h, d.x, d.y, d.w, d.h);
+      this.cutDual(g, d);
       hardenAlpha(g, d);
     }
     this.unhardened = null;
@@ -749,12 +791,24 @@ export class RasterEngine {
   private softImage(r: Rect): HTMLCanvasElement {
     const b = this.record?.brush;
     if (!b) return this.buffer;
-    if (!this.hasShade) return this.buffer;
+    const masked = this.dual?.mode === 'mask';
+    if (!this.hasShade && !masked) return this.buffer;
     const g = ctx2d(this.grained);
     g.clearRect(r.x, r.y, r.w, r.h);
     g.drawImage(this.buffer, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
-    g.drawImage(this.shadeBuffer, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+    if (this.hasShade) g.drawImage(this.shadeBuffer, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+    this.cutDual(g, r);
     return this.grained;
+  }
+
+  /** Mask dual brush: keep the stroke only where the second brush touched (nothing before it has). */
+  private cutDual(g: CanvasRenderingContext2D, r: Rect): void {
+    if (this.dual?.mode !== 'mask' || !this.dualBuffer) return;
+    g.save();
+    g.globalCompositeOperation = 'destination-in';
+    if (this.hasDual) g.drawImage(this.dualBuffer, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+    else g.clearRect(r.x, r.y, r.w, r.h);
+    g.restore();
   }
 
   private apply(target: CanvasRenderingContext2D, r: Rect): void {
@@ -813,6 +867,8 @@ export class RasterEngine {
       this.hasShade = false;
       this.dabIndex = 0;
       this.resetHard();
+      // the dual brush walks the stroke again from its start
+      this.startDual(rec, this.strokeColour);
       this.addDabs(dabsForStroke(rec.brush, rec.seed, rec.points, strokeLength(rec.points)));
     }
     const r = this.rect();
@@ -847,6 +903,8 @@ export class RasterEngine {
     this.clipReady = false;
     this.bbox = null;
     this.hasShade = false;
+    this.dual = null;
+    this.hasDual = false;
     this.paper = this.shadePaper = null;
     this.pullFrom = null;
     this.bctx.clearRect(0, 0, this.width, this.height);

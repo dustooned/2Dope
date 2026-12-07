@@ -48,6 +48,12 @@ export interface Prop<T extends Value = Value> {
    * but no longer set its timing.
    */
   even?: boolean;
+  /**
+   * Separate dimensions (2D values only): X and Y are animated as two number tracks, each with its
+   * own keys and easing. While set, `keys` is empty and `value` holds the still [x, y]; every
+   * reader goes through valueAt, which combines the two. Format 21.
+   */
+  split?: [Prop<number>, Prop<number>];
 }
 
 export const LINEAR: Side = { interp: 'linear', slope: 1, influence: 1 / 3 };
@@ -189,6 +195,7 @@ function mix(a: Value, b: Value, t: number): Value {
 
 /** The value of a property at a (possibly fractional) frame. Before the first key / after the last it holds. */
 export function valueAt<T extends Value>(p: Prop<T>, f: number): T {
+  if (p.split) return [valueAt(p.split[0], f), valueAt(p.split[1], f)] as T;
   const k = p.keys;
   if (!k.length) return p.value;
   const first = k[0]!;
@@ -266,11 +273,70 @@ export function travelAngle(p: Prop<Vec2>, f: number): number {
 
 /** Is the property animated (has at least one key)? */
 export function isAnimated(p: Prop): boolean {
-  return p.keys.length > 0;
+  return p.keys.length > 0 || (!!p.split && (p.split[0].keys.length > 0 || p.split[1].keys.length > 0));
+}
+
+/** Every frame that has a key, in either dimension of a split property. */
+export function keyFrames(p: Prop): number[] {
+  if (!p.split) return p.keys.map((k) => k.f);
+  return [...new Set([...p.split[0].keys, ...p.split[1].keys].map((k) => k.f))].sort((a, b) => a - b);
+}
+
+/**
+ * Separate dimensions: a 2D property becomes an X track and a Y track. Each key keeps its frame and
+ * easing (a curved motion path becomes straight segments per axis).
+ */
+export function splitProp(p: Prop<Vec2>): Prop<Vec2> {
+  if (p.split) return p;
+  const dim = (i: 0 | 1): Prop<number> => ({ value: p.value[i], keys: p.keys.map((k) => ({ f: k.f, v: k.v[i], in: { ...k.in }, out: { ...k.out } })) });
+  return { value: valueAt(p, p.keys[0]?.f ?? 0), keys: [], split: [dim(0), dim(1)] };
+}
+
+/**
+ * Join X and Y back into one 2D property: a key on every frame either track had one, holding the
+ * combined value there, with that frame's easing (X's when both have a key).
+ */
+export function joinProp(p: Prop<Vec2>): Prop<Vec2> {
+  if (!p.split) return p;
+  const [x, y] = p.split, frames = keyFrames(p);
+  const keys = frames.map((f): Key<Vec2> => {
+    const k = x.keys.find((q) => q.f === f) ?? y.keys.find((q) => q.f === f)!;
+    return { f, v: [valueAt(x, f), valueAt(y, f)], in: { ...k.in }, out: { ...k.out } };
+  });
+  return { value: keys.length ? keys[0]!.v : [x.value, y.value], keys };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Editing (pure: every function returns a new Prop)
+
+/**
+ * Every value of a 2D property mapped axis by axis (moves and scales). Exact for split properties:
+ * X and Y keep their own keys. Spatial handles scale with the axes.
+ */
+export function mapAxes(p: Prop<Vec2>, fx: (x: number) => number, fy: (y: number) => number): Prop<Vec2> {
+  const v = (q: Vec2): Vec2 => [fx(q[0]), fy(q[1])];
+  if (p.split) {
+    const dim = (q: Prop<number>, fn: (n: number) => number): Prop<number> => ({ ...q, value: fn(q.value), keys: q.keys.map((k) => ({ ...k, v: fn(k.v) })) });
+    return { ...p, value: v(p.value), split: [dim(p.split[0], fx), dim(p.split[1], fy)] };
+  }
+  const h = (q: Vec2): Vec2 => [fx(q[0]) - fx(0), fy(q[1]) - fy(0)];
+  return { ...p, value: v(p.value), keys: p.keys.map((k) => ({ ...k, v: v(k.v), ...(k.spatial ? { spatial: { in: h(k.spatial.in), out: h(k.spatial.out) } } : {}) })) };
+}
+
+/**
+ * Every value of a 2D property mapped by a function that mixes the axes (a turn). A split property is
+ * joined, mapped and split again, so X and Y then share key frames.
+ */
+export function mapVec(p: Prop<Vec2>, fn: (v: Vec2) => Vec2): Prop<Vec2> {
+  const q = joinProp(p), out: Prop<Vec2> = { ...q, value: fn(q.value), keys: q.keys.map((k) => ({ ...k, v: fn(k.v) })) };
+  return p.split ? splitProp(out) : out;
+}
+
+/** Run a whole-property edit on each dimension of a split property (X and Y keep their own keys). */
+function perDim<T extends Value>(p: Prop<T>, fn: (q: Prop<number>) => Prop<number>): Prop<T> {
+  const split: [Prop<number>, Prop<number>] = [fn(p.split![0]), fn(p.split![1])];
+  return { ...p, split };
+}
 
 export function staticProp(value: number): Prop<number>;
 export function staticProp<T extends Value>(value: T): Prop<T>;
@@ -285,6 +351,10 @@ export function staticProp<T extends Value>(value: T): Prop<T> {
  * value is added at `start` too, so motion begins at once.
  */
 export function setKey<T extends Value>(p: Prop<T>, f: number, v: T, ease: Easing = 'linear', alsoAtStart?: number): Prop<T> {
+  if (p.split && Array.isArray(v)) {
+    const vv = v as Vec2, split: [Prop<number>, Prop<number>] = [setKey(p.split[0], f, vv[0], ease, alsoAtStart), setKey(p.split[1], f, vv[1], ease, alsoAtStart)];
+    return { ...p, value: [split[0].value, split[1].value] as T, keys: [], split };
+  }
   const frame = Math.round(f);
   const keys = p.keys.map((k) => ({ ...k }));
   const sides = easingSides(ease);
@@ -299,6 +369,10 @@ export function setKey<T extends Value>(p: Prop<T>, f: number, v: T, ease: Easin
 
 /** Remove the key at frame `f`. Removing the last key leaves the value it had. */
 export function removeKey<T extends Value>(p: Prop<T>, f: number): Prop<T> {
+  if (p.split) {
+    const split: [Prop<number>, Prop<number>] = [removeKey(p.split[0], f), removeKey(p.split[1], f)];
+    return split[0] === p.split[0] && split[1] === p.split[1] ? p : { ...p, value: [valueAt(split[0], f), valueAt(split[1], f)] as T, split };
+  }
   const keys = p.keys.filter((k) => k.f !== f);
   if (keys.length === p.keys.length) return p;
   return { value: keys.length ? p.value : valueAt(p, f), keys };
@@ -306,6 +380,7 @@ export function removeKey<T extends Value>(p: Prop<T>, f: number): Prop<T> {
 
 /** Move a key to another frame (it replaces a key already there). */
 export function moveKey<T extends Value>(p: Prop<T>, from: number, to: number): Prop<T> {
+  if (p.split) return perDim(p, (q) => moveKey(q, from, to));
   const k = p.keys.find((x) => x.f === from);
   const at = Math.round(to);
   if (!k || at === from) return p;
@@ -320,6 +395,7 @@ export function moveKey<T extends Value>(p: Prop<T>, from: number, to: number): 
  * share a frame (and never go before frame 0); a moved key replaces an unselected key it lands on.
  */
 export function scaleKeyTimes<T extends Value>(p: Prop<T>, frames: ReadonlySet<number>, pivot: number, factor: number): Prop<T> {
+  if (p.split) return perDim(p, (q) => scaleKeyTimes(q, frames, pivot, factor));
   if (!Number.isFinite(factor) || factor <= 0) return p;
   const moving = p.keys.filter((k) => frames.has(k.f)).sort((a, b) => a.f - b.f);
   if (!moving.length) return p;
@@ -336,6 +412,7 @@ export function scaleKeyTimes<T extends Value>(p: Prop<T>, frames: ReadonlySet<n
 
 /** Set the easing of the segment that starts at the key on frame `f`. */
 export function setSegmentEasing<T extends Value>(p: Prop<T>, f: number, e: Easing): Prop<T> {
+  if (p.split) return perDim(p, (q) => setSegmentEasing(q, f, e));
   const i = p.keys.findIndex((k) => k.f === f);
   if (i < 0 || i >= p.keys.length - 1) return p;
   const s = easingSides(e);
@@ -351,6 +428,7 @@ export function setSegmentEasing<T extends Value>(p: Prop<T>, f: number, e: Easi
  * next key; eased = slows down). Easy Ease Out / Easy Ease In on those keys.
  */
 export function setSegmentSide<T extends Value>(p: Prop<T>, f: number, side: 'in' | 'out', s: Side): Prop<T> {
+  if (p.split) return perDim(p, (q) => setSegmentSide(q, f, side, s));
   const i = p.keys.findIndex((k) => k.f === f);
   if (i < 0 || i >= p.keys.length - 1) return p;
   const keys = p.keys.map((k) => ({ ...k }));
@@ -367,6 +445,7 @@ export function setSegmentCurve<T extends Value>(p: Prop<T>, f: number, id: Curv
 
 /** "Set all easings": every segment of the property. */
 export function setAllEasings<T extends Value>(p: Prop<T>, e: Easing): Prop<T> {
+  if (p.split) return perDim(p, (q) => setAllEasings(q, e));
   let q = p;
   for (const k of p.keys.slice(0, -1)) q = setSegmentEasing(q, k.f, e);
   return q;
@@ -377,6 +456,7 @@ export function setAllEasings<T extends Value>(p: Prop<T>, e: Easing): Prop<T> {
  * with them (an ease-out becomes an ease-in), so the motion plays exactly backwards.
  */
 export function reverseKeys<T extends Value>(p: Prop<T>, a: number, b: number): Prop<T> {
+  if (p.split) return perDim(p, (q) => reverseKeys(q, a, b));
   const inside = p.keys.filter((k) => k.f >= a && k.f <= b);
   if (inside.length < 2) return p;
   const lo = inside[0]!.f;
@@ -389,6 +469,7 @@ export function reverseKeys<T extends Value>(p: Prop<T>, a: number, b: number): 
 
 /** Shift all keys by `df` frames (moving a layer in time keeps its animation attached). */
 export function shiftKeys<T extends Value>(p: Prop<T>, df: number): Prop<T> {
+  if (p.split) return perDim(p, (q) => shiftKeys(q, df));
   if (!df || !p.keys.length) return p;
   return { ...p, keys: p.keys.map((k) => ({ ...k, f: k.f + df })) };
 }

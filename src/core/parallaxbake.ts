@@ -10,7 +10,7 @@
  */
 import { activeEffects, outlineTrail, temporalEffect } from './effects';
 import { worldMatrix, type Comp, type Layer } from './comp';
-import type { Vec2 } from './anim';
+import { isAnimated, type Vec2 } from './anim';
 import { parallaxController, parallaxMoves, parallaxOffset } from './parallax';
 
 export interface BakePlan {
@@ -87,7 +87,7 @@ export function planBake(comps: ReadonlyMap<string, Comp>, c: Comp, frame: numbe
     while (id && !seen.has(id)) {
       seen.add(id);
       const x = c.layers.find((y) => y.id === id);
-      if (x?.transform.rotation.keys.length || x?.transform.scale.keys.length) return true;
+      if (x?.transform.rotation.keys.length || (x && isAnimated(x.transform.scale))) return true;
       id = x?.parent ?? null;
     }
     return false;

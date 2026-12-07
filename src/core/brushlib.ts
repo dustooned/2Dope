@@ -152,6 +152,8 @@ export function readBrush(v: unknown): BrushSettings | null {
     else out[k] = Math.min(1, Math.max(0, v));
   }
   if (out.strokeColor !== undefined && typeof out.strokeColor !== 'boolean') delete out.strokeColor;
+  // the dual brush's tip follows the same rule as the main tip
+  if (out.dual && typeof out.dual === 'object' && out.dual.tipImage !== undefined && !(typeof out.dual.tipImage === 'string' && out.dual.tipImage.startsWith('data:image/') && out.dual.tipImage.length < TIP_DATA_LIMIT)) { out.dual = { ...out.dual }; delete out.dual.tipImage; }
   if (out.grainImage !== undefined && !(typeof out.grainImage === 'string' && out.grainImage.startsWith('data:image/') && out.grainImage.length < GRAIN_DATA_LIMIT)) delete out.grainImage;
   return sanitizeBrushExtras(out);
 }

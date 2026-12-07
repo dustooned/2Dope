@@ -20,10 +20,12 @@ export interface CanvasView {
   centre: boolean;
   /** Micro thumbnails of the neighbouring drawings. */
   overview: boolean;
+  /** A round dial on the canvas: turn it to step through frames (core/scrubwheel.ts). */
+  scrubWheel: boolean;
 }
 
 export const CANVAS_VIEW_KEY = '2dope.canvas.view';
-export const DEFAULT_CANVAS_VIEW: CanvasView = { transparency: false, overscan: false, safeAreas: false, centre: false, overview: false };
+export const DEFAULT_CANVAS_VIEW: CanvasView = { transparency: false, overscan: false, safeAreas: false, centre: false, overview: false, scrubWheel: false };
 
 /** Broadcast convention: action safe keeps 90% of the frame, title safe 80%. */
 export const ACTION_SAFE = 0.9;

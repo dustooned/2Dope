@@ -361,7 +361,7 @@ export class MotionInspector {
       if (e.button !== 0 || ed.layer(l.id)?.locked) return;
       const x0 = e.clientX, start = ed.valueNow(l, n);
       const kind = ed.rowProp(n);
-      const per = (r.step ?? 1) * (kind === 'position' || kind === 'anchor' ? 1 : 0.5);
+      const per = (r.step ?? 1) * (kind === 'position' || kind === 'anchor' || kind === 'position.x' || kind === 'position.y' ? 1 : 0.5);
       let moved = false;
       try { handle.setPointerCapture(e.pointerId); } catch { /* stale pointer */ }
       const move = (m: PointerEvent) => {
@@ -413,7 +413,7 @@ export class MotionInspector {
 
   private range(n: PropKey): Range {
     if (n === 'opacity' || n.endsWith('.opacity')) return { min: 0, max: 100, unit: '%' };
-    if (n === 'scale') return { unit: '%' };
+    if (n === 'scale' || n === 'scale.x' || n === 'scale.y') return { unit: '%' };
     if (n === 'rotation') return { min: -360, max: 360, unit: '°' };
     if (n === 'zoom') return { min: 10, max: 400, unit: '%' };
     return { unit: 'px', step: 1 };

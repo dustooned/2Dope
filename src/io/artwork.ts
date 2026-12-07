@@ -140,6 +140,9 @@ export async function resizeArtwork(bundle: ArtworkPackage, width: number, heigh
     if (!prop) return;
     const move = (v: unknown) => Array.isArray(v) && v.length === 2 ? [Number(v[0]) + dx, Number(v[1]) + dy] : v;
     prop.value = move(prop.value); for (const k of prop.keys ?? []) k.v = move(k.v);
+    // Separate X / Y: each axis track moves by its own amount
+    const split = (prop as { split?: { value: number; keys?: { v: number }[] }[] }).split;
+    if (Array.isArray(split)) split.forEach((d, i) => { const by = i ? dy : dx; d.value = Number(d.value) + by; for (const k of d.keys ?? []) k.v = Number(k.v) + by; });
   };
   for (const c of Object.values(file.comps)) {
     c.width = width; c.height = height;

@@ -1,5 +1,5 @@
 import { parallaxMoves } from '../core/parallax';
-import { blenderHandles, LINEAR, staticProp, valueAt, type Prop, type Value, type Vec2 } from '../core/anim';
+import { blenderHandles, keyFrames, LINEAR, staticProp, valueAt, type Prop, type Value, type Vec2 } from '../core/anim';
 import { activeEffects, temporalEffect } from '../core/effects';
 import { cameraPose, compLength, exportComp, layerEnd, drawingOf, frameContent, instanceComp, nestedFrame, type CameraLayer, type Comp, type CompLayer, type DrawingsLayer, type Layer, partsActive, rotationAt, skippedInExport, type Transform } from '../core/comp';
 
@@ -171,7 +171,7 @@ export function soloComp(c: Comp, l: DrawingsLayer, anchor: Vec2, width: number,
 /** Turn a property into channels in comp time, with Blender Bezier handles per segment. */
 /** Orient along path baked into plain rotation keys, one per frame across the animated range. */
 function orientedRotation(t: Transform): Prop<number> {
-  const frames = [...t.position.keys, ...t.rotation.keys].map(k => k.f);
+  const frames = [...keyFrames(t.position), ...t.rotation.keys.map(k => k.f)];
   if (!frames.length) return t.rotation;
   const lo = Math.min(...frames), hi = Math.max(...frames);
   if (hi - lo > 100000) throw new Error('Orient along path exceeds the Blender bake limit. Shorten this composition.');
@@ -181,6 +181,8 @@ function orientedRotation(t: Transform): Prop<number> {
 }
 
 export function channels(p: Prop<Value>, names: [ChannelName] | [ChannelName, ChannelName], start: number, frames?: number): Partial<Record<ChannelName, Channel>> {
+  // Separate X / Y: each axis is already its own channel with its own keys
+  if (p.split && names.length === 2) return { ...channels(p.split[0], [names[0]], start, frames), ...channels(p.split[1], [names[1]], start, frames) };
   const out: Partial<Record<ChannelName, Channel>> = {};
   if (p.keys.some(k => k.spatial) || (p.even && p.keys.length > 1)) {
     const first = frames === undefined ? p.keys[0]!.f + start : 0, last = frames === undefined ? p.keys.at(-1)!.f + start : frames - 1;

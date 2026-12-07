@@ -46,7 +46,7 @@ import { readVectorStyle, readVectorClips, readVectorControls, MAX_STAMPS, MAX_S
  * - Anything else bumps SCHEMA and adds a step to `migrate`, which upgrades older files on open.
  * - Files from a NEWER schema are refused with a clear message, never half-read.
  */
-export const SCHEMA = 20;
+export const SCHEMA = 21;
 export const FORMAT = '2dope';
 
 export interface ExposureFile {
@@ -89,6 +89,8 @@ export interface PropFile<T extends Value = Value> {
   keys?: KeyFile<T>[];
   /** Even speed along a 2D path (format 9). */
   even?: boolean;
+  /** Separate X / Y (format 21): X and Y as two number tracks; `keys` is then absent. */
+  split?: [PropFile<number>, PropFile<number>];
 }
 
 export interface TransformFile {
@@ -210,6 +212,8 @@ export interface DrawingFile {
 
 /** Keep ordinary archives readable by older builds; imported path paint requires format 5. */
 export function minimumDrawingSchema(drawings: Record<string, DrawingFile>, comps?: Record<string, CompFile>): number {
+  // Separate X / Y: older builds would read the still value and lose the animation
+  if (comps && Object.values(comps).some(c => c.layers.some(l => l.transform.position.split || l.transform.scale.split || Object.values((l as { overrides?: Record<string, PropFile> }).overrides ?? {}).some(o => o.split)))) return 21;
   if (comps && Object.values(comps).some(c => c.layers.some(l => l.exposures?.some(e => e.panelId || e.shotId)) || c.audio?.some(a => a.link?.panelId))) return 20;
   const uses = (test: (effect: LayerEffect) => boolean) => !!comps && Object.values(comps).some(c => c.layers.some(l => l.effects?.some(test) || l.styleOrigin?.effects.some(test)));
   if (comps && Object.values(comps).some(c => c.layers.some(l => l.shapeMasks?.length))) return 19;
@@ -453,6 +457,11 @@ function prop<T extends Value>(v: unknown, what: string, dims: 1 | 2): PropFile<
     if (typeof v.even !== 'boolean' || dims !== 2) throw new SchemaError(`${what}: invalid even speed`);
     if (v.even) out.even = true;
   }
+  if (v.split !== undefined) {
+    if (dims !== 2 || !Array.isArray(v.split) || v.split.length !== 2) throw new SchemaError(`${what}: invalid separate X / Y`);
+    out.split = [prop<number>(v.split[0], `${what} X`, 1), prop<number>(v.split[1], `${what} Y`, 1)];
+    delete out.keys;
+  }
   return out;
 }
 
@@ -674,6 +683,8 @@ export function migrate(input: unknown): Record<string, unknown> {
   // Shape masks are additive; only files using them need 19 (older readers would drop them).
   if ((raw.schema as number) < 19) raw = { ...raw, schema: 19 };
   if ((raw.schema as number) < 20) raw = { ...raw, schema: 20 };
+  // Separate X / Y is additive; only files using it need 21.
+  if ((raw.schema as number) < 21) raw = { ...raw, schema: 21 };
   return raw;
 }
 
@@ -897,7 +908,7 @@ function sideOf(f: SideFile): Side {
 }
 
 function propOf<T extends Value>(f: PropFile<T>): Prop<T> {
-  return { value: f.value, keys: (f.keys ?? []).map((k): Key<T> => ({ f: k.f, v: k.v, in: sideOf(k.in), out: sideOf(k.out), ...(k.spatial ? { spatial: structuredClone(k.spatial) } : {}) })), ...(f.even ? { even: true } : {}) };
+  return { value: f.value, keys: f.split ? [] : (f.keys ?? []).map((k): Key<T> => ({ f: k.f, v: k.v, in: sideOf(k.in), out: sideOf(k.out), ...(k.spatial ? { spatial: structuredClone(k.spatial) } : {}) })), ...(f.even ? { even: true } : {}), ...(f.split ? { split: [propOf(f.split[0]), propOf(f.split[1])] as [Prop<number>, Prop<number>] } : {}) };
 }
 
 function sideFile(s: Side): SideFile {
@@ -908,6 +919,7 @@ export function propFile<T extends Value>(p: Prop<T>): PropFile<T> {
   const out: PropFile<T> = { value: p.value };
   if (p.keys.length) out.keys = p.keys.map((k) => ({ f: k.f, v: k.v, in: sideFile(k.in), out: sideFile(k.out), ...(k.spatial ? { spatial: structuredClone(k.spatial) } : {}) }));
   if (p.even) out.even = true;
+  if (p.split) { delete out.keys; out.split = [propFile(p.split[0]), propFile(p.split[1])]; }
   return out;
 }
 

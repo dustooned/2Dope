@@ -93,6 +93,7 @@ import {
 } from './core/timeline';
 import { Smoother, smoothStroke } from './brush/smoothing';
 import { eraseVectors, VECTOR_ERASE_NAMES, vectorWidths, type VectorErase } from './core/vectorcut';
+import { traceLines } from './core/trace';
 import { vectorsToSvg } from './io/svg';
 import { drawingBox } from './view/contentbox';
 import { releaseVideos } from './view/videoframes';
@@ -695,6 +696,7 @@ export class App {
     this.brush = readBrush(loadJSON<unknown>(BRUSH_KEY)) ?? cloneBrush(PRESETS[0]!);
     this.brushPreferences = usedBrush(rememberBrush(this.brushPreferences, this.brush), this.brush.name);
     if (this.brush.tipImage) void loadTip(this.brush.tipImage);
+    if (this.brush.dual?.tipImage) void loadTip(this.brush.dual.tipImage);
     if (this.brush.grainImage) void loadGrain(this.brush.grainImage);
     this.color = loadJSON<string>(COLOR_KEY) ?? '#1d1d24';
     this.bindEvents();
@@ -3575,6 +3577,7 @@ export class App {
     this.brush = cloneBrush(recall ? recalledBrush(this.brushPreferences, b) : b);
     this.brushPreferences = usedBrush(this.brushPreferences, b.name);
     if (b.tipImage) void loadTip(b.tipImage);
+    if (b.dual?.tipImage) void loadTip(b.dual.tipImage);
     if (b.grainImage) void loadGrain(b.grainImage);
     if(b.vectorStyle) this.setTool('pen');
     this.brushChanged();
@@ -4647,6 +4650,39 @@ export class App {
     d.vectors = []; this.touch(d);
     this.history.push({ label: 'Rasterize imported vectors', drawings: [d], do: () => apply(after, []), undo: () => apply(before, vectors) });
     this.onDocChanged(); this.requestRender(); this.onToolChange();
+    return true;
+  }
+
+  /**
+   * Trace this drawing's Line pixels into vector lines (centre lines with the ink's width and
+   * colour), replacing the pixels. Fill stays as it is. One Undo step brings the pixels back.
+   */
+  traceToVectors(): boolean {
+    if (this.strokeActive || this.playing || this.project.layer.locked || !this.residency.isReady(this.drawing)) return false;
+    const d = this.drawing, g = d.line.getContext('2d')!;
+    const before = g.getImageData(0, 0, d.line.width, d.line.height);
+    const lines = traceLines(before);
+    if (!lines.length) { this.onNotice?.('There is no line art on this drawing to trace.'); return false; }
+    const widths = lines.flatMap((l) => l.points.map((p) => p.w)).sort((a, b) => a - b);
+    const size = Math.max(1, Math.min(400, widths[Math.floor(widths.length / 2)]!));
+    const { tipImage: _t, grainImage: _g, vectorStyle: _v, dual: _d, tiltDyn: _tl, ...rest } = cloneBrush(this.brush);
+    const off = { control: 'off' as const, min: 0, curve: 1, jitter: 0, invert: false };
+    const brush: BrushSettings = { ...rest, size, opacity: 1, sizeDyn: off, taperStart: 0, taperEnd: 0 };
+    const traced: StrokeRecord[] = lines.map((l) => ({
+      id: newStrokeId(), tool: 'pen', brush: cloneBrush(brush), color: l.color, seed: newSeed(),
+      points: l.points.map((p, i) => ({ x: p.x, y: p.y, pressure: 1, tiltX: 0, tiltY: 0, t: i * 16, w: Math.max(0.05, Math.min(20, p.w / size)) })),
+    }));
+    const cleared = new ImageData(d.line.width, d.line.height);
+    const put = (px: ImageData) => { d.line.getContext('2d')!.putImageData(px, 0, 0); this.touch(d); };
+    const vecBefore = d.vectors;
+    put(cleared);
+    d.vectors = [...vecBefore, ...traced];
+    if (!this.pushVectors('Trace to vector lines', d, vecBefore)) { put(before); return false; }
+    const cmd = this.history.peekUndo()!, vdo = cmd.do.bind(cmd), vundo = cmd.undo.bind(cmd);
+    cmd.do = () => { put(cleared); vdo(); };
+    cmd.undo = () => { put(before); vundo(); };
+    this.requestRender();
+    this.onNotice?.(`Traced ${traced.length} vector line${traced.length === 1 ? '' : 's'}. Undo brings the pixels back.`);
     return true;
   }
 

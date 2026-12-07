@@ -41,7 +41,7 @@ export class BrushLibrary {
       this.previewObserver.unobserve(target);
       const brush = this.previewBrushes.get(target);
       if (!brush) continue;
-      void Promise.all([brush.tipImage && loadTip(brush.tipImage), brush.grainImage && loadGrain(brush.grainImage)]).then(() => {
+      void Promise.all([brush.tipImage && loadTip(brush.tipImage), brush.dual?.tipImage && loadTip(brush.dual.tipImage), brush.grainImage && loadGrain(brush.grainImage)]).then(() => {
         if (this.open && target.isConnected) this.drawPreview(target, brush);
       });
     }
@@ -296,6 +296,11 @@ export class BrushLibrary {
           const grain = ib.grain ? await picDataUrl({ kind: 'png', bytes: ib.grain.bytes }, GRAIN_DATA_LIMIT, ib.grain.invert, ib.grain) : null;
           if (ib.grain && !grain) failed++;
           const b = importedBrush(ib, tip?.url ?? null, grain, this.names());
+          // a combined brush: its second brush becomes the dual brush, with its own tip picture
+          if (ib.dual) {
+            const dualTip = ib.dual.tip ? await picDataUrl(ib.dual.tip, TIP_DATA_LIMIT, ib.dual.tipInvert) : null;
+            b.dual = dualOf(ib, ib.dual, dualTip?.url ?? null);
+          }
           // the debug report: every archive key is mapped or listed as not supported, with why
           if (ib.report) console.debug(`[brush import] ${b.name}`, ib.report);
           this.mine = [...this.mine, b];
@@ -566,7 +571,7 @@ export class BrushLibrary {
   /** A stroke drawn with the brush: thin to thick to thin, in the current colour. */
   private preview(b: BrushSettings): HTMLCanvasElement {
     const c = el('canvas', { class: 'bl-preview', width: String(PW), height: String(PH) });
-    if (b.tipImage || b.grainImage) {
+    if (b.tipImage || b.grainImage || b.dual?.tipImage) {
       this.previewBrushes.set(c, b);
       this.previewObserver.observe(c);
     } else this.drawPreview(c, b);
@@ -679,6 +684,15 @@ async function picDataUrl(tip: ImportedTip, limit: number, invert = false, grain
   }
 }
 
+/** The dual brush of a Procreate combined brush: the second brush's tip, size (relative to the main one) and spacing. */
+function dualOf(main: ImportedBrush, second: ImportedBrush, tip: string | null): NonNullable<BrushSettings['dual']> {
+  return {
+    mode: 'add', hardness: tip ? 1 : (second.tipHardness ?? 0.85), size: Math.max(0.05, Math.min(4, (second.size ?? main.size ?? 24) / Math.max(1, main.size ?? 24))),
+    spacing: second.spacing ?? 0.15, scatter: second.scatter ?? 0, roundness: second.roundness ?? 1, opacity: second.opacity ?? 1,
+    ...(tip ? { tipImage: tip } : {}), ...(second.sizeJitter ? { sizeJitter: second.sizeJitter } : {}), ...(second.follow ? { follow: true } : {}),
+  };
+}
+
 /** 2Dope brush settings for an imported brush: its tip and grain pictures on a plain base, plus what maps. */
 function importedBrush(ib: ImportedBrush, tip: string | null, grain: ImportPicture | null, taken: string[]): BrushSettings {
   const b = cloneBrush(PRESETS[0]!);
@@ -728,6 +742,7 @@ function importedBrush(ib: ImportedBrush, tip: string | null, grain: ImportPictu
   if (ib.stabilize !== undefined) b.stabilize = ib.stabilize;
   for (const k of ['hueJitter', 'satJitter', 'brightJitter', 'wetPull'] as const) if (ib[k] !== undefined) b[k] = ib[k];
   if (ib.strokeColor) b.strokeColor = true;
+  if (ib.tilt) b.tiltDyn = { ...ib.tilt };
   return b;
 }
 

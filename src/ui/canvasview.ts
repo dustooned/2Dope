@@ -11,10 +11,11 @@ const OPTIONS: [keyof CanvasView, string, string][] = [
   ['safeAreas', 'Title and action safe', 'Action safe (90%) and title safe (80%) frames. Never exported.'],
   ['centre', 'Centre cross', 'Mark the middle of the page. Never exported.'],
   ['overview', 'Frame overview', 'Small thumbnails of the drawings around this one; tap one to go there.'],
+  ['scrubWheel', 'Scrub wheel', 'A dial in the corner of the canvas: turn it to step through frames one at a time, tap its middle to play or pause.'],
 ];
 
 /** One icon per view option, so the list scans by shape as well as by name. */
-const ICONS: Record<keyof CanvasView, string> = { transparency: 'checker', overscan: 'overscan', safeAreas: 'safearea', centre: 'centrecross', overview: 'gallery' };
+const ICONS: Record<keyof CanvasView, string> = { transparency: 'checker', overscan: 'overscan', safeAreas: 'safearea', centre: 'centrecross', overview: 'gallery', scrubWheel: 'time' };
 
 const THUMB_W = 64, THUMB_H = 36;
 /** Drawings shown at once in the frame overview; the arrows page by this many. */
@@ -102,7 +103,7 @@ export class CanvasViewUI {
     if (!active) this.close(false);
     const on = active && a.canvasView.overview && !a.arrangingAssets;
     const v = a.canvasView;
-    this.button.classList.toggle('on', v.transparency || v.overscan || v.safeAreas || v.centre || v.overview);
+    this.button.classList.toggle('on', v.transparency || v.overscan || v.safeAreas || v.centre || v.overview || v.scrubWheel);
     if (!this.pop.hidden) this.render();
     if (!on) { this.strip.hidden = true; this.sig = ''; return; }
     // A frame change brings the page back around the current drawing; the arrows only look.

@@ -2,7 +2,7 @@ import type { TitleSpec } from './title';
 import type { CaptionSpec } from '../lettering/spec';
 import type { VideoSpec } from './video';
 import { effectsKey, temporalSamples, type EffectStyleOrigin, type LayerEffect } from './effects';
-import { easingSides, progress, staticProp, travelAngle, valueAt, type Prop, type Vec2 } from './anim';
+import { easingSides, mapAxes, mapVec, progress, staticProp, travelAngle, valueAt, type Prop, type Vec2 } from './anim';
 import { drawingAt, locate, totalFrames, type Exposure } from './timeline';
 import { soundStart, type SoundClip } from './audio';
 import { parallaxOffset, type ParallaxControl } from './parallax';
@@ -722,10 +722,9 @@ export function setParent(c: Comp, l: Layer, parentId: string | null, compFrame:
   const dScale = Math.hypot(delta[0], delta[1]);
   const t = l.transform;
   const mapPos = (v: Vec2): Vec2 => apply(delta, v);
-  t.position = { value: mapPos(t.position.value), keys: t.position.keys.map((k) => ({ ...k, v: mapPos(k.v) })) };
+  t.position = mapVec(t.position, mapPos);
   t.rotation = { value: t.rotation.value + dRot, keys: t.rotation.keys.map((k) => ({ ...k, v: k.v + dRot })) };
-  const sc = (v: Vec2): Vec2 => [v[0] * dScale, v[1] * dScale];
-  t.scale = { value: sc(t.scale.value), keys: t.scale.keys.map((k) => ({ ...k, v: sc(k.v) })) };
+  t.scale = mapAxes(t.scale, (x) => x * dScale, (y) => y * dScale);
   l.parent = parentId;
   return true;
 }

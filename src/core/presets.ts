@@ -1,5 +1,5 @@
 import { effectAt, EFFECT_TYPES, MAX_LAYER_EFFECTS, newEffect, PAPER_FINISHES, readEffects, temporalEffect, TEXTURE_STYLES, type LayerEffect } from './effects';
-import { EASED, valueAt, type Key, type Prop, type Side, type Value, type Vec2 } from './anim';
+import { EASED, joinProp, splitProp, valueAt, type Key, type Prop, type Side, type Value, type Vec2 } from './anim';
 import type { Comp, Layer } from './comp';
 import { DITHER_METHODS, PALETTES, readDitherColors } from './dither';
 
@@ -82,7 +82,7 @@ export function captureEffects(layer: Layer, frame: number, id: string, name: st
   return readPreset({ ...base(id, name), kind: 'effects', effects });
 }
 export function captureMotion(layer: Layer, comp: Comp, id: string, name: string): Preset {
-  const rows = properties.filter(n => layer.kind !== 'camera' || n !== 'scale' && n !== 'opacity').flatMap(n => { const prop = n === 'zoom' ? layer.kind === 'camera' ? layer.zoom : null : layer.transform[n]; return prop?.keys.length ? [{ n, prop }] : []; });
+  const rows = properties.filter(n => layer.kind !== 'camera' || n !== 'scale' && n !== 'opacity').flatMap(n => { const prop = n === 'zoom' ? layer.kind === 'camera' ? layer.zoom : null : joinProp(layer.transform[n] as Prop<Vec2>) as Prop; return prop?.keys.length ? [{ n, prop }] : []; });
   const frames = rows.flatMap(r => r.prop.keys.map(k => k.f)), start = Math.min(...frames), end = Math.max(...frames);
   if (!frames.length || end <= start) return fail('animate at least two different frames first.');
   const props: Partial<Record<MotionProperty, Prop>> = {};
@@ -117,7 +117,8 @@ export function presetLayer(preset: Preset, target: Layer, comp: Comp, options: 
   if (!Number.isInteger(duration)) return fail('duration must be a whole number of frames.');
   if (!Number.isInteger(start) || start < 0 || start + duration > 1e6) return fail('move the playhead onto this layer.');
   for (const [name, source] of Object.entries(p.props)) {
-    const n = name as MotionProperty, existing = n === 'zoom' && out.kind === 'camera' ? out.zoom : out.transform[n as Exclude<MotionProperty, 'zoom'>];
+    // Separate X / Y: the preset writes the joined property, which is split again afterwards
+    const n = name as MotionProperty, raw = n === 'zoom' && out.kind === 'camera' ? out.zoom : out.transform[n as Exclude<MotionProperty, 'zoom'>], wasSplit = !!raw.split, existing = joinProp(raw as Prop<Vec2>) as Prop;
     const current = valueAt(existing as Prop, start);
     const offset = (v: Value): Value => n === 'position' ? [(current as Vec2)[0] + (v as Vec2)[0] * comp.width, (current as Vec2)[1] + (v as Vec2)[1] * comp.height]
       : n === 'scale' ? [(current as Vec2)[0] + (v as Vec2)[0], (current as Vec2)[1] + (v as Vec2)[1]] : n === 'opacity' ? v : (current as number) + (v as number);
@@ -128,7 +129,7 @@ export function presetLayer(preset: Preset, target: Layer, comp: Comp, options: 
     if (n === 'zoom' && keys.some(k => Number(k.v) <= 0)) return fail('camera zoom must stay above zero.');
     const prop = { value: existing.value, keys: [...existing.keys.filter(k => k.f < start || k.f > start + duration), ...keys].sort((a, b) => a.f - b.f) };
     if (n === 'zoom' && out.kind === 'camera') out.zoom = prop as Prop<number>;
-    else (out.transform as unknown as Record<string, Prop>)[n] = prop;
+    else (out.transform as unknown as Record<string, Prop>)[n] = wasSplit ? splitProp(prop as Prop<Vec2>) : prop;
   }
   return out;
 }
