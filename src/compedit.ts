@@ -3,7 +3,7 @@ import { pathProp } from './core/motionpath';
 import { alignment, distribution, unionBoxes, snapBox, readSnap, type Alignment, type Distribution, type LayoutBox, type SnapPrefs, type SnapGuide } from './core/layout';
 import { syncCelGroups } from './core/cellink';
 import { assetClipTimingChange, assetTimingChange, type AssetTimingField, type AssetClipGesture } from './core/assettiming';
-import { CURVES, curveOf, EASED, easingOf, easingSides, isAnimated, joinProp, mapAxes, splitProp, moveKey, removeKey, reverseKeys, scaleKeyTimes, setAllEasings, setKey, setSegmentCurve, setSegmentEasing, setSegmentSide, shiftKeys, staticProp, valueAt, type Curve, type Easing, type Key, type Prop, type Side, type Vec2 } from './core/anim';
+import { CURVES, curveOf, EASED, easingOf, easingSides, isAnimated, joinProp, keyFrames, movePathPoint, pathPoints, mapAxes, splitProp, moveKey, removeKey, reverseKeys, scaleKeyTimes, setAllEasings, setKey, setSegmentCurve, setSegmentEasing, setSegmentSide, shiftKeys, staticProp, valueAt, type Curve, type Easing, type Key, type Prop, type Side, type Vec2 } from './core/anim';
 import { loopKeys, smoothKeys, staggerOffsets, wiggle, type LoopMode, type StaggerOrder, type WiggleOptions } from './core/keytools';
 import { effectDef, keyableSettings, newEffect, plainName, stillSetting, temporalEffect } from './core/effects';
 import { presetKeys, presetOf, withPresetKeys, type MotionPresetId } from './core/motionpresets';
@@ -2083,31 +2083,42 @@ export class CompEditor {
     this.gestureEnd(true);
     if (!on) { this.pathEditing = false; this.pathFrame = null; if (this.pathView !== null) this.throughCamera = this.pathView; this.pathView = null; this.onChange(); this.app.requestRender(); return; }
     const layer = this.primary;
-    if (!layer || layer.locked || layer.transform.position.keys.length < 2 || layer.transform.position.keys.length > 1000) { this.app.onNotice?.('Choose an unlocked layer with 2–1,000 position keys.'); return; }
-    this.pathEditing = true; this.pathFrame = layer.transform.position.keys.reduce((a, b) => Math.abs(b.f - this.frameOf(layer)) < Math.abs(a.f - this.frameOf(layer)) ? b : a).f;
+    const points = layer ? pathPoints(layer.transform.position) : [];
+    if (!layer || layer.locked || points.length < 2 || points.length > 1000) { this.app.onNotice?.('Choose an unlocked layer with 2–1,000 position keys.'); return; }
+    this.pathEditing = true; this.pathFrame = points.reduce((a, b) => Math.abs(b.f - this.frameOf(layer)) < Math.abs(a.f - this.frameOf(layer)) ? b : a).f;
     if (layer.kind === 'camera') { this.pathView = this.throughCamera; this.throughCamera = false; }
     this.onChange(); this.app.requestRender();
   }
   changePath(smooth: boolean): void {
-    const l = this.primary; if (!l || l.locked || l.transform.position.keys.length < 2) { this.app.onNotice?.('Select artwork with at least two position keys.'); return; }
+    const l = this.primary; if (!l || l.locked || keyFrames(l.transform.position).length < 2) { this.app.onNotice?.('Select artwork with at least two position keys.'); return; }
+    if (l.transform.position.split) { this.app.onNotice?.('Join Position X and Y (the XY button in Motion) to curve or straighten the path.'); return; }
     const p = l.transform.position; this.replaceProperty(l.id, 'position', JSON.stringify(p), smooth ? smoothPath(p) : straightPath(p), smooth ? 'Smooth motion path' : 'Straight motion path');
   }
   pathMatrix(layer: Layer): Mat { return mul(this.view(), this.parentMatrix(layer)); }
   private pathStart(pt: Vec2, zoom: number): boolean {
-    const layer = this.primary; if (!layer || layer.locked || layer.transform.position.keys.length < 2 || layer.transform.position.keys.length > 1000) return false;
+    const layer = this.primary, points = layer ? pathPoints(layer.transform.position) : []; if (!layer || layer.locked || points.length < 2 || points.length > 1000) return false;
     const matrix = this.pathMatrix(layer); if (Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2]) < 1e-10) { this.app.onNotice?.('Restore the parent scale before editing its path.'); return false; }
     const p = layer.transform.position; let hit: { index: number; side: 'point' | 'in' | 'out' } | null = null, distance = 17 / zoom;
     const pick = (v: Vec2, index: number, side: 'point' | 'in' | 'out') => { const q = apply(matrix, v), d = Math.hypot(q[0] - pt[0], q[1] - pt[1]); if (d < distance) { distance = d; hit = { index, side }; } };
-    const selected = p.keys.findIndex(k => k.f === this.pathFrame);
+    const selected = p.split ? -1 : p.keys.findIndex(k => k.f === this.pathFrame);
     if (selected >= 0) for (const side of ['in', 'out'] as const) { if (side === 'in' && selected === 0 || side === 'out' && selected === p.keys.length - 1) continue; const k = p.keys[selected]!, handle = spatialHandle(p, selected, side); pick([k.v[0] + handle[0], k.v[1] + handle[1]], selected, side); }
-    p.keys.forEach((k, i) => pick(k.v, i, 'point'));
+    points.forEach((k, i) => pick(k.v, i, 'point'));
     if (!hit) return false; const chosen = hit as { index: number; side: 'point' | 'in' | 'out' };
-    this.pathFrame = p.keys[chosen.index]!.f; this.keys = new Set([keyId({ layer: layer.id, prop: 'position', f: this.pathFrame })]);
+    this.pathFrame = points[chosen.index]!.f; this.keys = new Set([keyId({ layer: layer.id, prop: 'position', f: this.pathFrame })]);
     this.pathDrag = { layer: layer.id, before: structuredClone(this.comp.layers), ...chosen, start: pt, original: structuredClone(p), moved: false }; this.onChange(); this.app.requestRender(); return true;
   }
   private pathMove(pt: Vec2): void {
     const d = this.pathDrag, layer = d ? this.layer(d.layer) : null; if (!d || !layer) return;
-    const matrix = this.pathMatrix(layer), local = apply(invert(matrix), pt), prop = structuredClone(d.original), key = prop.keys[d.index]!;
+    const matrix = this.pathMatrix(layer), local = apply(invert(matrix), pt);
+    if (d.original.split) {
+      // an axis with no key here only gets one when the drag clearly goes that way (a few screen px)
+      const f = pathPoints(d.original)[d.index]!.f, was = valueAt(d.original, f), slack = 4 / Math.max(1e-6, Math.hypot(matrix[0], matrix[1]) * this.app.view.zoom);
+      const to: Vec2 = [0, 1].map((i) => !d.original.split![i]!.keys.some((k) => k.f === f) && Math.abs(local[i]! - was[i]!) < slack ? was[i]! : local[i]!) as Vec2;
+      const prop = movePathPoint(d.original, f, to);
+      try { validateProperty(prop.split![0]); validateProperty(prop.split![1]); } catch { return; }
+      layer.transform.position = prop; d.moved = JSON.stringify(prop) !== JSON.stringify(d.original); this.changedLive(); return;
+    }
+    const prop = structuredClone(d.original), key = prop.keys[d.index]!;
     if (d.side === 'point') key.v = local;
     else { key.spatial = { in: spatialHandle(d.original, d.index, 'in'), out: spatialHandle(d.original, d.index, 'out') }; const offset: Vec2 = [local[0] - key.v[0], local[1] - key.v[1]]; key.spatial[d.side] = offset; if (this.pathLinked) key.spatial[d.side === 'in' ? 'out' : 'in'] = [-offset[0], -offset[1]]; }
     prop.value = [...prop.keys[0]!.v];

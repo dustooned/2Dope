@@ -1,6 +1,23 @@
 # 2Dope maintenance handoff
 
-## Lasso keyframes in Motion (2026-12-06, not committed)
+## Motion path with split X / Y (2026-12-06, not committed)
+
+- `core/anim.ts`: `pathPoints(p)` (a point at every frame either track has a key, valued by
+  `valueAt`) and `movePathPoint(p, f, v)` (a track without a key at `f` gets one only if its
+  value changes).
+- `view/overlay.ts` samples the path over `keyFrames` so it follows each track's timing;
+  squares come from `pathPoints`; handles are drawn only when not split.
+- `compedit.ts`: `setPathEditing`, `pathStart` and `pathMove` use `pathPoints`; a split drag
+  keeps an unkeyed axis unless the pointer moves more than 4 screen px along it.
+  `changePath` (Smooth/Straight) refuses a split path with a notice. Inspector's Path tab
+  counts keys with `keyFrames` and explains the split case.
+- Tests: two more in `core/splitdims.test.ts`; full `vitest` 137 files, 1145 passed, 1 skipped; build passed.
+- Browser check (2dope-test): split Position with Y's middle key moved to frame 14 drew 4
+  squares (0, 10, 14, 20); dragging the frame-14 square up moved Y 140→103 and left X's keys
+  at 0/10/20; Undo and Redo restored and reapplied it; Smooth path showed the join notice.
+- Not done: curve handles or Even speed on a split path (join first).
+
+## Lasso keyframes in Motion (2026-12-06, pushed in 67c2a38)
 
 - `core/lasso.ts`: `insideLasso` (even–odd), `extendLasso` (skips moves under 3 px),
   `lassoPath`. Tests: `core/lasso.test.ts`.
@@ -46,7 +63,7 @@
   `npm run build` passed. In the 2dope-test preview: split rows, independent Y edit, schema
   round-trip and undo; scrub wheel turn/keys; dual mask/add coverage; trace of a curve, a
   ring crossed by a line and a dot (5 lines, colours kept, undo/redo restore pixels).
-- **Gaps:** the canvas motion path is not drawn or draggable while Position is split; no
+- **Gaps:** (motion path with split Position: fixed in the entry above); no
   physical pen test of tilt; ABR dual brushes not parsed; Procreate combine modes other than
   Normal not reproduced; trace has no threshold/tolerance UI and works on Line only (Fill is
   left as is); colour-label chips in Motion's layer menu not done.

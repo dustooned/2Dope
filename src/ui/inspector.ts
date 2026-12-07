@@ -1,7 +1,7 @@
 import { ditherPaletteControls } from './ditherpalette';
 import { linkedScale, stepScale } from '../core/valueedit';
 import type { App } from '../app';
-import { isAnimated, valueAt, type Vec2 } from '../core/anim';
+import { isAnimated, keyFrames, valueAt, type Vec2 } from '../core/anim';
 import { BLEND_MODES, layerEnd, PART_LABEL, PART_NAMES, partOf, PLAY_MODES, type BlendMode, type DrawingsLayer, type Layer, type PartName, type PlayMode } from '../core/comp';
 import { DITHER_METHODS, PALETTES } from '../core/dither';
 import { CAPTION_TARGET_NAMES, effectDef, effectPreview, keyableSettings, outlineTrail, param, plainName, TARGET_NAMES, temporalEffect, TEXTURE_STYLES, type EffectTarget, type LayerEffect } from '../core/effects';
@@ -125,7 +125,7 @@ export class MotionInspector {
     if (l.kind === 'comp') tabs.push('clip');
     if (l.kind === 'camera') tabs.push('camera');
     if (l.parent || this.ed.comp.layers.some((x) => x.parent === l.id)) tabs.push('parent');
-    if (l.transform.position.keys.length > 1 || l.transform.orient) tabs.push('path');
+    if (keyFrames(l.transform.position).length > 1 || l.transform.orient) tabs.push('path');
     if (MaskEditor.eligible(l)) tabs.push('mask');
     const fx = l.kind === 'drawings' || l.kind === 'comp' ? (l.effects ?? []) : [];
     if (fx.some(isTrail)) tabs.push('trail');
@@ -688,12 +688,12 @@ export class MotionInspector {
   }
 
   private pathTab(box: HTMLElement, l: Layer): void {
-    const ed = this.ed, pos = l.transform.position;
-    box.append(el('p', { class: 'hint' }, `Moves through ${pos.keys.length} position key${pos.keys.length === 1 ? '' : 's'}.`));
+    const ed = this.ed, pos = l.transform.position, n = keyFrames(pos).length;
+    box.append(el('p', { class: 'hint' }, `Moves through ${n} position key${n === 1 ? '' : 's'}.${pos.split ? ' X and Y have their own keys: the path shows a point wherever either has one. Join them (XY in Motion) for Even speed and curve handles.' : ''}`));
     this.check(box, 'Even speed', !!pos.even, (v) => ed.setEvenSpeed(l.id, v), l.locked || pos.keys.length < 2);
     this.check(box, 'Turn along the path', !!l.transform.orient, (v) => ed.setOrient(l.id, v), l.locked);
     const more = this.actions(box);
-    this.button(more, ed.pathEditing ? 'Finish editing the path' : 'Edit the path on the canvas', () => { ed.select(l.id); ed.setPathEditing(!ed.pathEditing); this.app.requestRender(); }, l.locked || pos.keys.length < 2);
+    this.button(more, ed.pathEditing ? 'Finish editing the path' : 'Edit the path on the canvas', () => { ed.select(l.id); ed.setPathEditing(!ed.pathEditing); this.app.requestRender(); }, l.locked || n < 2);
     this.button(more, 'Draw a new path…', () => { ed.select(l.id); ed.setDrawingPath(true); }, l.locked);
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAnimated, joinProp, keyFrames, mapAxes, mapVec, moveKey, removeKey, setKey, shiftKeys, splitProp, valueAt, type Prop, type Vec2 } from './anim';
+import { isAnimated, joinProp, keyFrames, mapAxes, mapVec, moveKey, movePathPoint, pathPoints, removeKey, setKey, shiftKeys, splitProp, valueAt, type Prop, type Vec2 } from './anim';
 import { drawingsLayer, newComp } from './comp';
 import { compFile, compsFromFile, minimumDrawingSchema, SCHEMA } from '../io/schema';
 import { channels } from '../io/blender';
@@ -87,5 +87,28 @@ describe('Separate X / Y', () => {
     expect(back.transform.scale.split).toBeDefined();
     expect(valueAt(back.transform.scale, 6)).toEqual([150, 80]);
     expect(valueAt(back.transform.scale, 3)).toEqual(valueAt(l.transform.scale, 3));
+  });
+});
+
+describe('motion path with X and Y split', () => {
+  it('shows a point wherever either track has a key, at the played value', () => {
+    let s = splitProp(path());
+    s = { ...s, split: [s.split![0], moveKey(s.split![1], 10, 20)] };
+    expect(pathPoints(s).map((p) => p.f)).toEqual([0, 10, 20]);
+    expect(pathPoints(s)[1]!.v).toEqual(valueAt(s, 10));
+    expect(pathPoints(path()).map((p) => p.f)).toEqual([0, 10]);
+  });
+
+  it('moving a point keys only the tracks that change or already have a key there', () => {
+    let s = splitProp(path());
+    s = { ...s, split: [s.split![0], moveKey(s.split![1], 10, 20)] };
+    const y10 = valueAt(s, 10)[1];
+    const moved = movePathPoint(s, 10, [130, y10]);
+    expect(moved.split![0].keys.map((k) => k.f)).toEqual([0, 10]);
+    expect(moved.split![1].keys.map((k) => k.f)).toEqual([0, 20]);
+    expect(valueAt(moved, 10)).toEqual([130, y10]);
+    const both = movePathPoint(s, 10, [130, 0]);
+    expect(both.split![1].keys.map((k) => k.f)).toEqual([0, 10, 20]);
+    expect(valueAt(both, 10)).toEqual([130, 0]);
   });
 });

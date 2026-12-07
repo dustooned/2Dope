@@ -296,6 +296,24 @@ export function splitProp(p: Prop<Vec2>): Prop<Vec2> {
  * Join X and Y back into one 2D property: a key on every frame either track had one, holding the
  * combined value there, with that frame's easing (X's when both have a key).
  */
+/** The points a motion path shows: one per key frame (either track's, when X and Y are split). */
+export function pathPoints(p: Prop<Vec2>): { f: number; v: Vec2 }[] {
+  if (!p.split) return p.keys.map((k) => ({ f: k.f, v: k.v }));
+  return keyFrames(p).map((f) => ({ f, v: valueAt(p, f) }));
+}
+
+/**
+ * Move a split position's path point at frame `f` to `v`. A track that already has a key there
+ * takes the new value; a track without one gets a key only if its value actually changes, so
+ * dragging a point sideways leaves the other track's timing alone.
+ */
+export function movePathPoint(p: Prop<Vec2>, f: number, v: Vec2): Prop<Vec2> {
+  if (!p.split) return setKey(p, f, v);
+  const move = (q: Prop<number>, x: number): Prop<number> => q.keys.some((k) => k.f === f) || Math.abs(valueAt(q, f) - x) > 1e-6 ? setKey(q, f, x) : q;
+  const split: [Prop<number>, Prop<number>] = [move(p.split[0], v[0]), move(p.split[1], v[1])];
+  return { ...p, value: [split[0].value, split[1].value], keys: [], split };
+}
+
 export function joinProp(p: Prop<Vec2>): Prop<Vec2> {
   if (!p.split) return p;
   const [x, y] = p.split, frames = keyFrames(p);
