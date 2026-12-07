@@ -1,6 +1,11 @@
 # 2Dope maintenance handoff
 
-## iPad layer rename crash (2026-12-06, local, uncommitted)
+## iPad layer rename crash (2026-12-06, deployed)
+
+- Committed with all the pending a11y/Display work as `6181ac7` and pushed. Pages run
+  47740030043 succeeded, and 2dope.xyz serves the new viewport meta. Before the commit:
+  `npm test` **1114 passed, 1 skipped** (132 files); build passed. A physical iPad is
+  still not checked.
 
 - Report: renaming a layer on any iPad crashes Safari once the keyboard shows.
 - Likely cause in the deployed build (`2273e8f`): `main.ts` had a `visualViewport` resize

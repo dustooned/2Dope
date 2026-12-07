@@ -308,7 +308,7 @@ export class FlipMode {
       const layersNote = isPainted(l) ? ` (${groupOf(p.comp.layers, l.id).length} layers per frame; double-tap a frame to paint it)` : '';
       const kindText = isPainted(l) ? `Painted · ${groupOf(p.comp.layers, l.id).length}` : KIND_NAME[kind];
       // named by its visible text (WCAG 2.5.3); pressed means the track shows
-      const eye = el('button', { type: 'button', class: 'flip-eye', 'aria-pressed': String(vis), title: `${l.name}${layersNote}: tap to ${vis ? 'hide' : 'show'}, hold for track options`, 'aria-label': `${l.name} ${kindText}` });
+      const eye = el('button', { type: 'button', class: 'flip-eye', 'aria-pressed': String(vis), title: `${l.name}${layersNote}: tap to ${vis ? 'hide' : 'show'}, hold for track options` }); // its name is its visible text: layer name and kind
       // a colour tag wins over the kind's colour, on the header bar and the track's cels
       if (l.label) row.style.setProperty('--kind', TAGS[l.label % TAGS.length]!);
       if (l.label) eye.style.setProperty('--tag', TAGS[l.label % TAGS.length]!);

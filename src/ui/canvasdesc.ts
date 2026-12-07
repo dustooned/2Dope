@@ -22,12 +22,14 @@ export function canvasDescription(o: { workspace: string; frame: number; length:
 export function wireCanvasAccess(app: App, canvas: HTMLElement, projectName: () => string = () => ''): () => void {
   const desc = document.createElement('p');
   desc.id = 'canvas-desc'; desc.className = 'sr-only';
-  document.body.append(desc);
+  // inside the main landmark, like everything else a screen reader should find (WCAG 1.3.1)
+  const main = canvas.closest('main') ?? document.body;
+  main.append(desc);
   canvas.setAttribute('aria-describedby', desc.id);
   // one heading for the page, for screen reader navigation (hidden on screen)
   if (!document.querySelector('h1')) {
     const h1 = document.createElement('h1'); h1.className = 'sr-only'; h1.textContent = '2Dope animation studio';
-    document.body.prepend(h1);
+    main.prepend(h1);
   }
   // first stop for keyboard users: jump straight to the canvas (WCAG 2.4.1)
   if (!document.querySelector('.skip-link')) {
