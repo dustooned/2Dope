@@ -1,6 +1,6 @@
 # 2Dope maintenance handoff
 
-## Long shots, masks from selections, split-path curves, label chips (2026-12-07, not committed)
+## Long shots, masks from selections, split-path curves, label chips (2026-12-07, pushed in 868e954)
 
 The user's "what's next" items 1–4. **Mask slice 2 was already built** (Draw mask with the pen,
 add/delete points). The "what's next" list said it wasn't, so it was out of date.
