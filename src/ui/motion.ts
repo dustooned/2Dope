@@ -20,6 +20,7 @@ import { attachContextMenu, lastMenuPoint, showContextMenu, type CtxItem } from 
 import { rulerStep } from '../core/timecode';
 import { startWhip } from './pickwhip';
 import { el } from './dom';
+import { extendLasso, insideLasso, lassoPath, type Pt } from '../core/lasso';
 import { ParallaxPanel } from './parallax';
 import { MotionInspector } from './inspector';
 import { MaskEditor } from '../maskedit';
@@ -81,7 +82,7 @@ type Drag =
   | { kind: 'bar'; layer: string; mode: 'move' | 'in' | 'out'; x0: number; el: HTMLElement; l0: number; w0: number; moved: boolean }
   | { kind: 'key'; ref: { layer: string; prop: PropKey; f: number }; x0: number; el: HTMLElement; moved: boolean; shift: boolean }
   /** Box-select keys: drag on a property row's empty track. */
-  | { kind: 'box'; x0: number; y0: number; add: boolean; moved: boolean; frame: number }
+  | { kind: 'box'; x0: number; y0: number; add: boolean; moved: boolean; frame: number; lasso?: Pt[] }
   /** Stretch the selected keys' timing by a grip at either end of their span. */
   | { kind: 'span'; side: 'start' | 'end'; x0: number; minF: number; maxF: number; moved: boolean };
 
@@ -106,6 +107,15 @@ export class MotionPanel {
   private drag: Drag | null = null;
   private rulerRight: HTMLElement | null = null;
   private readonly boxEl = el('div', { class: 'mbox', 'aria-hidden': 'true' });
+  /** Freehand lasso instead of a box when dragging around keys (remembered on this device). */
+  private lassoOn = (() => { try { return localStorage.getItem('2dope.motion.lasso') === '1'; } catch { return false; } })();
+  private readonly lassoSvg = (() => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'mlasso'); svg.setAttribute('aria-hidden', 'true');
+    svg.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+    return svg;
+  })();
+  private readonly lassoBtn: HTMLButtonElement;
   private readonly spanEl = el('div', { class: 'mkspan', title: 'The selected keys. Drag an end to stretch or squeeze their timing.' });
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pinch: { dist: number; cell: number } | null = null;
@@ -189,6 +199,11 @@ export class MotionPanel {
     this.fpsSel.addEventListener('change', () => app.setFps(Number(this.fpsSel.value)));
     this.multiBtn = btn('Select', 'Tap layers or keyframes to pick several (to group, stagger, ease or stretch them). On a touch screen, drag across keys to box them while this is on', () => {
       this.ed.multiSelect = !this.ed.multiSelect; this.update();
+    });
+    this.lassoBtn = btn('Lasso', 'Drag a free shape around keyframes to select them, instead of a box. Alt-drag draws a lasso once without turning this on', () => {
+      this.lassoOn = !this.lassoOn;
+      try { localStorage.setItem('2dope.motion.lasso', this.lassoOn ? '1' : '0'); } catch { /* storage unavailable */ }
+      this.update();
     });
     const menu = (label: string, title: string, icon: string, items: () => CtxItem[]) => {
       const b = btn(label, title, () => {
@@ -310,7 +325,7 @@ export class MotionPanel {
     });
     this.stretchBtn = btn('Stretch…', 'Stretch or squeeze the timing of the selected keys (from the first one). Or drag an end of the orange span on the ruler.', () => void this.askStretch());
     ease.append(...this.sideBtns, this.curveSel, this.stretchBtn);
-    const workspace = row(filter, this.animatedBtn, this.multiBtn, this.autoBtn, this.selectionInfo);
+    const workspace = row(filter, this.animatedBtn, this.multiBtn, this.lassoBtn, this.autoBtn, this.selectionInfo);
     workspace.classList.add('motion-workspace-tools');
     const rowC = row(
       group(this.startBtn, this.camBtn, this.fpsSel), ease,
@@ -418,8 +433,9 @@ export class MotionPanel {
     this.camBtn.setAttribute('aria-pressed', String(ed.throughCamera));
     this.camBtn.hidden = !ed.hasCamera();
     this.multiBtn.setAttribute('aria-pressed', String(this.ed.multiSelect));
+    this.lassoBtn.setAttribute('aria-pressed', String(this.lassoOn));
     // on a touch screen a finger drag scrolls the timeline; in Select mode it draws a box around keys
-    this.grid.classList.toggle('picking', this.ed.multiSelect);
+    this.grid.classList.toggle('picking', this.ed.multiSelect || this.lassoOn);
     this.animatedBtn.setAttribute('aria-pressed', String(this.animatedOnly));
     this.effectsBtn.disabled = ed.primary?.kind !== 'drawings' && ed.primary?.kind !== 'comp';
     this.compName.textContent = c.name;
@@ -1692,7 +1708,7 @@ export class MotionPanel {
     }
     // a property row's empty track: drag a box around keys to select them (a tap still moves the playhead)
     if (t.closest('.mrow.prop') && t.closest('.mright')) {
-      this.drag = { kind: 'box', x0: e.clientX, y0: e.clientY, add: e.shiftKey || e.ctrlKey || e.metaKey || this.ed.multiSelect, moved: false, frame: this.frameAtX(e.clientX) };
+      this.drag = { kind: 'box', x0: e.clientX, y0: e.clientY, add: e.shiftKey || e.ctrlKey || e.metaKey || this.ed.multiSelect, moved: false, frame: this.frameAtX(e.clientX), ...(this.lassoOn || e.altKey ? { lasso: [{ x: e.clientX, y: e.clientY }] } : {}) };
       capture(this.grid, e.pointerId);
       return;
     }
@@ -1721,6 +1737,14 @@ export class MotionPanel {
     if (d.kind === 'box') {
       if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG) return;
       d.moved = true;
+      if (d.lasso) {
+        if (!extendLasso(d.lasso, { x: e.clientX, y: e.clientY })) return;
+        const g = this.grid.getBoundingClientRect();
+        this.lassoSvg.setAttribute('width', String(g.width)); this.lassoSvg.setAttribute('height', String(g.height));
+        this.lassoSvg.firstElementChild!.setAttribute('d', lassoPath(d.lasso, g.left, g.top));
+        if (this.lassoSvg.parentElement !== this.grid) this.grid.append(this.lassoSvg);
+        return;
+      }
       const g = this.grid.getBoundingClientRect(), x = Math.min(d.x0, e.clientX), y = Math.min(d.y0, e.clientY);
       Object.assign(this.boxEl.style, { left: `${x - g.left}px`, top: `${y - g.top}px`, width: `${Math.abs(e.clientX - d.x0)}px`, height: `${Math.abs(e.clientY - d.y0)}px` });
       if (this.boxEl.parentElement !== this.grid) this.grid.append(this.boxEl);
@@ -1777,10 +1801,12 @@ export class MotionPanel {
     }
     if (d.kind === 'box') {
       this.boxEl.remove();
+      this.lassoSvg.remove();
       if (cancelled) return;
       if (!d.moved) { if (!d.add) this.ed.clearKeys(); this.app.setFrame(d.frame); return; }
       const box = { l: Math.min(d.x0, e.clientX), r: Math.max(d.x0, e.clientX), t: Math.min(d.y0, e.clientY), b: Math.max(d.y0, e.clientY) };
-      const hits = [...this.grid.querySelectorAll<HTMLElement>('[data-key]')].filter((k) => { const q = k.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; return x >= box.l && x <= box.r && y >= box.t && y <= box.b; });
+      const lasso = d.lasso;
+      const hits = [...this.grid.querySelectorAll<HTMLElement>('[data-key]')].filter((k) => { const q = k.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; return lasso ? insideLasso(x, y, lasso) : x >= box.l && x <= box.r && y >= box.t && y <= box.b; });
       this.ed.selectKeys(hits.map((k) => { const [layer, prop, f] = k.dataset.key!.split('|'); return { layer: layer!, prop: prop as PropKey, f: Number(f) }; }), d.add);
       return;
     }

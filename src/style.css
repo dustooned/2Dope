@@ -5960,6 +5960,8 @@ body.ws-board.ui-full:not(.ui-hidden):not(.presenting) .bub-modes, body.ws-board
 
 /* Motion: box-select keys and the selected keys' span (drag an end to stretch their timing) */
 .mbox { position: absolute; z-index: 20; border: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); pointer-events: none; }
+.mlasso { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; overflow: visible; }
+.mlasso path { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; }
 .mkspan { position: absolute; bottom: 1px; height: 14px; min-width: 2px; z-index: 6; border-radius: 7px; background: color-mix(in srgb, #ff9f1a 35%, transparent); border: 1px solid #ff9f1a; display: flex; align-items: center; justify-content: center; }
 .mkspan .mklabel { font-size: var(--text-xs); line-height: 1; white-space: nowrap; pointer-events: none; color: var(--text); padding: 0 12px; overflow: hidden; }
 .mkspan .mkgrip { position: absolute; top: -6px; width: 14px; height: 24px; border-radius: 5px; background: #ff9f1a; cursor: ew-resize; touch-action: none; }

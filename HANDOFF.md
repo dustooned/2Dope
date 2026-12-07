@@ -1,8 +1,22 @@
 # 2Dope maintenance handoff
 
-## Separate X/Y, scrub wheel, tilt + dual brush, trace to vector (2026-12-06, not committed)
+## Lasso keyframes in Motion (2026-12-06, not committed)
 
-Uncommitted working-tree changes; nothing pushed.
+- `core/lasso.ts`: `insideLasso` (even–odd), `extendLasso` (skips moves under 3 px),
+  `lassoPath`. Tests: `core/lasso.test.ts`.
+- `ui/motion.ts`: a **Lasso** toggle next to Select (stored in `2dope.motion.lasso`). The
+  existing `box` drag carries an optional `lasso` point list when Lasso is on or Alt is held;
+  an SVG `.mlasso` overlay draws it, and on release keys whose centres fall inside are
+  selected (Shift/Ctrl/Select still add). With Lasso on, `.mgrid.picking` lets a finger draw.
+- Manual paragraph and UPDATES entry added.
+- Checks: `vitest` 137 files, 1143 passed, 1 skipped; build passed. In the 2dope-test
+  preview, an L-shaped lasso on Position and Rotation rows selected position 4 and 8 and
+  rotation 4 but not rotation 8 in the notch. With Lasso off the box still selected all four.
+  The overlay was drawn in the grid at the pointer position and removed on release.
+- Not checked: a real finger or Apple Pencil drawing the lasso; lasso on layer rows (bars) —
+  it selects keys only, like the box.
+
+## Separate X/Y, scrub wheel, tilt + dual brush, trace to vector (2026-12-06, pushed in 3014fa7)
 
 - **Separate X / Y keys (schema 21).** `Prop.split?: [Prop<number>, Prop<number>]` in
   `core/anim.ts`; `splitProp`/`joinProp`/`keyFrames`/`mapAxes`/`mapVec`, and every key
@@ -35,7 +49,7 @@ Uncommitted working-tree changes; nothing pushed.
 - **Gaps:** the canvas motion path is not drawn or draggable while Position is split; no
   physical pen test of tilt; ABR dual brushes not parsed; Procreate combine modes other than
   Normal not reproduced; trace has no threshold/tolerance UI and works on Line only (Fill is
-  left as is); timeline lasso and colour-label chips in Motion's layer menu not done.
+  left as is); colour-label chips in Motion's layer menu not done.
 
 ## Public accessibility page at /ada (2026-12-06)
 
