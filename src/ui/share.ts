@@ -26,6 +26,7 @@ import { el } from './dom';
 import { exportArt } from './starterart';
 import { outputSize, sampling, type RasterOutput } from '../io/outputsize';
 import { holdModal, type ModalHold } from './modalpanel';
+import { setCalmEffects, strobeWarnings } from '../core/effects';
 
 const VIDEO_KEY = '2dope.video-export';
 const KIND_KEY = '2dope.share.kind';
@@ -296,7 +297,9 @@ export class ShareView {
     const tick = () => {
       if (this.root.hidden) return;
       if (this.kind === 'sprite' && this.spriteClock && !this.abort) { const f = this.spriteFrame; if (f !== this.app.frame) this.app.setFrame(f); }
-      this.draw();
+      // Display → Calm flashing effects holds the preview's random patterns too; the export itself is unchanged
+      setCalmEffects(this.app.display.flashing === 'calm' ? Math.ceil(this.app.project.fps / 2) : 0);
+      try { this.draw(); } finally { setCalmEffects(0); }
       this.syncTransport();
       this.raf = requestAnimationFrame(tick);
     };
@@ -466,6 +469,16 @@ export class ShareView {
     guide.append(el('p', { class: 'hint' }, target.hint));
     if (target.url) guide.append(el('a', { href: target.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open import guide ↗'));
     s.append(targetRow, guide);
+    // photosensitive safety (WCAG 2.3.1): say which effects can strobe before anything is exported
+    const p = this.app.project, strobes = strobeWarnings(p.comps, (exportComp(p) ?? p.comp).id);
+    if (strobes.length) {
+      const note = el('div', { class: 'share-flash-warning', role: 'note', 'aria-label': 'Flashing warning' });
+      note.append(el('strong', {}, '⚠ Flashing warning'), el('p', {}, 'Fast flashing can trigger seizures in some viewers. These effects change more than 3 times a second:'));
+      const list = el('ul');
+      for (const w of strobes.slice(0, 6)) list.append(el('li', {}, `${w.effect} on “${w.layer}”: ${w.perSecond} times a second.`));
+      note.append(list, el('p', { class: 'hint' }, 'Lower its Strength, slow it down with Changes in the effect’s Advanced options, or put a flashing warning at the start of your video when you share it.'));
+      s.append(note);
+    }
     const primary: Kind[] = target.kinds.length ? target.kinds : this.prevWs === 'board' ? PURPOSE_EXPORTS.board : this.app.project.purpose ? PURPOSE_EXPORTS[this.app.project.purpose] : ['video', 'gif', 'picture', 'backup'];
     const formats = el('div', { class: 'share-formats', role: 'radiogroup', 'aria-label': 'Export format' });
     const grid = el('div', { class: 'share-kinds' });

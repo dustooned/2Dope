@@ -18,7 +18,8 @@ export class MarkerControl {
     const app = this.app, here = markerAt(app.project.comp.markers, app.frame);
     setLabel(this.button, 'Marker');
     this.button.title = here ? `Marker here: ${here.name}. Rename, delete or jump to another.` : 'Name this frame with a marker, or jump to one';
-    this.button.setAttribute('aria-label', here ? `Markers. This frame: ${here.name}` : 'Markers');
+    // starts with the visible word "Marker" (WCAG 2.5.3)
+    this.button.setAttribute('aria-label', here ? `Marker list. This frame: ${here.name}` : 'Marker list');
     this.button.dataset.active = String(!!here);
     this.button.disabled = app.strokeActive;
   }

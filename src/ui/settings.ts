@@ -7,6 +7,7 @@ import { switchRow } from './controls';
 import { AUTOHIDE_CHOICES, readAutoHide } from '../core/autohide';
 import { workspaceSettings } from './workspacesettings';
 import { commandPrefs, controlInfo, setHidden } from './commands';
+import { deviceReducesMotion, TEXT_SCALES, textScaleLabel, type DisplayPrefs, type TextScale } from '../core/display';
 import { PROFILE_LIMIT, STUDENT_CONTROLS, STUDENT_PROFILES_KEY, STUDENT_TOOLS, profileName, readStudentProfiles, readStudentSetup, readStudentUI, type StudentSetup } from '../core/studentprefs';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => {
@@ -15,7 +16,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
 
 /** The pages, in the order of the list. Titles inside the pages keep their old wording. */
 export const SETTINGS_PAGES = [
-  ['profiles', 'Profiles'], ['interface', 'Interface'], ['tools', 'Tools and controls'], ['drawing', 'Drawing'],
+  ['profiles', 'Profiles'], ['interface', 'Interface'], ['display', 'Display'], ['tools', 'Tools and controls'], ['drawing', 'Drawing'],
   ['quickmenu', 'QuickMenu'], ['gestures', 'Gestures'], ['pen', 'Pen and tablet'], ['workspaces', 'Workspace layout'],
 ] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number][0];
@@ -123,6 +124,22 @@ export class AppSettingsUI {
     // device-only keyboard access, like auto-hide: choosing a profile leaves it alone
     const tabFocus = switchRow({ id: 'set-tabfocus', label: 'Tab moves between controls', help: 'For keyboard and screen reader use', checked: this.app.tabMovesFocus });
     levelSection.append(pref(tabFocus.row, 'interface.tabFocus'), el('p', 'menu-note', 'Off: Tab moves between controls while you use the keyboard, and opens Quick Animate after you draw or click. On: Tab always moves between controls; Quick Animate stays on the Quick button and as a QuickMenu action. This option applies to this browser/device.'));
+    // device-only display needs (low vision, motion and flashing): choosing a profile leaves them alone
+    const shown = this.app.display;
+    const displaySection = el('section', 'settings-display');
+    const sizeRow = el('label', 'app-settings-field'), textSize = el('select'); textSize.setAttribute('aria-label', 'Text size');
+    for (const s of TEXT_SCALES) { const o = el('option', '', s === 1 ? '100% (standard)' : textScaleLabel(s)); o.value = String(s); textSize.append(o); }
+    textSize.value = String(shown.textScale); sizeRow.append(el('span', '', 'Text size'), textSize);
+    const contrast = switchRow({ id: 'set-contrast', label: 'High contrast', help: 'Brighter text, borders and focus rings', checked: shown.contrast });
+    const motion = switchRow({ id: 'set-reducemotion', label: 'Reduce motion', help: deviceReducesMotion() ? 'Your device already asks for less motion' : 'Stops interface animations and smooth glides', checked: shown.motion === 'reduce' });
+    const calm = switchRow({ id: 'set-calmflash', label: 'Calm flashing effects', help: 'Hold TV, Glitch and Shake to 2 changes a second while you work', checked: shown.flashing === 'calm' });
+    displaySection.append(el('h3', '', 'Display'),
+      pref(sizeRow, 'display.textSize'), el('p', 'menu-note', 'Makes the text in menus, settings, the manual, Share and messages bigger. Pinch zoom and your browser’s zoom (Ctrl or ⌘ and +) still make everything bigger.'),
+      pref(contrast.row, 'display.contrast'),
+      pref(motion.row, 'display.reduceMotion'), el('p', 'menu-note', 'Playback and your animation are not changed.'),
+      pref(calm.row, 'display.calmFlashing'), el('p', 'menu-note', 'Only on screen: exports and shared videos keep the effect as you made it. Share warns you when an effect flashes more than 3 times a second.'),
+      el('p', 'menu-note', 'These options apply to this browser/device. Student profiles do not include them.'));
+    const readDisplayDraft = (): DisplayPrefs => ({ textScale: Number(textSize.value) as TextScale, contrast: contrast.checked, motion: motion.checked ? 'reduce' : 'device', flashing: calm.checked ? 'calm' : 'show' });
     section.setAttribute('aria-labelledby', 'quickmenu-settings-title');
     const h = el('summary', '', 'QuickMenu'); h.id = 'quickmenu-settings-title';
     section.append(h, el('p', 'menu-note', 'Choose six actions, clockwise from the top. Tap QuickMenu or press Q in Draw and Animate. Preferences apply to this browser/device.'));
@@ -151,7 +168,7 @@ export class AppSettingsUI {
     gestures.append(pref(gestureBtn, 'gestures.controls'), restore('Restore ruler gesture default', () => { rangeGesture.checked = defaults.rangeGesture; }));
     // one page each; every control exists from the start, so the draft and Apply see all of them
     const content: Record<SettingsPage, HTMLElement> = {
-      profiles: profileSection, interface: levelSection, tools: toolsSection, drawing: options,
+      profiles: profileSection, interface: levelSection, display: displaySection, tools: toolsSection, drawing: options,
       quickmenu: section, gestures, pen: pen.section, workspaces: workspace.section,
     };
     for (const s of [toolsSection, options, section, gestures, workspace.section]) asPage(s);
@@ -241,6 +258,7 @@ export class AppSettingsUI {
       this.app.setPenPrefs(pen.read());
       this.app.setAutoHide(readAutoHide(autoHide.value));
       this.app.setTabMovesFocus(tabFocus.checked);
+      this.app.setDisplay(readDisplayDraft());
       this.apply(setup.quickMenu); done();
     });
     close.addEventListener('click', done); cancel.addEventListener('click', done);

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>2Dope</title>
     <meta name="theme-color" content="#1d1d22" />
@@ -12,8 +12,8 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <button type="button" id="dock" class="dock" data-icon="menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu: files, view, interface">Menu</button>
-    <div id="menu" class="menu" role="menu" hidden>
+    <button type="button" id="dock" class="dock" data-icon="menu" aria-label="Menu" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false" title="Menu: files, view, interface">Menu</button>
+    <div id="menu" class="menu" role="dialog" aria-label="Menu" hidden>
       <img class="menu-logo" src="/logo.svg" alt="" width="40" height="40" />
       <!-- UX plan step 3: three big actions, the project's files, then four groups that open in place -->
       <div class="menu-big">
@@ -157,7 +157,7 @@
         <div id="splitter" class="splitter" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the timeline (double-tap to reset)" tabindex="0"></div>
         <section id="strip" class="strip" aria-label="Flipbook"></section>
         <section id="board" class="board" aria-label="Storyboard"></section>
-        <section id="motion" class="motion" aria-label="Layers and keyframes"></section>
+        <section id="motion" class="motion" aria-label="Motion timeline"></section>
       </div>
       <aside id="panel" class="panel" aria-label="Side panel">
         <div class="tabs" role="tablist">

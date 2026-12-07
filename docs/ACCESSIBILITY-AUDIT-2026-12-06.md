@@ -122,19 +122,19 @@ and flash risk were checked by hand in the in-app browser and in `core/effects.t
    to the Share button on close. Check other full-screen panels for the same pattern.
 3. **Done 2026-12-06 (local), see HANDOFF.** Contrast: change the primary button (dark text on `#ff5a8a`, or a darker accent), the
    `#858591` hints and `.flip-kind`.
-4. Add a Display page in Settings: UI/text scale (then remove `maximum-scale=1,
+4. **Done 2026-12-06 (local), see HANDOFF.** Add a Display page in Settings: UI/text scale (then remove `maximum-scale=1,
    user-scalable=no`), high contrast plus `forced-colors` styles, and an in-app Reduce
    motion switch.
-5. Focus rings on the two brush sliders and the Motion region/separator. Add
+5. **Done 2026-12-06 (local), see HANDOFF.** Focus rings on the two brush sliders and the Motion region/separator. Add
    `aria-valuenow`/`valuetext` to the splitter, `.mleft-grip` and `.flip-handle`. Fix the
    board-cards and `#menu` role structure.
-6. Label in Name: make aria-labels start with the visible word (Markers, New layer, etc.).
-7. Make Timing/Motion targets at least 24px (or add spacing): rail fold, Hide, Drawing,
+6. **Done 2026-12-06 (local), see HANDOFF.** Label in Name: make aria-labels start with the visible word (Markers, New layer, etc.).
+7. **Done 2026-12-06 (local), see HANDOFF.** Make Timing/Motion targets at least 24px (or add spacing): rail fold, Hide, Drawing,
    Hold, the thin sliders and the column grip.
-8. Flash warning on export and a reduce-flashing preview.
-9. Canvas: an `aria-describedby` status giving frame, layer and tool, announced on focus.
+8. **Done 2026-12-06 (local), see HANDOFF.** Flash warning on export and a reduce-flashing preview.
+9. **Done 2026-12-06 (local), see HANDOFF.** Canvas: an `aria-describedby` status giving frame, layer and tool, announced on focus.
    Add an `<h1>` (visually hidden is fine) and a skip link to the canvas.
-10. Paperwork: an Accessibility Statement page with a contact, and an ACR/VPAT built from
+10. **Done 2026-12-06 (local), see HANDOFF.** Paperwork: an Accessibility Statement page with a contact, and an ACR/VPAT built from
     this report.
 
 ## Still not covered

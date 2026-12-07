@@ -38,7 +38,7 @@ await check('Motion keeps transport, task menus and auto-key visible at Simple a
   for (const level of ['simple', 'full'] as const) {
     bubbles.setLevel(level, false); refresh();
     expect(!!document.querySelector('.motion-transport')?.getClientRects().length && !document.querySelector<HTMLElement>('.bub-ctx')?.textContent, 'transport missing or duplicated settings');
-    for (const name of ['New Motion layer', 'Motion assets', 'Graph', 'Layer actions', 'Motion tools', 'Motion view options', 'Auto-key']) {
+    for (const name of ['New layer in Motion', 'Motion assets', 'Graph', 'Layer actions', 'Animation tools', 'Motion view options', 'Auto-key']) {
       const control = button(name, document.querySelector('.mbar')!);
       expect(control.getClientRects().length && control.querySelector('svg[aria-hidden=true]'), `${name} or its icon is hidden`);
     }
@@ -46,7 +46,7 @@ await check('Motion keeps transport, task menus and auto-key visible at Simple a
   bubbles.setLevel('simple', false); refresh();
 });
 await check('Animation assistants explain unavailable key actions through disabled entries', () => {
-  app.editor.keys.clear(); click('Motion tools'); expect(button('Wiggle…', menu()).disabled && button('Delete selected keys', menu()).disabled, 'empty selection can modify keys'); closeContextMenu();
+  app.editor.keys.clear(); click('Animation tools'); expect(button('Wiggle…', menu()).disabled && button('Delete selected keys', menu()).disabled, 'empty selection can modify keys'); closeContextMenu();
 });
 await check('Layer row actions use the same categorized menu and blending remains one Undo', async () => {
   const l = app.project.comp.layers[0]!; app.editor.select(l.id); refresh(); app.history.clear();

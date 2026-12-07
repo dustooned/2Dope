@@ -1,5 +1,31 @@
 # 2Dope maintenance handoff
 
+## iPad layer rename crash (2026-12-06, local, uncommitted)
+
+- Report: renaming a layer on any iPad crashes Safari once the keyboard shows.
+- Likely cause in the deployed build (`2273e8f`): `main.ts` had a `visualViewport` resize
+  handler that rewrote the viewport meta whenever the page scale went above 1. iPad Safari
+  in its default desktop mode ignores `maximum-scale`, so focusing the 13–14px rename field
+  zooms the page. That rewrite then resets the zoom while the field still has focus, which
+  zooms again, in a loop. `askText` also focused the field straight from the menu tap,
+  while the dialog was still opening.
+- The fix was already in the uncommitted working tree, mixed in with the a11y/Display work:
+  - the snap-back block was removed from `main.ts`;
+  - on iOS, `askText` (`ui/dialogs.ts`) does not focus the field: Cancel gets `autofocus`,
+    and the user taps the field to bring up the keyboard;
+  - the field is 16px (no focus zoom), and the touch dialog is fixed near the top;
+  - `modal.ts` gained `ModalAction.autofocus`;
+  - a Manual/UPDATES entry was added.
+
+  Every layer rename path (layercards, layerspop, motion, flipmode) goes through `askText`.
+- Added this session: `layerdelete.browser.ts` now waits after `app.undo()` in the two new
+  rename checks. Undo runs asynchronously, so they had failed with "Undo did not restore
+  the name".
+- Checks: `npm test` **1105 passed, 1 skipped**; build passed; `layerdelete` fixture
+  **11/11**, including the simulated-iPad rename check.
+- Not checked: a physical iPad. Nothing is committed or deployed. The fix depends on the
+  `main.ts`/`index.html` viewport changes that ship with the uncommitted a11y work.
+
 ## Colour contrast, audit fix #3 (2026-12-06, local)
 
 - `style.css`:

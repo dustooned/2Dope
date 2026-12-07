@@ -16,7 +16,7 @@ export class Splitter {
   private drag: { id: number; y: number; h: number } | null = null;
 
   constructor(
-    handle: HTMLElement,
+    private readonly handle: HTMLElement,
     private readonly column: HTMLElement,
     /** Which CSS variable the visible timeline reads, for the current workspace. */
     private readonly target: () => SplitTarget,
@@ -50,6 +50,8 @@ export class Splitter {
       e.stopPropagation();
       this.set(this.current() + (e.key === 'ArrowUp' ? 24 : -24));
     });
+    // a focusable separator is a slider to screen readers: it needs its value (WCAG 4.1.2)
+    handle.addEventListener('focus', () => this.sync());
     handle.addEventListener('dblclick', () => {
       const t = this.target();
       if (t.def !== null) { this.set(t.def); return; }
@@ -57,6 +59,17 @@ export class Splitter {
       try { localStorage.removeItem(this.key()); } catch { /* optional */ }
     });
     this.restore();
+  }
+
+  /** Keep aria-valuenow/min/max/valuetext in step with the size, in CSS pixels. */
+  sync(): void {
+    const t = this.target();
+    const max = t.max ?? Math.max(t.min + 40, this.column.clientHeight - 220);
+    const now = Math.round(Math.max(t.min, Math.min(max, this.current())));
+    this.handle.setAttribute('aria-valuemin', String(t.min));
+    this.handle.setAttribute('aria-valuemax', String(Math.round(max)));
+    this.handle.setAttribute('aria-valuenow', String(now));
+    this.handle.setAttribute('aria-valuetext', `${now} pixels tall`);
   }
 
   private key(): string {
@@ -76,6 +89,7 @@ export class Splitter {
     const max = t.max ?? Math.max(t.min + 40, this.column.clientHeight - 220);
     const v = Math.round(Math.max(t.min, Math.min(max, h)));
     document.body.style.setProperty(t.name, `${v}px`);
+    this.sync();
     try {
       localStorage.setItem(this.key(), String(v));
     } catch {
@@ -92,5 +106,6 @@ export class Splitter {
     } catch {
       // default
     }
+    this.sync();
   }
 }

@@ -1,4 +1,4 @@
-/** Every layer in Draw's and Animate's Layers panel can be deleted, the other layers of the shot too. */
+/** Rename and delete layers from Draw's and Animate's Layers panel. */
 import { App } from '../app';
 import { Project } from '../core/project';
 import { defaultCaption } from '../lettering/spec';
@@ -65,6 +65,59 @@ await check('Hold or right-click a row opens the same menu', async () => {
   expect(menuItem('Delete layer') && menuItem('Rename') && menuItem('Duplicate'), 'context menu incomplete');
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait();
   void group;
+});
+
+const openRename = (name: string) => {
+  row(name)!.querySelector<HTMLButtonElement>('.lc-other-more')!.click();
+  menuItem('Rename')!.click();
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!;
+  return { dialog, input: dialog.querySelector<HTMLInputElement>('input')! };
+};
+
+await check('Desktop rename selects the current name and Return commits it', async () => {
+  const { input } = openRename('Sky');
+  expect(document.activeElement === input && input.selectionStart === 0 && input.selectionEnd === 3, 'name was not selected');
+  input.value = 'Clouds';
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  await wait();
+  expect(names().includes('Clouds'), 'Return did not rename the layer');
+  app.undo(); await wait();
+  expect(names().includes('Sky'), 'Undo did not restore the name');
+});
+
+await check('iPad-style rename waits for text-field focus and supports Cancel, Rename and Undo', async () => {
+  // iPadOS can report a desktop user agent and a Mac platform when requesting desktop websites.
+  Object.defineProperties(navigator, {
+    platform: { configurable: true, value: 'MacIntel' },
+    maxTouchPoints: { configurable: true, value: 5 },
+  });
+  try {
+    const focusTargets: EventTarget[] = [];
+    const recordFocus = (e: FocusEvent) => { if (e.target) focusTargets.push(e.target); };
+    document.addEventListener('focusin', recordFocus);
+    const prompt = openRename('Sky');
+    document.removeEventListener('focusin', recordFocus);
+    const cancel = prompt.dialog.querySelector<HTMLButtonElement>('button[autofocus]')!;
+    expect(document.activeElement === cancel && !focusTargets.includes(prompt.input), 'the text field took focus during opening');
+    expect(getComputedStyle(prompt.input).fontSize === '16px' && prompt.dialog.getBoundingClientRect().top <= 24, 'the input should be keyboard-safe and near the top');
+    prompt.input.focus();
+    prompt.input.value = 'Discard this';
+    cancel.click();
+    await wait();
+    expect(names().includes('Sky') && !prompt.dialog.isConnected, 'Cancel changed the name or left the dialog open');
+
+    const { dialog, input } = openRename('Sky');
+    input.focus();
+    input.value = 'Clouds';
+    dialog.querySelector<HTMLButtonElement>('button.primary')!.click();
+    await wait();
+    expect(names().includes('Clouds') && !dialog.isConnected, 'Rename did not commit and close');
+    app.undo(); await wait();
+    expect(names().includes('Sky'), 'Undo did not restore the name');
+  } finally {
+    Reflect.deleteProperty(navigator, 'platform');
+    Reflect.deleteProperty(navigator, 'maxTouchPoints');
+  }
 });
 
 await check('A layer inside a group: ⋯ Delete removes it from the group without going inside, and Undo brings it back', async () => {

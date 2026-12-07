@@ -52,6 +52,7 @@ import { firstRunPending, showFirstRun } from './ui/firstrun';
 import { TimeLapse } from './ui/timelapse';
 import type { SampleId } from './io/samples';
 import { Splitter } from './ui/splitter';
+import { wireCanvasAccess } from './ui/canvasdesc';
 import { NewProjectUI } from './ui/newdialog';
 import { Quick } from './ui/quick';
 import { QuickMenu } from './ui/quickmenu';
@@ -70,6 +71,7 @@ import { ColorPanel } from './ui/colorpanel';
 import { BrushLibrary } from './ui/brushlib';
 import { showContextMenu, closeContextMenu } from './ui/contextmenu';
 import { SHAPE_CHOICES } from './core/quickshape';
+import { applyDisplay } from './core/display';
 
 const $ = <T extends HTMLElement>(sel: string) => {
   const e = document.querySelector<T>(sel);
@@ -84,6 +86,7 @@ const chain = (prev: () => void, extra: () => void) => () => {
 };
 
 const app = new App($<HTMLCanvasElement>('#canvas'), $('#stage'));
+applyDisplay(app.display); // text size, contrast, motion: this device's Display settings
 /** Panels that open on request load their code the first time (a smaller first download). */
 const lazy = <T>(load: () => Promise<T>): (() => Promise<T>) => {
   let pending: Promise<T> | null = null;
@@ -763,24 +766,11 @@ app.onFrameChange = chain(app.onFrameChange, () => {
   if (app.workspace === 'motion') motion.update();
 });
 app.onToolChange = chain(app.onToolChange, () => quick.update());
-// The app zooms its own canvas; if Safari ever zooms the whole page (a double-tap that slipped
-// through), snap it back: re-applying the viewport tag resets the page scale on iOS.
-{
-  const vv = window.visualViewport;
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  if (vv && meta) {
-    const base = meta.content;
-    let timer = 0;
-    vv.addEventListener('resize', () => {
-      if (vv.scale <= 1.01) return;
-      clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        meta.content = `${base}, minimum-scale=1`;
-        setTimeout(() => (meta.content = base), 60);
-      }, 120);
-    });
-  }
-}
+// screen readers: skip link, page heading and a described canvas (mode, frame, layer, tool)
+const updateCanvasDesc = wireCanvasAccess(app, $('#canvas'));
+app.onFrameChange = chain(app.onFrameChange, updateCanvasDesc);
+app.onToolChange = chain(app.onToolChange, updateCanvasDesc);
+app.onWorkspaceChange = chain(app.onWorkspaceChange, updateCanvasDesc);
 // Draw's flipbook: frames as pages on tracks under the canvas; Draw's default view.
 const flipMode = new FlipMode(app, $('#stage'));
 // Reference: a floating window of pictures to draw from, or the whole canvas

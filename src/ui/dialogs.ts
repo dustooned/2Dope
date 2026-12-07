@@ -1,3 +1,4 @@
+import { readDevice } from '../core/device';
 import { el } from './dom';
 import { openModal, type ModalHandle } from './modal';
 /** Small dialogs that work the same on iPad and desktop (window.prompt is awkward on touch). */
@@ -15,14 +16,21 @@ function ownKeys(input: HTMLElement, onEnter: () => void): void {
 
 /** Ask for a line of text. Resolves to null when cancelled. */
 export function askText(title: string, value = '', okLabel = 'OK', description?: string): Promise<string | null> {
-  const input = el('input', { type: 'text', maxlength: '80', value, 'aria-label': title, class: 'textbox' });
+  const tapToEdit = readDevice().ios;
+  const input = el('input', { type: 'text', maxlength: '80', value, 'aria-label': title, class: 'textbox', enterkeyhint: 'done' });
   const content: Node[] = [];
   if (description) { content.push(el('p', {}, description)); input.setAttribute('aria-description', description); }
   content.push(input);
-  const modal: ModalHandle<'cancel' | 'ok'> = openModal({ title, className: 'small', content, actions: [{ id: 'cancel', label: 'Cancel' }, { id: 'ok', label: okLabel, primary: true }] });
+  // Give the iPad keyboard its own user gesture after the dialog is on screen.
+  const modal: ModalHandle<'cancel' | 'ok'> = openModal({
+    title, ariaLabel: title, className: tapToEdit ? 'small text-prompt text-prompt-touch' : 'small text-prompt', content,
+    actions: [{ id: 'cancel', label: 'Cancel', autofocus: tapToEdit }, { id: 'ok', label: okLabel, primary: true }],
+  });
   ownKeys(input, () => modal.close('ok'));
-  input.focus();
-  input.select();
+  if (!tapToEdit) {
+    input.focus({ preventScroll: true });
+    input.select();
+  }
   return modal.done.then((id) => (id === 'ok' ? input.value : null));
 }
 

@@ -84,7 +84,7 @@ let baseline = pixels(render(13));
 
 await check('Motion → New layer → Timecode adds one layer on top for the whole shot, one Undo step', async () => {
   const before = app.project.comp.layers.length, undo = app.history.peekUndo();
-  const add = [...document.querySelectorAll<HTMLButtonElement>('#motion button')].find((b) => b.getAttribute('aria-label') === 'New Motion layer');
+  const add = [...document.querySelectorAll<HTMLButtonElement>('#motion button')].find((b) => b.getAttribute('aria-label') === 'New layer in Motion');
   expect(add, 'no New layer menu'); add!.click(); await wait();
   const item = [...document.querySelectorAll<HTMLButtonElement>('.ctxmenu button')].find((b) => b.textContent?.trim() === 'Timecode');
   expect(item, 'New layer menu has no Timecode'); item!.click(); await wait(120);

@@ -306,13 +306,15 @@ export class FlipMode {
       const vis = this.shows(l);
       const row = el('div', { class: `flip-track${this.owns(l) ? ' active' : ''}${vis ? '' : ' off'}`, 'data-id': l.id, 'data-kind': kind });
       const layersNote = isPainted(l) ? ` (${groupOf(p.comp.layers, l.id).length} layers per frame; double-tap a frame to paint it)` : '';
-      const eye = el('button', { type: 'button', class: 'flip-eye', 'aria-pressed': String(vis), title: `${l.name}${layersNote}: tap to ${vis ? 'hide' : 'show'}, hold for track options`, 'aria-label': `${vis ? 'Hide' : 'Show'} ${l.name}` });
+      const kindText = isPainted(l) ? `Painted · ${groupOf(p.comp.layers, l.id).length}` : KIND_NAME[kind];
+      // named by its visible text (WCAG 2.5.3); pressed means the track shows
+      const eye = el('button', { type: 'button', class: 'flip-eye', 'aria-pressed': String(vis), title: `${l.name}${layersNote}: tap to ${vis ? 'hide' : 'show'}, hold for track options`, 'aria-label': `${l.name} ${kindText}` });
       // a colour tag wins over the kind's colour, on the header bar and the track's cels
       if (l.label) row.style.setProperty('--kind', TAGS[l.label % TAGS.length]!);
       if (l.label) eye.style.setProperty('--tag', TAGS[l.label % TAGS.length]!);
       if (l.clip) row.classList.add('clip');
       if (l.mask) row.classList.add('masked');
-      eye.append(el('span', { class: 'flip-check', 'aria-hidden': 'true' }, vis ? '✓' : ''), el('span', { class: 'flip-name' }, l.name), el('span', { class: 'flip-kind' }, isPainted(l) ? `Painted \u00b7 ${groupOf(p.comp.layers, l.id).length}` : KIND_NAME[kind]));
+      eye.append(el('span', { class: 'flip-check', 'aria-hidden': 'true' }, vis ? '✓' : ''), el('span', { class: 'flip-name' }, l.name), el('span', { class: 'flip-kind' }, kindText));
       eye.addEventListener('click', () => { if (this.dragged) { this.dragged = false; return; } app.setTrackVisible(l.id, !vis); });
       this.wireTrackDrag(eye, row, l.id);
       attachContextMenu(eye, () => this.trackMenu(l, eye));

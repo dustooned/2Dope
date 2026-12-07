@@ -18,6 +18,8 @@ export interface ModalAction<Id extends string = string> {
   primary?: boolean;
   /** Styles the button as destructive (`.danger`). */
   danger?: boolean;
+  /** Receives native dialog focus when it opens. */
+  autofocus?: boolean;
   /** Runs on click before the dialog closes. Return false to keep it open (validation, async work). */
   run?: () => boolean | void;
 }
@@ -95,6 +97,7 @@ export function openModal<Id extends string = string>(options: ModalOptions<Id>)
     for (const a of options.actions) {
       const cls = a.danger ? 'danger' : a.primary ? 'primary' : '';
       const b = el('button', cls ? { type: 'button', class: cls } : { type: 'button' }, a.label);
+      if (a.autofocus) b.setAttribute('autofocus', '');
       b.addEventListener('click', () => { if (a.run?.() !== false) close(a.id); });
       buttons[a.id] = b;
       foot.append(b);

@@ -8,7 +8,7 @@ const SEEN_KEY = '2dope.updates.seen';
 
 function block(b: Block): HTMLElement {
   if (typeof b === 'string') return el('p', {}, b);
-  if ('tip' in b) return el('p', { class: 'man-tip' }, b.tip);
+  if ('tip' in b) { const p = el('p', { class: 'man-tip' }); p.append(...withDeveloperLinks(b.tip)); return p; }
   if ('figure' in b) {
     const f = el('figure', { class: 'man-fig' });
     f.innerHTML = FIGURES[b.figure]?.() ?? '';

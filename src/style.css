@@ -48,6 +48,7 @@ body {
   user-select: none;
   -webkit-touch-callout: none;
   overscroll-behavior: none;
+  touch-action: manipulation; /* pinch zoom allowed (WCAG 1.4.4); no double-tap zoom */
 }
 
 body {
@@ -1613,6 +1614,10 @@ dialog.small {
   font: inherit;
 }
 
+/* Keep the name and actions above the keyboard without moving the drawing workspace. */
+dialog.text-prompt-touch { position: fixed; inset: max(16px, env(safe-area-inset-top)) 0 auto; margin: 0 auto; }
+.text-prompt .textbox { min-height: 44px; font-size: 16px; -webkit-user-select: text; user-select: text; }
+
 .picklist {
   display: flex;
   flex-direction: column;
@@ -2702,6 +2707,8 @@ body.ws-time .panel {
 
 .vslider:focus-visible {
   border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .sidebar.compact {
@@ -6435,4 +6442,52 @@ body.ui-hidden .onstrip, body.presenting .onstrip, body.quick .onstrip { display
   .story-shot-context { gap: 4px; padding-inline: 4px; }
   .story-shot-context > span { font-size: 10px; }
   .story-selecting .bgrid-head .bgrid-tip { display: none; }
+}
+
+/* Accessibility (audit 2026-12-06): visible keyboard focus on resize grips and focusable regions (WCAG 2.4.7) */
+.mleft-grip:focus-visible, [role="region"][tabindex]:focus-visible, [role="separator"][tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Target size (WCAG 2.5.8): at least 24px for small controls. Grips keep their thin look; only the hit area grows. */
+.splitter { height: 24px; margin: -12px 0; }
+.mleft-grip { width: 24px; background: linear-gradient(90deg, transparent 11px, var(--line) 11px, var(--line) 13px, transparent 13px); }
+.mleft-grip:hover, .mleft-grip:focus-visible, .mleft-resizing .mleft-grip { background: linear-gradient(90deg, transparent 10px, var(--accent) 10px, var(--accent) 14px, transparent 14px); }
+.rail-tag { height: 26px; }
+.rail-tag .rail-btn, .rail-tag .rail-name, .rail-tag .rail-fold { height: 24px; min-height: 24px; }
+.rail-tag .rail-fold { min-width: 24px; }
+.xs-hold { height: 24px; min-height: 24px; line-height: 22px; }
+input.onion-opacity[type="range"] { min-height: 24px; }
+.frame-readout { min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
+/* Screen reader only text, and a skip link that appears when focused (WCAG 2.4.1) */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: fixed; z-index: 1000; left: 8px; top: -60px; padding: 10px 16px; border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+.skip-link:focus, .skip-link:focus-visible { top: 8px; outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* Share: flashing warning (WCAG 2.3.1) */
+.share-flash-warning { margin: 10px 0; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--key); background: color-mix(in srgb, var(--key) 12%, var(--panel)); color: var(--text); font-size: 13px; }
+.share-flash-warning strong { color: var(--key); }
+.share-flash-warning p, .share-flash-warning ul { margin: 6px 0 0; }
+.share-flash-warning ul { padding-left: 18px; }
+
+/* Display → Text size: reading surfaces scale; the canvas and timelines keep their size (pointer maths stays exact) */
+html.text-scaled :is(dialog, #menu, .share-side, .toasts, .ctx-tip) { zoom: var(--text-scale); }
+html.text-scaled dialog[open] { max-width: calc((100vw - 24px) / var(--text-scale)) !important; max-height: calc((100dvh - 24px) / var(--text-scale)) !important; }
+html.text-scaled #menu { max-height: calc((100dvh - 24px) / var(--text-scale)); overflow-y: auto; }
+
+/* Display → High contrast: brighter text and lines, solid focus rings (WCAG 1.4.11 and beyond AA) */
+html.high-contrast { --muted: #d0d0da; --line: #8a8a99; --text: #ffffff; --panel: #121216; --panel-2: #1c1c22; --bg: #0b0b0e; --state-text: #ffe3ec; }
+html.high-contrast :is(button, input, select, textarea, [role="slider"], [role="switch"]) { border-color: var(--line); }
+html.high-contrast :focus-visible { outline: 3px solid #ffffff !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px #000 !important; }
+html.high-contrast .hint, html.high-contrast .menu-note { color: var(--muted); opacity: 1; }
+
+/* Display → Reduce motion (device setting, on top of the system one) */
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+
+/* Windows High Contrast and other forced colours: keep controls, states and focus visible (WCAG 1.4.11) */
+@media (forced-colors: active) {
+  button, [role="button"], [role="switch"], [role="tab"], [role="slider"], select, input { border: 1px solid ButtonText; forced-color-adjust: auto; }
+  [aria-pressed="true"], [aria-checked="true"], [aria-current], [aria-selected="true"], .on, .active { outline: 2px solid Highlight; outline-offset: -2px; }
+  :focus-visible { outline: 3px solid Highlight !important; outline-offset: 2px; }
+  .splitter::before, .mleft-grip, .vfill { background: ButtonText !important; forced-color-adjust: none; }
+  svg { fill: currentColor; }
+  #canvas, .share-canvas, canvas { forced-color-adjust: none; }
+  .skip-link { border: 2px solid ButtonText; }
 }

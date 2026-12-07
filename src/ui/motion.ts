@@ -193,9 +193,10 @@ export class MotionPanel {
         const box = b.getBoundingClientRect(); showContextMenu(box.left, box.bottom, items());
       });
       decorate(b, icon);
-      b.setAttribute('aria-label', title); b.setAttribute('aria-haspopup', 'menu'); return b;
+      // the spoken name starts with the visible word, so voice control can say it (WCAG 2.5.3)
+      b.setAttribute('aria-label', title.toLowerCase().includes(label.toLowerCase()) ? title : `${label}: ${title}`); b.setAttribute('aria-haspopup', 'menu'); return b;
     };
-    const addLayer = menu('New layer', 'New Motion layer', 'plus', () => [
+    const addLayer = menu('New layer', 'New layer in Motion', 'plus', () => [
       { title: 'New layer' },
       { label: 'Title…', icon: 'text', run: () => app.editTitle?.() },
       ...([['drawings', 'Drawing', 'draw'], ['adjustment', 'Adjustment', 'fx'], ['null', 'Anchor', 'centrecross'], ['camera', 'Camera', 'camera']] as const).map(([kind, label, icon]) => ({ label, icon, run: () => ed.addLayer(kind, ed.primary?.id) })),
@@ -203,7 +204,7 @@ export class MotionPanel {
       { label: 'Timecode', icon: 'time', run: () => ed.addTimecodeLayer() },
     ]);
     const layer = menu('Layer', 'Layer actions', 'layers', () => ed.primary ? this.layerItems(ed.primary) : this.layerListItems());
-    const tools = menu('Animation', 'Motion tools', 'motion', () => this.animationItems());
+    const tools = menu('Animation', 'Animation tools', 'motion', () => this.animationItems());
     // one-tap simple motion for the selected layers, from the playhead (ordinary keys you can edit)
     const presets = menu('Presets', 'One-tap motion for the selected layers, from the playhead: Pop in, Bounce, Pulse, Spin and more', 'key', () => [
       { title: ed.selected.length ? 'Motion from the playhead' : 'Select a layer first' },
@@ -551,6 +552,7 @@ export class MotionPanel {
     if (next === this.leftW) return;
     this.leftW = next;
     this.scroll.style.setProperty('--mleft-w', `${next}px`);
+    for (const g of this.scroll.querySelectorAll<HTMLElement>('.mleft-grip')) { g.setAttribute('aria-valuenow', String(next)); g.setAttribute('aria-valuetext', `${next} pixels wide`); }
     if (save) { try { localStorage.setItem(LEFT_KEY, String(next)); } catch { /* this session only */ } }
     this.signature = '';
     this.update();
@@ -623,7 +625,7 @@ export class MotionPanel {
     const ruler = el('div', { class: 'mrow ruler' });
     const corner = el('div', { class: 'mleft' });
     corner.append(el('span', { class: 'hint' }, `${c.name} · ${c.width}×${c.height}`));
-    corner.append(el('span', { class: 'mleft-grip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Layer column width', tabindex: '0', title: 'Drag to show more or less of the layer column (double-click: back to normal)' }));
+    corner.append(el('span', { class: 'mleft-grip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Layer column width', tabindex: '0', 'aria-valuemin': String(LEFT_MIN), 'aria-valuemax': String(LEFT_MAX), 'aria-valuenow': String(this.leftW), 'aria-valuetext': `${this.leftW} pixels wide`, title: 'Drag to show more or less of the layer column (double-click: back to normal)' }));
     const rr = el('div', { class: 'mright' });
     rr.style.width = `${end * this.cell}px`;
     this.rulerRight = rr;

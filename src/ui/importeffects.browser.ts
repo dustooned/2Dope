@@ -236,7 +236,7 @@ await check('Motion search finds groups and Animated reveals only keyed properti
   search.value = 'not-a-layer'; search.dispatchEvent(new Event('input')); expect(!document.querySelector('.mrow.layer'), 'search did not filter');
   search.value = 'grouped'; search.dispatchEvent(new Event('input')); expect(document.querySelectorAll('.mrow.layer').length === 1, 'search did not recover group');
   button('Animated').click(); expect(!!document.querySelector('[data-prop="position"]') && !document.querySelector('[data-prop="rotation"]'), 'Animated includes unkeyed properties');
-  button('Motion tools').click(); expect(document.querySelector('.context-menu')?.textContent?.includes('Wiggle') || document.body.textContent?.includes('Smooth keys…'), 'motion assistants unavailable');
+  button('Animation tools').click(); expect(document.querySelector('.context-menu')?.textContent?.includes('Wiggle') || document.body.textContent?.includes('Smooth keys…'), 'motion assistants unavailable');
 });
 await check('Real media picker accepts an SVG file and creates vector artwork', async () => {
   fresh(); const click = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = () => {};

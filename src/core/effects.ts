@@ -605,10 +605,43 @@ export function newEffect(type: EffectType, id: string, seed: number): LayerEffe
   return e;
 }
 
+/** On-screen only (Display → Calm flashing effects): animated patterns hold at least this many frames. 0 = off. */
+let calmHold = 0;
+/** Set around on-screen drawing and reset after it, so exports always render the real timing. */
+export function setCalmEffects(frames: number): void { calmHold = Math.max(0, Math.round(frames)); }
+
 /** Which pattern of an effect shows at a layer frame (changes every `hold` frames). */
 export function effectTick(e: LayerEffect, frame: number): number {
   if (!effectDef(e.type).animated) return 0;
-  return Math.floor(frame / Math.max(1, Math.round(e.hold)));
+  return Math.floor(frame / Math.max(1, Math.round(e.hold), calmHold));
+}
+
+/**
+ * Effects that redraw a random pattern faster than 3 times a second at this frame rate: they can
+ * strobe (WCAG 2.3.1). Seeded noise such as Film grain is small and low-contrast; Retro TV, Glitch,
+ * Camera shake and Line boil can change the whole picture.
+ */
+export const STROBE_TYPES: ReadonlySet<EffectType> = new Set(['tv', 'glitch', 'shake']);
+export function strobeRisk(e: LayerEffect, fps: number): boolean {
+  return e.on && STROBE_TYPES.has(e.type) && e.amount > 0 && fps / Math.max(1, Math.round(e.hold)) > 3;
+}
+
+export interface StrobeWarning { layer: string; effect: string; perSecond: number; saferHold: number }
+/** Visible layers in a comp (and the comps it nests) whose effects may strobe at the comp's frame rate. */
+export function strobeWarnings(comps: ReadonlyMap<string, { fps: number; layers: readonly { kind: string; name: string; visible?: boolean; effects?: LayerEffect[]; comp?: string }[] }>, compId: string): StrobeWarning[] {
+  const out: StrobeWarning[] = [], seen = new Set<string>();
+  const root = comps.get(compId); if (!root) return out;
+  const fps = root.fps;
+  const walk = (id: string) => {
+    if (seen.has(id)) return; seen.add(id);
+    for (const l of comps.get(id)?.layers ?? []) {
+      if (l.visible === false) continue;
+      for (const e of l.effects ?? []) if (strobeRisk(e, fps)) out.push({ layer: l.name, effect: effectDef(e.type).label, perSecond: Math.round(fps / Math.max(1, Math.round(e.hold))), saferHold: Math.ceil(fps / 3) });
+      if (l.kind === 'comp' && l.comp) walk(l.comp);
+    }
+  };
+  walk(compId);
+  return out;
 }
 
 const clamp = (x: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, x));

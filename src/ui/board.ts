@@ -348,6 +348,8 @@ export class BoardPanel {
           imp,
           script,
         );
+        // the start-up choices are not list items (WCAG 1.3.1)
+        this.cards.removeAttribute('role');
         this.cards.replaceChildren(empty);
       }
       return;
@@ -516,6 +518,7 @@ export class BoardPanel {
       document.body.append(who);
     }
     who.replaceChildren(...boardSpeakers(b.exposures).map((n) => el('option', { value: n })));
+    this.cards.setAttribute('role', 'list');
     this.cards.replaceChildren(frag);
     // keep the current panel in view
     const at = this.cards.querySelector<HTMLElement>('.bcard.on');

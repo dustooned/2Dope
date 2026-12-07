@@ -58,6 +58,8 @@ import { guardTouchContextMenus } from './ui/touchcontext';
 import { CompEditor } from './compedit';
 import { clipGroups, drawClipGroup, drawComp, drawEditingLayer, drawLayerAround, drawLayersAround, type DrawingSource } from './view/composite';
 import { setFxPlaying } from './view/effects';
+import { setCalmEffects } from './core/effects';
+import { applyDisplay, DISPLAY_KEY, ownsPinch, readDisplay, reducesMotion, type DisplayPrefs } from './core/display';
 import { drawMotionOverlay } from './view/overlay';
 import {
   addAfter,
@@ -270,7 +272,15 @@ export class App {
   /** The view easing to a new framing after Motion ↔ a drawing mode; null when still. */
   private glide: Glide | null = null;
   /** Reduced motion: switches jump straight to their end (the system setting; replaceable in tests). */
-  reduceMotion: () => boolean = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  reduceMotion: () => boolean = () => reducesMotion(this.display);
+  /** This device's Display settings: text size, high contrast, reduced motion, calm flashing. */
+  display: DisplayPrefs = readDisplay(loadJSON<unknown>(DISPLAY_KEY));
+  setDisplay(p: DisplayPrefs): void {
+    if (JSON.stringify(p) === JSON.stringify(this.display)) return;
+    this.display = p; saveJSON(DISPLAY_KEY, p);
+    if (typeof document !== 'undefined') applyDisplay(p);
+    this.requestRender();
+  }
   /** Goes up on every mode switch; late work started for an older switch checks it and stops. */
   modeGeneration = 0;
   /** True while setWorkspace is changing mode (render and input see the switch as one step). */
@@ -6595,9 +6605,11 @@ export class App {
       if (this.barrelUsed) { this.barrelUsed = false; return; } // the side button did something else
       this.openCanvasMenu(e.clientX, e.clientY);
     });
-    // Safari's own pinch-zoom gestures must not move the page.
+    // Safari's own pinch-zoom must not move the page where 2Dope handles the pinch (the canvas,
+    // timelines: anything whose touch-action leaves out pinch-zoom). Elsewhere page zoom is allowed
+    // for low vision (WCAG 1.4.4).
     for (const t of ['gesturestart', 'gesturechange', 'gestureend']) {
-      document.addEventListener(t, (e) => e.preventDefault());
+      document.addEventListener(t, (e) => { if (ownsPinch(e.target)) e.preventDefault(); });
     }
     window.addEventListener('resize', () => this.resize());
     new ResizeObserver(() => this.resize()).observe(this.stage);
@@ -7599,7 +7611,7 @@ export class App {
   private onKey(e: KeyboardEvent, down: boolean): void {
     const target = e.target instanceof Element ? e.target : null;
     const control = target?.closest('input,select,textarea,[contenteditable]:not([contenteditable="false"])');
-    const activation = (e.code === 'Enter' || e.code === 'Space') && target?.closest('button,summary,[role="button"]');
+    const activation = (e.code === 'Enter' || e.code === 'Space') && target?.closest('button,summary,[role="button"],a[href]');
     // Keyboard users move between controls with Tab (WCAG 2.1.1); Tab stays Quick Animate after drawing or clicking.
     const keyNav = e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && this.tabNavigates(target);
     if (down) this.lastInputKey = true;
@@ -7967,6 +7979,12 @@ export class App {
     if (this.penPrefs.cursor === 'brush') this.updateCursor();
     // while playing, effects work at half size so playback keeps up (Full again once it stops)
     setFxPlaying(this.playing);
+    // Display → Calm flashing effects: random patterns hold half a second on screen (exports are unchanged)
+    setCalmEffects(this.display.flashing === 'calm' ? Math.ceil(this.project.fps / 2) : 0);
+    try { this.renderView(); } finally { setCalmEffects(0); }
+  }
+
+  private renderView(): void {
     const g = this.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setLineDash([]);
