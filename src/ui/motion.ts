@@ -5,7 +5,7 @@ import type { App } from '../app';
 import { PlaybackRangeControl } from './playbackrange';
 import { MarkerControl, markMarkers } from './markers';
 import { autoIcon, decorate, iconSvg, setLabel } from './icons';
-import { CURVES, curveOf, easingOf, EASINGS, isAnimated, spacingTicks, type Curve, type Easing, type Prop, type Vec2 } from '../core/anim';
+import { CURVES, curveOf, easingOf, EASINGS, isAnimated, keyFrames, spacingTicks, type Curve, type Easing, type Prop, type Vec2 } from '../core/anim';
 import { BLEND_MODES, compLength, layerEnd, PART_LABEL, PART_NAMES, partOf, playsOn, type BlendMode, type DrawingsLayer, type Layer, type PartName, type PlayMode } from '../core/comp';
 import { FPS_PRESETS } from '../core/project';
 import { newEffect } from '../core/effects';
@@ -33,6 +33,7 @@ const LEFT_DEFAULT = 196, LEFT_MIN = 140, LEFT_MAX = 520;
 const leftWidth = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(LEFT_MAX, Math.max(LEFT_MIN, v))) : LEFT_DEFAULT);
 const DRAG = 4;
 const LABELS = ['#9a9aa8', '#ff5a8a', '#ffd24a', '#4aa3ff', '#4ade80', '#c084fc', '#fb923c'];
+const LABEL_NAMES = ['None', 'Pink', 'Yellow', 'Blue', 'Green', 'Purple', 'Orange'];
 const KIND_COLOR: Record<Layer['kind'], string> = { drawings: '#6f82e8', comp: '#3fbf8f', camera: '#e0a83c', null: '#8f8fa3' };
 const blendName = (b: BlendMode) => `${b[0]!.toUpperCase()}${b.slice(1)}`;
 type LayerAct = 'rename' | 'up' | 'down' | 'parent' | 'lock' | 'colour' | 'play' | 'delete' | 'enter' | 'ungroup' | 'dup' | 'unique' | 'effects' | 'blend' | 'clip' | 'mask' | 'editmask' | 'unmask';
@@ -1406,7 +1407,7 @@ export class MotionPanel {
       { label: 'Graph editor…', icon: 'graph', run: () => this.openGraph?.() },
       { label: 'Motion and Effects presets…', icon: 'save', disabled: !this.openPresets, run: () => this.openPresets?.() },
       { label: ed.drawingPath ? 'Cancel drawing the path' : 'Animate along a path…', icon: 'draw', disabled: !ed.primary || !!ed.primary?.locked, checked: ed.drawingPath, run: () => ed.setDrawingPath(!ed.drawingPath) },
-      { label: 'Even speed on path', disabled: !ed.primary || (ed.primary.transform.position.keys.length ?? 0) < 2, checked: !!ed.primary?.transform.position.even, run: () => { const l = ed.primary; if (l) ed.setEvenSpeed(l.id, !l.transform.position.even); } },
+      { label: 'Even speed on path', disabled: !ed.primary || keyFrames(ed.primary.transform.position).length < 2, checked: !!ed.primary?.transform.position.even, run: () => { const l = ed.primary; if (l) ed.setEvenSpeed(l.id, !l.transform.position.even); } },
       { label: 'Turn along path', disabled: !ed.primary, checked: !!ed.primary?.transform.orient, run: () => { const l = ed.primary; if (l) ed.setOrient(l.id, !l.transform.orient); } },
       { label: ed.pathEditing ? 'Done editing motion path' : 'Edit motion path on canvas', icon: 'editpoints', checked: ed.pathEditing, run: () => ed.setPathEditing(!ed.pathEditing) },
       { label: 'Smooth motion path', run: () => ed.changePath(true) },
@@ -1522,6 +1523,8 @@ export class MotionPanel {
         { label: '⤓ Back', title: 'Send to back (Ctrl+Shift+[)', run: () => ed.restack(this.orderIds(l), 'bottom') },
       ] },
       { title: 'Organize' },
+      { title: 'Colour label' },
+      { chips: LABEL_NAMES.map((name, i) => ({ label: i ? `${name} label` : 'No colour label', title: i ? `${name}: colours this layer's bar here, in Flipbook and on the rails` : 'No colour label', swatch: i ? LABELS[i]! : 'none', on: (l.label ?? 0) === i, run: () => ed.setLabel(ed.selected.includes(l.id) ? [...ed.selected] : l.id, i) })) },
       { label: l.visible ? 'Hide' : 'Show', run: () => ed.setFlag(l.id, 'visible', !l.visible) },
       ...actions.filter(a => ['rename', 'dup', 'lock'].includes(a.value)).map(action),
       ...(l.kind === 'drawings' || l.kind === 'comp' ? [{ label: 'Split at the playhead', hint: 'Ctrl+Shift+D', run: () => this.splitAt() }] : []),

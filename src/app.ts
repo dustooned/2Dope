@@ -26,6 +26,10 @@ import { Residency, type AssetSource } from './core/residency';
 import { domPlaneOps } from './view/planeops';
 import { IDENTITY, isIdentity, matrixFor, transformMask, type Interpolation, type Rect, type XParams } from './core/selxform';
 import { deformation, type TransformMode } from './core/transformmesh';
+import { MaskEditor } from './maskedit';
+import { masksAt, MAX_MASKS, newShapeMask, nextMaskName } from './core/shapemask';
+import { areaOutlines } from './core/maskconvert';
+import { maskCoverage } from './view/shapemask';
 import { brushMask, DEFAULT_FILL, fillFrom, leftoverHoles, polygonMask, prepareFill, type Area, type FillMap, type FillOptions } from './fill/fill';
 import { currentProfile, type Profile } from './core/device';
 import { editPoint, rippleComp, rippleExposures } from './core/ripple';
@@ -2438,6 +2442,67 @@ export class App {
     this.selectOp = op;
     this.requestRender();
     this.onToolChange();
+  }
+
+  /** Does the layer you draw on have shape masks that show now? */
+  get hasShapeMasks(): boolean {
+    const l = this.project.isPlaceholder ? null : this.project.layer;
+    return !!l && masksAt(l.shapeMasks, this.editor.frameOf(l)).length > 0;
+  }
+
+  /**
+   * Select what the drawing layer's shape masks show at this frame (feather and grow/shrink
+   * included; half-covered pixels count). Uses the selection mode, so it can add or take away.
+   */
+  selectFromMasks(): boolean {
+    if (this.strokeActive || this.xf || this.blankPage) return false;
+    const l = this.project.isPlaceholder ? null : this.project.layer;
+    const now = l ? masksAt(l.shapeMasks, this.editor.frameOf(l)) : [];
+    if (!l || !now.length) { this.onNotice?.('This layer has no shape masks. Add one in Motion (Inspector, Masks), or turn a selection into one.'); return false; }
+    const W = this.docW, H = this.docH;
+    const px = maskCoverage(now, W, H, { scale: 1, x: 0, y: 0 }).getContext('2d')!.getImageData(0, 0, W, H).data;
+    const mask = new Uint8Array(W * H);
+    for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4 + 3]! >= 128 ? 1 : 0;
+    const area = boxOf(mask, W, H);
+    if (!area) { this.onNotice?.('The masks show nothing on this frame.'); return false; }
+    this.takeSelection(area, boxPoints(area), true);
+    this.requestRender();
+    this.onToolChange();
+    return true;
+  }
+
+  /**
+   * Turn the selection into shape masks on the drawing layer (one Undo step): each selected piece
+   * becomes an Add mask and each hole in one a Subtract mask, outlined along the pixels. The layer
+   * then shows only what was selected, on every frame; edit or key the outlines in Motion.
+   */
+  selectionToMask(): boolean {
+    if (this.strokeActive || this.xf) return false;
+    const a = this.spatialSelection;
+    if (!a) return false;
+    const l = this.project.isPlaceholder ? null : this.project.layer;
+    if (!l || !MaskEditor.eligible(l) || l.locked) { this.onNotice?.('Choose an unlocked drawing layer first.'); return false; }
+    const room = MAX_MASKS - (l.shapeMasks?.length ?? 0);
+    if (room <= 0) { this.onNotice?.(`A layer can have up to ${MAX_MASKS} shape masks. Remove one in Motion first.`); return false; }
+    const all = areaOutlines(a, this.docW, this.docH, 64);
+    if (!all.length) { this.onNotice?.('The selection is too small to outline.'); return false; }
+    const outs = all.slice(0, room);
+    let names = l.shapeMasks ?? [];
+    const masks = outs.map((o) => {
+      const m = newShapeMask(o.path, nextMaskName(names), o.hole ? 'subtract' : 'add');
+      names = [...names, m];
+      return m;
+    });
+    const ok = this.editor.edit(masks.length > 1 ? 'Shape masks from selection' : 'Shape mask from selection', (c) => {
+      const x = c.layers.find((y) => y.id === l.id);
+      if (x) x.shapeMasks = [...(x.shapeMasks ?? []), ...masks];
+    });
+    if (!ok) return false;
+    const left = all.length - outs.length;
+    this.onNotice?.(`${masks.length === 1 ? 'A shape mask now shows' : `${masks.length} shape masks now show`} only the selected area of this layer${left ? ` (${left} smaller piece${left === 1 ? '' : 's'} left out: a layer holds ${MAX_MASKS} masks)` : ''}. Edit or animate ${masks.length === 1 ? 'it' : 'them'} in Motion.`);
+    this.requestRender();
+    this.onToolChange();
+    return true;
   }
 
   /** The selected pixels of a plane within the selection's box (unselected pixels see-through). */

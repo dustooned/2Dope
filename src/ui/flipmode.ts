@@ -23,6 +23,10 @@ const KEY = '2dope.draw.view';
 const CELL = OPEN_CELL;
 /** A track row: a 50 px cel (above the 44 px touch minimum) and a gap. */
 const ROW = 58;
+/** Below this cell width (px) the strip is "thin": no pictures on the cels. */
+const THIN = 24;
+/** A cel narrower than this (px) gets no trim grip unless it is the current drawing. */
+const MIN_GRIP_CEL = 8;
 /** The track header: room for a readable name (narrow screens keep the old compact box). */
 const labelWidth = () => (typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches ? 56 : 104);
 /** What a track holds, for its colour and the header's second line. */
@@ -348,9 +352,15 @@ export class FlipMode {
       })
       : null;
     if (stack) c.classList.add('painted');
-    const url = stack ? stackURL(stack) : thumbURL(d);
-    if (url) c.append(el('img', { src: url, alt: '', draggable: 'false' }));
-    else c.classList.add('empty');
+    // zoomed far out the pictures are hidden (.thin): only say whether there is one, and skip
+    // making them (a long shot fitted to the strip would encode one per drawing)
+    if (this.cell < THIN) {
+      if (stack ? !stack.some((x) => x.d.thumb?.width) : !d.thumb?.width) c.classList.add('empty');
+    } else {
+      const url = stack ? stackURL(stack) : thumbURL(d);
+      if (url) c.append(el('img', { src: url, alt: '', draggable: 'false' }));
+      else c.classList.add('empty');
+    }
     if (item.len > 1) c.append(el('span', { class: 'flip-hold' }, `×${item.len}`));
     if (d.role === 'key') c.append(el('span', { class: 'flip-role', title: 'Key drawing' }, '◆'));
     return c;
@@ -397,8 +407,17 @@ export class FlipMode {
     this.grid.style.width = `${this.label + len * this.cell + this.cell}px`;
     this.grid.style.setProperty('--flip-cell', `${this.cell}px`);
     this.grid.style.setProperty('--flip-sec', `${this.cell * (this.app.project.fps || 24)}px`);
-    this.grid.classList.toggle('thin', this.cell < 24);
+    const thin = this.cell < THIN;
+    // the cels were made for the other side of the picture threshold: make them again
+    if (thin !== this.grid.classList.contains('thin')) this.dropCels();
+    this.grid.classList.toggle('thin', thin);
     this.playhead.style.width = `${this.cell}px`;
+  }
+
+  /** Forget the cels drawn so far; the next window draws them again. */
+  private dropCels(): void {
+    for (const r of this.rows) { for (const c of r.shown.values()) if (!c.classList.contains('held')) c.remove(); for (const [i, c] of r.shown) if (!c.isConnected) r.shown.delete(i); }
+    this.shownFrames = [0, -1];
   }
 
   /** After a zoom: the playhead and range marks at the new cell width (the strip itself is unchanged). */
@@ -611,7 +630,9 @@ export class FlipMode {
         c.classList.toggle('roomy', n * this.cell >= 132);
         const trim = c.querySelector<HTMLElement>('.flip-trim:not(.start)');
         const lead = c.querySelector<HTMLElement>('.flip-trim.start');
-        if (!app.playing && !r.layer.locked) {
+        // a drawing a few pixels wide (a long shot zoomed out) has no room for a grip: only the
+        // current one keeps it
+        if (!app.playing && !r.layer.locked && (n * this.cell >= MIN_GRIP_CEL || (here && mine))) {
           const h = trim ?? c.appendChild(this.trimHandle(c));
           h.classList.toggle('quiet', !(here && mine));
           // the start grip: only on the current drawing (and not the first: nothing comes before it)

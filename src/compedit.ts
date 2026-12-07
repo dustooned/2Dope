@@ -1,4 +1,7 @@
-import { spatialHandle, smoothPath, straightPath, validateProperty } from './core/precision';
+import { masksAt } from './core/shapemask';
+import { masksShowPoint } from './core/maskconvert';
+import { pathHandle, spatialHandle, smoothPath, straightPath, validateProperty } from './core/precision';
+import { setSplitHandle, smoothSplit, straightSplit } from './core/splitpath';
 import { pathProp } from './core/motionpath';
 import { alignment, distribution, unionBoxes, snapBox, readSnap, type Alignment, type Distribution, type LayoutBox, type SnapPrefs, type SnapGuide } from './core/layout';
 import { syncCelGroups } from './core/cellink';
@@ -1298,10 +1301,10 @@ export class CompEditor {
     });
   }
 
-  setLabel(id: string, label: number): void {
-    this.edit('Layer colour', (c) => {
-      const l = c.layers.find((x) => x.id === id);
-      if (l) l.label = label;
+  setLabel(id: string | string[], label: number): void {
+    const ids = new Set(Array.isArray(id) ? id : [id]);
+    this.edit(ids.size > 1 ? 'Layer colours' : 'Layer colour', (c) => {
+      for (const l of c.layers) if (ids.has(l.id)) l.label = label;
     });
   }
 
@@ -2058,7 +2061,7 @@ export class CompEditor {
   /** Even speed on a layer's position path (on or off). One Undo step. */
   setEvenSpeed(id: string, on: boolean): void {
     const l = this.layer(id);
-    if (!l || l.locked || l.transform.position.keys.length < 2 || !!l.transform.position.even === on) return;
+    if (!l || l.locked || keyFrames(l.transform.position).length < 2 || !!l.transform.position.even === on) return;
     this.edit(on ? 'Even speed on path' : 'Key timing on path', c => {
       const x = c.layers.find(y => y.id === id);
       if (!x) return;
@@ -2091,8 +2094,11 @@ export class CompEditor {
   }
   changePath(smooth: boolean): void {
     const l = this.primary; if (!l || l.locked || keyFrames(l.transform.position).length < 2) { this.app.onNotice?.('Select artwork with at least two position keys.'); return; }
-    if (l.transform.position.split) { this.app.onNotice?.('Join Position X and Y (the XY button in Motion) to curve or straighten the path.'); return; }
-    const p = l.transform.position; this.replaceProperty(l.id, 'position', JSON.stringify(p), smooth ? smoothPath(p) : straightPath(p), smooth ? 'Smooth motion path' : 'Straight motion path');
+    const p = l.transform.position;
+    // split X / Y: both tracks get a key at every path point; Smooth gives each a continuous speed, Straight the same timing
+    const next = p.split ? (smooth ? smoothSplit(p) : straightSplit(p)) : smooth ? smoothPath(p) : straightPath(p);
+    if (p.split) { try { validateProperty(next.split![0]); validateProperty(next.split![1]); } catch { this.app.onNotice?.('This path cannot be changed.'); return; } }
+    this.replaceProperty(l.id, 'position', JSON.stringify(p), next, smooth ? 'Smooth motion path' : 'Straight motion path');
   }
   pathMatrix(layer: Layer): Mat { return mul(this.view(), this.parentMatrix(layer)); }
   private pathStart(pt: Vec2, zoom: number): boolean {
@@ -2100,8 +2106,8 @@ export class CompEditor {
     const matrix = this.pathMatrix(layer); if (Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2]) < 1e-10) { this.app.onNotice?.('Restore the parent scale before editing its path.'); return false; }
     const p = layer.transform.position; let hit: { index: number; side: 'point' | 'in' | 'out' } | null = null, distance = 17 / zoom;
     const pick = (v: Vec2, index: number, side: 'point' | 'in' | 'out') => { const q = apply(matrix, v), d = Math.hypot(q[0] - pt[0], q[1] - pt[1]); if (d < distance) { distance = d; hit = { index, side }; } };
-    const selected = p.split ? -1 : p.keys.findIndex(k => k.f === this.pathFrame);
-    if (selected >= 0) for (const side of ['in', 'out'] as const) { if (side === 'in' && selected === 0 || side === 'out' && selected === p.keys.length - 1) continue; const k = p.keys[selected]!, handle = spatialHandle(p, selected, side); pick([k.v[0] + handle[0], k.v[1] + handle[1]], selected, side); }
+    const selected = points.findIndex(k => k.f === this.pathFrame);
+    if (selected >= 0) for (const side of ['in', 'out'] as const) { if (side === 'in' && selected === 0 || side === 'out' && selected === points.length - 1) continue; const k = points[selected]!, handle = pathHandle(p, selected, side); pick([k.v[0] + handle[0], k.v[1] + handle[1]], selected, side); }
     points.forEach((k, i) => pick(k.v, i, 'point'));
     if (!hit) return false; const chosen = hit as { index: number; side: 'point' | 'in' | 'out' };
     this.pathFrame = points[chosen.index]!.f; this.keys = new Set([keyId({ layer: layer.id, prop: 'position', f: this.pathFrame })]);
@@ -2110,6 +2116,13 @@ export class CompEditor {
   private pathMove(pt: Vec2): void {
     const d = this.pathDrag, layer = d ? this.layer(d.layer) : null; if (!d || !layer) return;
     const matrix = this.pathMatrix(layer), local = apply(invert(matrix), pt);
+    if (d.original.split && d.side !== 'point') {
+      // a handle: each track's speed at this point follows it
+      const at = pathPoints(d.original)[d.index]!.v, offset: Vec2 = [local[0] - at[0], local[1] - at[1]];
+      const prop = setSplitHandle(d.original, d.index, d.side, offset, this.pathLinked);
+      try { validateProperty(prop.split![0]); validateProperty(prop.split![1]); } catch { return; }
+      layer.transform.position = prop; d.moved = JSON.stringify(prop) !== JSON.stringify(d.original); this.changedLive(); return;
+    }
     if (d.original.split) {
       // an axis with no key here only gets one when the drag clearly goes that way (a few screen px)
       const f = pathPoints(d.original)[d.index]!.f, was = valueAt(d.original, f), slack = 4 / Math.max(1e-6, Math.hypot(matrix[0], matrix[1]) * this.app.view.zoom);
@@ -2190,7 +2203,10 @@ export class CompEditor {
       if (this.app.frame < l.in || this.app.frame >= end) continue;
       const q = apply(invert(this.matrixOf(l)), p);
       const b = this.bounds(l);
-      if (q[0] >= b.x && q[0] <= b.x + b.w && q[1] >= b.y && q[1] <= b.y + b.h) return l;
+      if (!(q[0] >= b.x && q[0] <= b.x + b.w && q[1] >= b.y && q[1] <= b.y + b.h)) continue;
+      // a part its shape masks hide is not the layer: the click goes to what is under it
+      if (l.shapeMasks?.length && !masksShowPoint(masksAt(l.shapeMasks, this.frameOf(l)), q)) continue;
+      return l;
     }
     return null;
   }

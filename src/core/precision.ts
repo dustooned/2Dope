@@ -1,4 +1,5 @@
 import { type Key, type Prop, type Side, type Vec2 } from './anim';
+import { splitHandle } from './splitpath';
 export function timingHandles(out: Side, inn: Side): [Vec2, Vec2] {
   let x = out.interp === 'bezier' ? out.influence : 1 / 3, incoming = inn.interp === 'bezier' ? inn.influence : 1 / 3;
   if (x + incoming > 1) { const sum = x + incoming; x /= sum; incoming /= sum; }
@@ -16,6 +17,10 @@ export function editTiming(p: Prop, frame: number, side: 'out' | 'in', point: Ve
 export function spatialHandle(p: Prop<Vec2>, index: number, side: 'in' | 'out'): Vec2 {
   const k = p.keys[index]!; if (k.spatial) return [...k.spatial[side]];
   const other = p.keys[index + (side === 'out' ? 1 : -1)]; return other ? [(other.v[0] - k.v[0]) / 3, (other.v[1] - k.v[1]) / 3] : [0, 0];
+}
+/** A motion path's handle at path point `index` (either kind of path: one 2D track, or X and Y split). */
+export function pathHandle(p: Prop<Vec2>, index: number, side: 'in' | 'out'): Vec2 {
+  return p.split ? splitHandle(p, index, side) : spatialHandle(p, index, side);
 }
 export function smoothPath(p: Prop<Vec2>): Prop<Vec2> {
   return { ...p, keys: p.keys.map((k, i, keys) => {

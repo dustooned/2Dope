@@ -52,6 +52,8 @@ export const COMMANDS: readonly Command[] = [
   { id: 'select.invert', label: 'Invert', title: 'Select everything else', icon: 'invert', contexts: ['select'], order: 90, run: (a) => a.invertSelection(), isEnabled: selected },
   { id: 'select.deselect', label: 'Deselect', title: 'Drop the selection', icon: 'deselect', contexts: ['select'], order: 100, run: (a) => a.clearSpatialSelection(), isEnabled: selected },
   // with nothing selected
+  { id: 'select.tomask', label: 'To mask', title: 'Turn the selection into shape masks on this layer: the layer then shows only what is selected (edit and animate the outlines in Motion)', icon: 'tomask', contexts: ['select'], order: 150, run: (a) => a.selectionToMask(), isEnabled: selected },
+  { id: 'select.frommask', label: 'Select mask', title: 'Select what the shape masks of this layer show on this frame', icon: 'selmask', contexts: ['select'], order: 160, run: (a) => a.selectFromMasks(), isEnabled: (a) => a.hasShapeMasks },
   { id: 'select.reselect', label: 'Reselect', title: 'Bring back the selection you dropped', icon: 'recent', contexts: ['select'], order: 110, run: (a) => a.reselect(), isEnabled: (a) => a.canReselect },
   { id: 'select.moveall', label: 'Move all', title: 'Move, size or rotate the whole drawing', icon: 'transform', contexts: ['select'], order: 120, run: (a) => a.moveAll(), isEnabled: unselected },
   { id: 'select.selectall', label: 'Select all', title: 'Select everything on this drawing', icon: 'selnew', contexts: ['select'], order: 130, run: (a) => a.invertSelection(), isEnabled: unselected },

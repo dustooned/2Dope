@@ -6,6 +6,7 @@
 // Chrome's --virtual-time-budget leaves fixtures that wait on IndexedDB, image encoding or animation
 // frames on "Running…", so this drives a normal headless tab over the DevTools protocol instead.
 // GPU=1 keeps the graphics card on (for speed measurements such as drawperf).
+// QUERY=frames=1000&layers=2 adds a query string to every fixture URL (perfaudit reads frames, layers, big, export).
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,7 +30,7 @@ try {
   for (let i = 0; i < 100 && !ready; i++) { try { ready = (await fetch(`http://127.0.0.1:${port}/json/version`)).ok; } catch { await sleep(200); } }
   if (!ready) throw new Error(`Chrome did not start (${chromePath}); set CHROME to its path.`);
   for (const name of names) {
-    const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?${base}/tests/${name}.html`, { method: 'PUT' })).json();
+    const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?${base}/tests/${name}.html${process.env.QUERY ? `?${process.env.QUERY}` : ''}`, { method: 'PUT' })).json();
     const ws = new WebSocket(tab.webSocketDebuggerUrl);
     await new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
     let id = 0;

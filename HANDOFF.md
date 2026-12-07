@@ -1,5 +1,62 @@
 # 2Dope maintenance handoff
 
+## Long shots, masks from selections, split-path curves, label chips (2026-12-07, not committed)
+
+The user's "what's next" items 1–4. **Mask slice 2 was already built** (Draw mask with the pen,
+add/delete points). The "what's next" list said it wasn't, so it was out of date.
+
+- **Long shots (1).** Measured with `QUERY='frames=1000&layers=2&big=0&export=0' node
+  scripts/fixtures.mjs perfaudit` (new `QUERY` env in `scripts/fixtures.mjs`). Time went to
+  layout and thumbnail encoding:
+  - `.xs-row` gets `content-visibility: auto`, so off-screen rows are not laid out.
+  - `ui/flipmode.ts`: cels thinner than 24 px skip their thumbnail. The cels are rebuilt when
+    the zoom crosses that width, and very thin cels get no trim grips.
+  - Results: Animate switch 202 → 61–78 ms; Timing switch 151 → 111–122 ms. A Draw scrub step
+    is still ~17 ms (decode-bound, unchanged).
+- **Masks (2).**
+  - `core/maskconvert.ts`: `areaOutlines` traces a selection into outlines, as 4-connected
+    pieces biggest first, then holes. It simplifies them (RDP, ≤256 points) and drops specks
+    under 9 px. `masksShowPoint` gives the mask result at a point.
+  - `app.selectionToMask()` (Select row **To mask**) adds Add masks for pieces and Subtract
+    masks for holes within the 8-mask room, as one Undo.
+  - `app.selectFromMasks()` (**Select mask**) selects mask coverage ≥50%.
+  - `compedit.hitLayer` passes through masked-away areas.
+- **Split X/Y path (3).**
+  - `core/splitpath.ts` provides `smoothSplit` (no overshoot: a track that turns back passes
+    its point at speed 0), `straightSplit`, `splitHandle` and `setSplitHandle`.
+  - `anim.valueAt` honours `even` on split props (`splitEvenAt`, arc length over the path).
+    Split and join keep `even`.
+  - `precision.pathHandle`, the overlay, compedit's path drag, the Inspector Path tab and the
+    Motion menu all work on split paths.
+- **Chips (4).**
+  - Motion layer menu → Organize has a **Colour label** chip row, with a swatch per label and
+    a slash for None. With several layers selected, it labels them all in one Undo.
+    `compedit.setLabel` takes an id list. `contextmenu` chips accept `swatch`.
+  - On screen it turned out that Trace / Draw behind / Protect / Recolour had **no button
+    anywhere**. They are now in the Brush row (`ui/bubbles.ts`), and the row's redraw signature
+    includes Draw behind and Protect state.
+- Manual: mask paragraph (selection ↔ mask, hit pass-through), split X/Y paragraph (was
+  "cannot be edited on the canvas"), colour tools paragraph, colour-label sentence. 4 UPDATES
+  entries dated 2026-12-07.
+- Checks:
+  - `tsc` clean; `vitest` 142 files, 1178 passed, 1 skipped (new: `maskconvert.test.ts` 11,
+    `splitpath.test.ts` 6, `commands.test.ts` updated for the two Select commands at order
+    150/160).
+  - Browser fixtures: shapemask 54 (new block: ring → add + subtract masks, Select mask exact
+    pixel count, hit pass-through, Undo), inspector, precision, fliptracks, fliptrim,
+    flipbooksource, timingselection, commandrow 65 (expectations updated for To mask and the
+    new Brush/Vector chips), paintedframes, playbackrange and railperf all pass.
+  - By hand in 2dope-test: dragging a split-path handle curves the path and keeps the point
+    (undo label "Curve motion path"); the label chips render; the Recolour dialog opens from
+    its chip; the toggles show their pressed state.
+- Gaps:
+  - Masks still can't be edited from Draw.
+  - No SVG → mask.
+  - Hit pass-through ignores Feather and Grow/shrink (hard outline only).
+  - The Timing switch is still ~110 ms.
+  - 20-layer / 4K scrub is not addressed.
+  - Nothing tested on iPad.
+
 ## Motion Marker button overflow (2026-12-07, pushed)
 
 - In the Motion transport every button is a 44 px square; Range hid its word but Marker did

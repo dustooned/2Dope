@@ -689,8 +689,8 @@ export class MotionInspector {
 
   private pathTab(box: HTMLElement, l: Layer): void {
     const ed = this.ed, pos = l.transform.position, n = keyFrames(pos).length;
-    box.append(el('p', { class: 'hint' }, `Moves through ${n} position key${n === 1 ? '' : 's'}.${pos.split ? ' X and Y have their own keys: the path shows a point wherever either has one. Join them (XY in Motion) for Even speed and curve handles.' : ''}`));
-    this.check(box, 'Even speed', !!pos.even, (v) => ed.setEvenSpeed(l.id, v), l.locked || pos.keys.length < 2);
+    box.append(el('p', { class: 'hint' }, `Moves through ${n} position key${n === 1 ? '' : 's'}.${pos.split ? ' X and Y have their own keys: the path shows a point wherever either has one. Its handles set how fast X and Y travel there; Smooth or Straight gives both a key at every point.' : ''}`));
+    this.check(box, 'Even speed', !!pos.even, (v) => ed.setEvenSpeed(l.id, v), l.locked || n < 2);
     this.check(box, 'Turn along the path', !!l.transform.orient, (v) => ed.setOrient(l.id, v), l.locked);
     const more = this.actions(box);
     this.button(more, ed.pathEditing ? 'Finish editing the path' : 'Edit the path on the canvas', () => { ed.select(l.id); ed.setPathEditing(!ed.pathEditing); this.app.requestRender(); }, l.locked || n < 2);

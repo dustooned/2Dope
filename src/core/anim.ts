@@ -195,7 +195,10 @@ function mix(a: Value, b: Value, t: number): Value {
 
 /** The value of a property at a (possibly fractional) frame. Before the first key / after the last it holds. */
 export function valueAt<T extends Value>(p: Prop<T>, f: number): T {
-  if (p.split) return [valueAt(p.split[0], f), valueAt(p.split[1], f)] as T;
+  if (p.split) {
+    const even = p.even ? splitEvenAt(p as Prop<Vec2>, f) : null;
+    return (even ?? [valueAt(p.split[0], f), valueAt(p.split[1], f)]) as T;
+  }
   const k = p.keys;
   if (!k.length) return p.value;
   const first = k[0]!;
@@ -255,13 +258,45 @@ function evenAt(k: Key<Vec2>[], f: number): Vec2 {
 }
 
 /**
+ * Even speed on a split path: the path is what the X and Y tracks trace between the first and the
+ * last key frame of either; travel along it at a steady speed, eased only by the first key's
+ * leaving side and the last key's arriving side. Null outside that span.
+ */
+function splitEvenAt(p: Prop<Vec2>, f: number): Vec2 | null {
+  const [x, y] = p.split!, frames = keyFrames(p);
+  if (frames.length < 2) return null;
+  const F0 = frames[0]!, F1 = frames[frames.length - 1]!;
+  if (f <= F0 || f >= F1) return null;
+  const raw = (t: number): Vec2 => [valueAt(x, t), valueAt(y, t)];
+  const pts: Vec2[] = [raw(F0)], dist: number[] = [0];
+  for (let i = 0; i + 1 < frames.length; i++) {
+    const a = frames[i]!, b = frames[i + 1]!;
+    for (let s = 1; s <= EVEN_STEPS; s++) {
+      const q = raw(a + ((b - a) * s) / EVEN_STEPS), prev = pts[pts.length - 1]!;
+      dist.push(dist[dist.length - 1]! + Math.hypot(q[0] - prev[0], q[1] - prev[1]));
+      pts.push(q);
+    }
+  }
+  const total = dist[dist.length - 1]!;
+  if (total <= 0) return pts[0]!;
+  const keyAt = (fr: number) => x.keys.find((k) => k.f === fr) ?? y.keys.find((k) => k.f === fr);
+  const target = progress(keyAt(F0)?.out ?? LINEAR, keyAt(F1)?.in ?? LINEAR, (f - F0) / (F1 - F0)) * total;
+  let lo = 0, hi = dist.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (dist[mid]! <= target) lo = mid; else hi = mid; }
+  const span = dist[hi]! - dist[lo]!, t = span > 0 ? (target - dist[lo]!) / span : 0;
+  const a = pts[lo]!, b = pts[hi]!;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+/**
  * The direction of travel (degrees, 0 = to the right, clockwise on screen) of a 2D path at frame f,
  * for Orient along path. Where the layer stands still it keeps the direction it last had.
  */
 export function travelAngle(p: Prop<Vec2>, f: number): number {
-  const k = p.keys;
+  // a split path (X and Y on their own tracks) travels between the key frames of either
+  const k = keyFrames(p);
   if (k.length < 2) return 0;
-  const lo = k[0]!.f, hi = k[k.length - 1]!.f;
+  const lo = k[0]!, hi = k[k.length - 1]!;
   const h = 0.25;
   // look a little either side; at the ends (and in holds) look back or ahead for movement
   for (const reach of [h, 1, 4, 16]) {
@@ -289,7 +324,7 @@ export function keyFrames(p: Prop): number[] {
 export function splitProp(p: Prop<Vec2>): Prop<Vec2> {
   if (p.split) return p;
   const dim = (i: 0 | 1): Prop<number> => ({ value: p.value[i], keys: p.keys.map((k) => ({ f: k.f, v: k.v[i], in: { ...k.in }, out: { ...k.out } })) });
-  return { value: valueAt(p, p.keys[0]?.f ?? 0), keys: [], split: [dim(0), dim(1)] };
+  return { value: valueAt(p, p.keys[0]?.f ?? 0), keys: [], split: [dim(0), dim(1)], ...(p.even ? { even: true } : {}) };
 }
 
 /**
@@ -321,7 +356,7 @@ export function joinProp(p: Prop<Vec2>): Prop<Vec2> {
     const k = x.keys.find((q) => q.f === f) ?? y.keys.find((q) => q.f === f)!;
     return { f, v: [valueAt(x, f), valueAt(y, f)], in: { ...k.in }, out: { ...k.out } };
   });
-  return { value: keys.length ? keys[0]!.v : [x.value, y.value], keys };
+  return { value: keys.length ? keys[0]!.v : [x.value, y.value], keys, ...(p.even ? { even: true } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------

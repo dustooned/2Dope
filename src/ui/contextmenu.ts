@@ -12,7 +12,7 @@ import { decorate } from './icons';
 export type CtxItem =
   /** `id`: a registered menu entry (see MENU_ENTRIES) that this device can hide. */
   | { label: string; run: () => unknown; hint?: string; icon?: string; danger?: boolean; disabled?: boolean; checked?: boolean; id?: string }
-  | { chips: { label: string; run: () => unknown; title?: string; on?: boolean }[] }
+  | { chips: { label: string; run: () => unknown; title?: string; on?: boolean; /** A colour dot instead of the label text (the label names it for screen readers); 'none' = no colour. */ swatch?: string }[] }
   | { title: string }
   | { sep: true };
 
@@ -82,9 +82,18 @@ export function showContextMenu(x: number, y: number, all: CtxItem[]): void {
     else if ('chips' in it) {
       const row = el('div', 'ctx-chips');
       for (const c of it.chips) {
-        const b = el('button', c.on ? 'on' : '', c.label);
+        const b = el('button', c.on ? 'on' : '', c.swatch ? '' : c.label);
         b.type = 'button';
         if (c.title) b.title = c.title;
+        if (c.swatch) {
+          b.classList.add('swatch');
+          b.setAttribute('aria-label', c.label);
+          b.setAttribute('aria-pressed', String(!!c.on));
+          // 'none': an empty dot with a slash (no colour)
+          const dot = el('span', c.swatch === 'none' ? 'ctx-swatch none' : 'ctx-swatch');
+          if (c.swatch !== 'none') dot.style.background = c.swatch;
+          b.append(dot);
+        }
         b.addEventListener('click', () => run(c.run));
         row.append(b);
       }

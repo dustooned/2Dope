@@ -204,6 +204,37 @@ try {
   ed.masks.change(id, masks()[0]!.id, 'test outline', (m) => { m.path.value = rectPath(0, 0, 20, 100); });
   out = render(0);
   check('… the group mask cuts what is inside it', alpha(out, 10, 50) === 255 && alpha(out, 30, 50) === 0, `${alpha(out, 10, 50)} ${alpha(out, 30, 50)}`);
+
+  // Draw selection ↔ shape masks, and clicks on a hidden part pass through (Motion)
+  {
+    const q = new Project(W, H); q.comp.duration = 4; app.loadProject(q);
+    const dq = q.drawing(q.layer.exposures[0]!.drawing);
+    const gq = dq.line.getContext('2d')!; gq.fillStyle = '#ff3366'; gq.fillRect(0, 0, W, H); dq.rev++;
+    app.setWorkspace('draw');
+    // a ring: 20..180 × 10..90 with a 60..140 × 30..70 hole
+    const sel = new Uint8Array(W * H); let n = 0;
+    for (let y = 10; y < 90; y++) for (let x = 20; x < 180; x++) if (!(x >= 60 && x < 140 && y >= 30 && y < 70)) { sel[y * W + x] = 1; n++; }
+    (app as unknown as { takeSelection(a: unknown, p: unknown, e: boolean): void }).takeSelection({ mask: sel, x0: 20, y0: 10, x1: 179, y1: 89 }, [[20, 10], [179, 10], [179, 89], [20, 89]], true);
+    const ok = app.selectionToMask();
+    const qm = q.layer.shapeMasks ?? [];
+    check('To mask: a ring becomes an Add outline and a Subtract hole', ok && qm.length === 2 && qm[0]!.mode === 'add' && qm[1]!.mode === 'subtract' && qm.every((m) => m.path.value.points.length === 4), qm.map((m) => `${m.mode}:${m.path.value.points.length}`).join(' '));
+    check('… as one Undo step', app.history.peekUndo()?.label === 'Shape masks from selection', app.history.peekUndo()?.label);
+    const out = render(0);
+    check('… and the layer shows only the ring', alpha(out, 25, 15) === 255 && alpha(out, 100, 50) === 0 && alpha(out, 5, 5) === 0, `${alpha(out, 25, 15)} ${alpha(out, 100, 50)} ${alpha(out, 5, 5)}`);
+    app.clearSpatialSelection();
+    const back = app.selectFromMasks(), a = app.spatialSelection;
+    let m = 0; if (a) for (const v of a.mask) m += v;
+    check('Select mask: the selection is what the masks show', back && m === n && !!a && a.mask[50 * W + 100] === 0, `${m} of ${n}`);
+    app.clearSpatialSelection();
+    app.setWorkspace('motion');
+    const lq = q.layer, at = (v: Vec2) => ed.hitLayer(((mm) => [mm[0] * v[0] + mm[2] * v[1] + mm[4], mm[1] * v[0] + mm[3] * v[1] + mm[5]] as Vec2)(ed.matrixOf(lq)))?.id ?? null;
+    check('A click on the ring picks the layer; in the hole or outside it does not', at([30, 15]) === lq.id && at([100, 50]) === null && at([5, 5]) === null, `${at([30, 15])} ${at([100, 50])} ${at([5, 5])}`);
+    app.undo();
+    await (app as unknown as { historyChain: Promise<void> }).historyChain;
+    check('Undo takes both masks away', !(q.layer.shapeMasks?.length), `${q.layer.shapeMasks?.length}`);
+    app.setWorkspace('draw');
+    check('… and Select mask has nothing to select', !app.hasShapeMasks && !app.selectFromMasks());
+  }
 } catch (e) {
   check(`threw: ${e instanceof Error ? e.message : String(e)}`, false);
 }

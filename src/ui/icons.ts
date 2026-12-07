@@ -50,6 +50,8 @@ const P: Record<string, string> = {
   seladd: '<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M17 13v8M13 17h8"/>',
   selsub: '<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M13 17h8"/>',
   invert: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 4h8v16H4z" fill="currentColor" stroke="none"/>',
+  tomask: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 2.6"/><path d="M10.5 2.5h3v3h-3zM18.5 10.5h3v3h-3zM10.5 18.5h3v3h-3zM2.5 10.5h3v3h-3z" fill="currentColor" stroke-width="1"/>',
+  selmask: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.6"/><circle cx="12" cy="12" r="5.5"/><path d="M11 5.5h2v2h-2zM16.5 11h2v2h-2z" fill="currentColor" stroke-width="1"/>',
   deselect: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2"/><path d="M9 9l6 6M15 9l-6 6"/>',
   freeform: '<rect x="4" y="7" width="16" height="10" rx="1"/><path d="M1 12h3M20 12h3"/>',
   distort: '<path d="M4 5l15 2 1 13-16-3z"/><path d="M4 5l16 15M19 7L4 17" opacity=".55"/>',

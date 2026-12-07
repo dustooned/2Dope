@@ -773,6 +773,9 @@ button.role-inbetween[aria-pressed='true'] {
 .xs-row {
   height: 26px;
   line-height: 26px;
+  /* a long shot has a row per frame: rows off screen skip layout and paint */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 26px;
   border-bottom: 1px solid #30303a;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
@@ -2425,6 +2428,27 @@ body.ws-time .panel {
 .ctx-chips button.on {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* colour chips (a layer's colour label): the dot is the button's face */
+.ctx-chips button.swatch {
+  min-width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ctx-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 35%);
+}
+.ctx-swatch.none {
+  background: linear-gradient(135deg, transparent 45%, var(--muted) 45% 55%, transparent 55%);
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.ctx-chips button.swatch.on {
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 /* X-sheet touch actions */

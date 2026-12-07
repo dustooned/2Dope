@@ -1,5 +1,5 @@
 import { keyFrames, pathPoints, valueAt, type Prop, type Vec2 } from '../core/anim';
-import { spatialHandle } from '../core/precision';
+import { pathHandle } from '../core/precision';
 import { apply } from '../core/comp';
 import type { CompEditor } from '../compedit';
 import type { Viewport } from './viewport';
@@ -112,7 +112,7 @@ export function drawMotionOverlay(g: CanvasRenderingContext2D, ed: CompEditor, v
     if (layer && prop && keys.length >= 2 && keys.length <= 1000) {
       const m = ed.pathMatrix(layer), point = (v: Vec2) => scr(apply(m, v)); g.strokeStyle = '#60caff'; g.lineWidth = 2; g.beginPath();
       pathSamples(prop).forEach((v, i) => { const p = point(v); if (i) g.lineTo(...p); else g.moveTo(...p); }); g.stroke();
-      for (const [i, key] of keys.entries()) { const p = point(key.v), selected = key.f === ed.pathFrame; if (selected && !prop.split) for (const side of ['in', 'out'] as const) { if (side === 'in' && i === 0 || side === 'out' && i === keys.length - 1) continue; const h = spatialHandle(prop, i, side), q = point([key.v[0] + h[0], key.v[1] + h[1]]); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); g.beginPath(); g.arc(q[0], q[1], 7, 0, Math.PI * 2); g.fillStyle = '#1d1d22'; g.fill(); g.stroke(); } g.beginPath(); g.rect(p[0] - 6, p[1] - 6, 12, 12); g.fillStyle = selected ? '#60caff' : '#fff'; g.fill(); g.stroke(); }
+      for (const [i, key] of keys.entries()) { const p = point(key.v), selected = key.f === ed.pathFrame; if (selected) for (const side of ['in', 'out'] as const) { if (side === 'in' && i === 0 || side === 'out' && i === keys.length - 1) continue; const h = pathHandle(prop, i, side), q = point([key.v[0] + h[0], key.v[1] + h[1]]); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); g.beginPath(); g.arc(q[0], q[1], 7, 0, Math.PI * 2); g.fillStyle = '#1d1d22'; g.fill(); g.stroke(); } g.beginPath(); g.rect(p[0] - 6, p[1] - 6, 12, 12); g.fillStyle = selected ? '#60caff' : '#fff'; g.fill(); g.stroke(); }
     }
   }
   if (!simple) drawMasks(g, ed, scr);
