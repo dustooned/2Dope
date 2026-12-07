@@ -45,7 +45,12 @@ both. Removing the iPad snap-back is also needed for pinch zoom.
   fliptracks, fliptrim, motionassets, importeffects, timecode and shapemask: **11/11**. axe
   re-run (first-run, all five workspaces, menu, manual): **0 violations on every screen**
   (before: viewport meta on every screen, contrast, region, label-in-name). Keyboard walk:
-  35 stops, all with a ring. The in-app browser showed the Display page, Apply setting the
+  35 stops, all with a ring. Full browser run alone: **113/114**. The only failure is spritesheet's
+  "new option must be opt-in", the known full-run-only failure; run alone it passed
+  **10/10**. An earlier full run that shared the server with axe and a build had two
+  workspacefixes canvas/FPS checks fail in each layout; run alone, workspacefixes passed
+  **23/23**, and they passed in the clean full run. After the flip-eye and landmark tweaks:
+  `npm test` 1114 passed, build passed. The in-app browser showed the Display page, Apply setting the
   html classes, the setting surviving a reload, the Menu at 150%, and `ownsPinch` true for
   canvas/stage and false for Menu/mode buttons/body.
 - Not checked: a real screen reader, a physical iPad or Android pinch (zoom outside the
