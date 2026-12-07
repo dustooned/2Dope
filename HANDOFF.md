@@ -1,6 +1,23 @@
 # 2Dope maintenance handoff
 
-## X-sheet PDF, keyboard shortcuts, colour tools, undo recovery (2026-12-06, not committed)
+## Icons for controls that had none (2026-12-07, pushed)
+
+- `ui/icons.ts` gains 17 icons: `align`, `restyle`, `magnet`, `swap`, `fillsel`, `nodes`,
+  `svgexport`, `behind`, `protect`, `recolour`, `trace`, `rasterize`, `simplify`, `smooth`,
+  `print`, `splitxy`, `scrubwheel`.
+- `ui/commands.ts`: every command now has an icon except the ones whose label is the symbol
+  (− + ⟲45 ⟳45, hold 1–4, shorter/longer) and Key / Breakdown / In-between, kept as words.
+  Chips with an icon show the icon only; the label stays as the title and accessible name.
+- Print X-sheet button (`ui/xsheet.ts`), View menu scrub wheel option (`ui/canvasview.ts`),
+  and the Motion split X/Y button (`ui/motion.ts`, was the text "XY"; `.pstar.psplit` CSS).
+- Checks: `tsc` clean; `vitest` 140 files, 1161 passed, 1 skipped; build passed. Browser
+  (2dope-test): all 17 icons rendered large and small on a review sheet; the command registry
+  has no icon name that fails to resolve; the brush option row and the Motion split buttons
+  show their icons.
+- Gaps: the paint row commands (behind, protect, recolour, trace…) were checked through the
+  registry, not by opening each row on screen. No manual or UPDATES entry (no behaviour change).
+
+## X-sheet PDF, keyboard shortcuts, colour tools, undo recovery (2026-12-06, pushed in fb32a83)
 
 From the audit list items 6–10. **Palette import (6) already existed** (`core/palettefile.ts`:
 `.swatches`, `.ase`, `.aco`, `.gpl`, hex; Colour panel import), so nothing was added for it;

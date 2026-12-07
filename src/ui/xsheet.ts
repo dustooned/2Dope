@@ -60,7 +60,7 @@ export class XSheet {
     });
     this.infoEl = el('span', { class: 'hint' });
     const printBtn = el('button', { type: 'button', class: 'xs-print', title: 'Save the exposure sheet as a PDF to print: frames down the page, one column per drawing layer, notes beside them' }, 'Print X-sheet');
-    decorate(printBtn, 'download');
+    decorate(printBtn, 'print');
     printBtn.addEventListener('click', () => void app.exportXSheetPdf());
     bar.append(this.formatSel, this.infoEl, printBtn);
 

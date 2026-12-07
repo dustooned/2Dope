@@ -15,7 +15,7 @@ const OPTIONS: [keyof CanvasView, string, string][] = [
 ];
 
 /** One icon per view option, so the list scans by shape as well as by name. */
-const ICONS: Record<keyof CanvasView, string> = { transparency: 'checker', overscan: 'overscan', safeAreas: 'safearea', centre: 'centrecross', overview: 'gallery', scrubWheel: 'time' };
+const ICONS: Record<keyof CanvasView, string> = { transparency: 'checker', overscan: 'overscan', safeAreas: 'safearea', centre: 'centrecross', overview: 'gallery', scrubWheel: 'scrubwheel' };
 
 const THUMB_W = 64, THUMB_H = 36;
 /** Drawings shown at once in the frame overview; the arrows page by this many. */

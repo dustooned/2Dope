@@ -37,9 +37,9 @@ const xp = (a: App) => a.transformParams!;
 const ROLE_TITLES = { key: 'A key drawing: the main poses of the move', breakdown: 'A breakdown: the drawing that shapes the move between two keys', inbetween: 'An in-between: fills the gaps so the move is smooth' } as const;
 
 export const COMMANDS: readonly Command[] = [
-  { id:'assets.layout',label:'Align & snap',title:'Align or distribute selected placements and control canvas snapping',contexts:['assets'],order:40,run:a=>a.openLayout?.(),isEnabled:a=>a.arrangingAssets },
-  { id:'paint.restyle',label:'Apply brush to lines',title:'Preview the current brush on complete selected vector lines',contexts:['paint'],order:115,run:a=>a.openVectorRestyle(),isEnabled:a=>a.tool==='pen' },
-  { id:'points.restyle',label:'Apply brush to line',title:'Preview the current brush on this editable vector line',contexts:['points'],order:115,run:a=>a.openVectorRestyle() },
+  { id:'assets.layout',label:'Align & snap',title:'Align or distribute selected placements and control canvas snapping',icon: 'align', contexts:['assets'],order:40,run:a=>a.openLayout?.(),isEnabled:a=>a.arrangingAssets },
+  { id:'paint.restyle',label:'Apply brush to lines',title:'Preview the current brush on complete selected vector lines',icon: 'restyle', contexts:['paint'],order:115,run:a=>a.openVectorRestyle(),isEnabled:a=>a.tool==='pen' },
+  { id:'points.restyle',label:'Apply brush to line',title:'Preview the current brush on this editable vector line',icon: 'restyle', contexts:['points'],order:115,run:a=>a.openVectorRestyle() },
   // with something selected
   { id: 'select.transform', label: 'Transform', title: 'Move, size, rotate or flip what is selected (drag the canvas to move)', icon: 'transform', contexts: ['select'], order: 10, run: (a) => a.beginTransform(), isEnabled: selected },
   { id: 'select.fill', label: 'Fill', title: 'Colour everything inside the selection', icon: 'fill', contexts: ['select'], order: 20, run: (a) => a.fillSelectedArea(), isEnabled: selected },
@@ -66,7 +66,7 @@ export const COMMANDS: readonly Command[] = [
   { id: 'transform.distort', label: 'Distort', title: 'Drag individual corners to tilt the selection', icon: 'distort', contexts: ['transform'], order: 3, run: (a) => a.setTransformMode('distort'), isOn: (a) => a.transformMode === 'distort', isEnabled: transforming },
   { id: 'transform.warp', label: 'Warp', title: 'Bend the selection with a nine-point grid', icon: 'warp', contexts: ['transform'], order: 4, run: (a) => a.setTransformMode('warp'), isOn: (a) => a.transformMode === 'warp', isEnabled: transforming },
   { id: 'transform.snap', label: 'Snapping', title: 'Snap to canvas edges, center and rotation angles', icon: 'snap', contexts: ['transform'], order: 30, run: (a) => a.toggleTransformSnap('snap'), isOn: (a) => a.transformSnap, isEnabled: transforming },
-  { id: 'transform.magnetics', label: 'Magnetics', title: 'Constrain dragging to a horizontal or vertical axis', contexts: ['transform'], order: 31, run: (a) => a.toggleTransformSnap('magnetics'), isOn: (a) => a.transformMagnetics, isEnabled: transforming },
+  { id: 'transform.magnetics', label: 'Magnetics', title: 'Constrain dragging to a horizontal or vertical axis', icon: 'magnet', contexts: ['transform'], order: 31, run: (a) => a.toggleTransformSnap('magnetics'), isOn: (a) => a.transformMagnetics, isEnabled: transforming },
   { id: 'transform.smaller', label: '−', name: 'Smaller', title: 'Smaller', contexts: ['transform'], order: 40, run: (a) => a.setTransform({ scale: xp(a).scale / 1.1 }), isEnabled: transforming },
   { id: 'transform.bigger', label: '+', name: 'Bigger', title: 'Bigger', contexts: ['transform'], order: 50, run: (a) => a.setTransform({ scale: xp(a).scale * 1.1 }), isEnabled: transforming },
   { id: 'transform.rotateleft', label: '⟲45', name: 'Rotate left 45°', title: 'Rotate left 45°', contexts: ['transform'], order: 60, run: (a) => a.setTransform({ rotate: xp(a).rotate - 45 }), isEnabled: transforming },
@@ -83,8 +83,8 @@ export const COMMANDS: readonly Command[] = [
   ...([['key', 'Key', 70], ['breakdown', 'Breakdown', 80], ['inbetween', 'In-between', 90]] as const).map(([r, label, order]): Command => ({ id: `time.${r}`, label, title: ROLE_TITLES[r], contexts: ['time'], order, run: (a) => a.setRole(r), isOn: (a) => a.currentRole === r })),
 
   // Fill
-  { id: 'fill.swap', label: 'Swap', title: 'Swap the two colours', contexts: ['fill'], order: 10, run: (a) => a.swapColors(), isEnabled: (a) => a.fillStyle !== 'solid' },
-  { id: 'fill.selection', label: 'Fill selection', title: 'Colour everything inside the selection', contexts: ['fill'], order: 20, run: (a) => a.fillSelectedArea(), isEnabled: selected },
+  { id: 'fill.swap', label: 'Swap', title: 'Swap the two colours', icon: 'swap', contexts: ['fill'], order: 10, run: (a) => a.swapColors(), isEnabled: (a) => a.fillStyle !== 'solid' },
+  { id: 'fill.selection', label: 'Fill selection', title: 'Colour everything inside the selection', icon: 'fillsel', contexts: ['fill'], order: 20, run: (a) => a.fillSelectedArea(), isEnabled: selected },
 
   // Smudge
   { id: 'smudge.softer', label: 'Softer', title: 'Carry less paint', icon: 'thinner', contexts: ['smudge'], order: 10, run: (a) => { a.smudgeStrength = Math.max(0.1, a.smudgeStrength - 0.1); } },
@@ -92,24 +92,24 @@ export const COMMANDS: readonly Command[] = [
 
   // Brush and Vector
   { id: 'paint.inkpaint', label: 'Ink & Paint', title: 'Ink & Paint: fill newly closed areas after inking. Existing paint stays.', icon: 'inkpaint', contexts: ['paint'], order: 10, run: (a) => a.setInkPaint(!a.inkPaint.enabled), isOn: (a) => a.inkPaint.enabled, isEnabled: (a) => a.studentUI.controls.inkPaint, face: (a) => (a.autoPaintSupported ? {} : { title: 'Ink & Paint: this page exceeds the automatic paint limit for this device.' }) },
-  { id: 'paint.editpoints', label: 'Edit points', title: 'Drag the corners and bends of a vector line; set its thickness', contexts: ['paint'], order: 20, run: (a) => { a.enterPointEdit(); }, isEnabled: (a) => a.tool === 'pen' && a.drawing.vectors.some((v) => v.tool === 'pen') },
+  { id: 'paint.editpoints', label: 'Edit points', title: 'Drag the corners and bends of a vector line; set its thickness', icon: 'editpoints', contexts: ['paint'], order: 20, run: (a) => { a.enterPointEdit(); }, isEnabled: (a) => a.tool === 'pen' && a.drawing.vectors.some((v) => v.tool === 'pen') },
 
   { id: 'paint.nextpose', label: 'Next pose', title: 'Copy this vector drawing as the next pose and move its points. Playback fills in the frames between.', icon: 'editpoints', contexts: ['paint'], order: 25, run: (a) => a.nextVectorPose(), isEnabled: (a) => a.workspace === 'animate' && !a.nextPoseBlocked },
 
-  { id: 'paint.objects', label: 'Vector objects', title: 'Edit imported path nodes, fills, strokes and selection groups', contexts: ['paint'], order: 29, run: a => a.openVectorObjects?.(), isEnabled: a => a.drawing.vectors.some(v => !!v.shape) },
-  { id: 'paint.svg', label: 'Export SVG', title: "Save this drawing's vector lines as an SVG file", contexts: ['paint'], order: 30, run: (a) => a.exportVectorSvg(), isEnabled: (a) => a.tool === 'pen' && a.drawing.vectors.some((v) => v.tool === 'pen') },
-  { id: 'paint.behind', label: 'Draw behind', title: 'The brush paints under what is already on this drawing, like painting on the back of a cel', contexts: ['paint'], order: 33, run: (a) => a.setDrawBehind(!a.drawBehind), isOn: (a) => a.drawBehind, isEnabled: (a) => a.tool === 'brush' },
-  { id: 'paint.protect', label: 'Protect colour', title: 'Keep the current colour safe: brush and eraser strokes go around it. Tap again to stop', contexts: ['paint'], order: 34, run: (a) => a.setProtectColor(a.protectColor ? null : a.color), isOn: (a) => !!a.protectColor,
+  { id: 'paint.objects', label: 'Vector objects', title: 'Edit imported path nodes, fills, strokes and selection groups', icon: 'nodes', contexts: ['paint'], order: 29, run: a => a.openVectorObjects?.(), isEnabled: a => a.drawing.vectors.some(v => !!v.shape) },
+  { id: 'paint.svg', label: 'Export SVG', title: "Save this drawing's vector lines as an SVG file", icon: 'svgexport', contexts: ['paint'], order: 30, run: (a) => a.exportVectorSvg(), isEnabled: (a) => a.tool === 'pen' && a.drawing.vectors.some((v) => v.tool === 'pen') },
+  { id: 'paint.behind', label: 'Draw behind', title: 'The brush paints under what is already on this drawing, like painting on the back of a cel', icon: 'behind', contexts: ['paint'], order: 33, run: (a) => a.setDrawBehind(!a.drawBehind), isOn: (a) => a.drawBehind, isEnabled: (a) => a.tool === 'brush' },
+  { id: 'paint.protect', label: 'Protect colour', title: 'Keep the current colour safe: brush and eraser strokes go around it. Tap again to stop', icon: 'protect', contexts: ['paint'], order: 34, run: (a) => a.setProtectColor(a.protectColor ? null : a.color), isOn: (a) => !!a.protectColor,
     face: (a) => (a.protectColor ? { label: `Protecting ${a.protectColor}`, title: `Strokes leave ${a.protectColor} alone. Tap to stop protecting it` } : {}) },
-  { id: 'paint.recolour', label: 'Recolour…', title: 'Change one colour to another in this drawing or on every drawing of this layer', contexts: ['paint'], order: 35, run: (a) => a.openRecolour?.(), isEnabled: (a) => !a.project.layer.locked },
-  { id: 'paint.trace', label: 'Trace to vector lines', title: 'Turn this drawing’s Line pixels into vector lines you can reshape; Undo brings the pixels back', contexts: ['paint'], order: 32, run: (a) => { a.traceToVectors(); }, isEnabled: (a) => !a.project.layer.locked },
-  { id: 'paint.rasterize', label: 'Rasterize imported vectors', title: 'Turn this drawing’s Ink vectors into pixels for painting and erasing; Undo restores the paths', contexts: ['paint'], order: 31, run: (a) => { a.rasterizeImportedVectors(); }, isEnabled: (a) => a.drawing.vectors.some((v) => !!v.shape) },
+  { id: 'paint.recolour', label: 'Recolour…', title: 'Change one colour to another in this drawing or on every drawing of this layer', icon: 'recolour', contexts: ['paint'], order: 35, run: (a) => a.openRecolour?.(), isEnabled: (a) => !a.project.layer.locked },
+  { id: 'paint.trace', label: 'Trace to vector lines', title: 'Turn this drawing’s Line pixels into vector lines you can reshape; Undo brings the pixels back', icon: 'trace', contexts: ['paint'], order: 32, run: (a) => { a.traceToVectors(); }, isEnabled: (a) => !a.project.layer.locked },
+  { id: 'paint.rasterize', label: 'Rasterize imported vectors', title: 'Turn this drawing’s Ink vectors into pixels for painting and erasing; Undo restores the paths', icon: 'rasterize', contexts: ['paint'], order: 31, run: (a) => { a.rasterizeImportedVectors(); }, isEnabled: (a) => a.drawing.vectors.some((v) => !!v.shape) },
 
   // Editing a vector line's points
   { id: 'points.toggle', label: 'Curved point', name: 'Straight / curved point', title: 'Tap a point first; hold a point to switch it', icon: 'curvept', contexts: ['points'], order: 10, run: (a) => a.togglePoint(), isOn: (a) => a.pointSelMode === 'straight',
     face: (a) => ({ ...(a.pointSelMode === 'straight' ? { label: 'Straight point', icon: 'straightpt' } : {}), ...(a.pointSelMode ? { title: 'Switch this point between straight and curved (or hold the point)' } : {}) }) },
-  { id: 'points.simplify', label: 'Simplify', title: 'Fewer points on this line, same shape and width (ends stay)', contexts: ['points'], order: 22, run: (a) => a.simplifyLine() },
-  { id: 'points.smooth', label: 'Smooth', title: 'Take the wobble out of this line (ends and width stay)', contexts: ['points'], order: 24, run: (a) => a.simplifyLine(true) },
+  { id: 'points.simplify', label: 'Simplify', title: 'Fewer points on this line, same shape and width (ends stay)', icon: 'simplify', contexts: ['points'], order: 22, run: (a) => a.simplifyLine() },
+  { id: 'points.smooth', label: 'Smooth', title: 'Take the wobble out of this line (ends and width stay)', icon: 'smooth', contexts: ['points'], order: 24, run: (a) => a.simplifyLine(true) },
   { id: 'points.allstraight', label: 'All straight', title: 'Make every point straight: clean lines between the corners', icon: 'allstraight', contexts: ['points'], order: 20, run: (a) => a.straightenAllPoints() },
   { id: 'points.widthscope', label: 'Width: whole line', name: 'Width: whole line, point or sections', title: 'Width for the whole line. Tap to switch: whole line, point, sections', icon: 'wline', contexts: ['points'], order: 30, run: (a) => a.setPointWidthScope(a.pointWidthScope === 'all' ? 'point' : a.pointWidthScope === 'point' ? 'section' : 'all'), isOn: (a) => a.pointWidthScope !== 'all',
     face: (a) => a.pointWidthScope === 'point' ? { label: 'Width: this point', title: 'Width for the chosen point. Tap to switch: whole line, point, sections', icon: 'wpoint' }

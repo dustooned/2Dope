@@ -897,7 +897,8 @@ export class MotionPanel {
     if (splitOf) {
       const split = n !== splitOf, what = PROP_LABEL[splitOf];
       left.append(el('button', { type: 'button', class: `pstar psplit${split ? ' on' : ''}`, 'data-act': 'split', 'data-row': splitOf, 'aria-pressed': String(split), 'aria-label': `Separate ${what} X and Y`,
-        title: split ? `${what} X and Y have their own keys. Tap to join them into one ${what.toLowerCase()} row.` : `Tap to give ${what} X and Y their own keys and easing.` }, 'XY'));
+        title: split ? `${what} X and Y have their own keys. Tap to join them into one ${what.toLowerCase()} row.` : `Tap to give ${what} X and Y their own keys and easing.` }));
+      (left.lastElementChild as HTMLElement).innerHTML = iconSvg('splitxy');
     }
     if (isPin(n) && ed.isOverridden(l, n)) left.append(el('button', { type: 'button', class: 'pstar', 'data-act': 'reset', 'data-row': n, title: "Back to the comp's own value" }, '↺'));
     else if (!isPin(n) && !isPar(n) && n !== 'remap' && !isPartProp(n) && inside) {

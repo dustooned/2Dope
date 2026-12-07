@@ -202,6 +202,24 @@ const P: Record<string, string> = {
   fxGradient: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16" stroke-dasharray="1 3"/><path d="M4 14h16" stroke-dasharray="2 2"/><path d="M4 18h16"/>',
   fxDrawon: '<path d="M3 18c3-9 7 3 11-6"/><path d="M17 9l4-3" stroke-dasharray="1.5 2.5"/>',
   lasso: '<path d="M7 17c-3-1.5-4-4-3-6.5C5.5 6 10 4 14.5 4.5S21 8 20 11.5 14 17 10 16.5"/><path d="M7 17c.5 1.5-.5 3-2 3.5"/>',
+  // option-row commands and the 2026-12 tools
+  align: '<path d="M4 3v18"/><rect x="7.5" y="5" width="12" height="5" rx="1"/><rect x="7.5" y="14" width="7" height="5" rx="1"/>',
+  restyle: '<path d="M3 19c3-6 6-1 9-6"/><path d="M13.5 10.5l6-6 2 2-6 6z"/><path d="M13.5 10.5c-1.8.2-2.6 1.4-2.5 3"/>',
+  magnet: '<path d="M5 4h4v8a3 3 0 006 0V4h4v8a7 7 0 01-14 0z"/><path d="M5 8h4M15 8h4"/>',
+  swap: '<path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/>',
+  fillsel: '<rect x="3" y="3" width="18" height="18" rx="1.5" stroke-dasharray="2.5 2.5"/><path d="M12 7c2 2.8 3.4 4.5 3.4 6.4a3.4 3.4 0 01-6.8 0C8.6 11.5 10 9.8 12 7z"/>',
+  nodes: '<path d="M5 19L12 5l7 14z"/><rect x="10.5" y="3.5" width="3" height="3"/><rect x="3.5" y="17.5" width="3" height="3"/><rect x="17.5" y="17.5" width="3" height="3"/>',
+  svgexport: '<path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z"/><path d="M14 3v5h5"/><path d="M8 17c2-6 4 0 8-5"/>',
+  behind: '<rect x="7" y="5.5" width="10" height="13" rx="1.5"/><path d="M2.5 15l4.5-1.9M17 8.8l4.5-1.9"/><path d="M7 13.1l10-4.3" stroke-dasharray="1 2.4"/>',
+  protect: '<path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M12 8c1.6 2.2 2.6 3.5 2.6 5a2.6 2.6 0 01-5.2 0c0-1.5 1-2.8 2.6-5z"/>',
+  recolour: '<path d="M9 3.5c2.6 3.6 4 5.6 4 7.8a4 4 0 01-8 0c0-2.2 1.4-4.2 4-7.8z"/><path d="M14.5 19.5a6 6 0 006.5-5"/><path d="M21 18.5v-4h-4"/>',
+  trace: '<path d="M3 20c2.5-7 5.5-8 8.5-4" stroke-dasharray="1.5 2.5"/><path d="M12 16c3 3.5 5.5 0 8-9.5"/><rect x="10.5" y="14.5" width="3" height="3"/><rect x="18.5" y="4.5" width="3" height="3"/>',
+  rasterize: '<path d="M3 18c2.5-8 5.5-9 8-5"/><rect x="12.5" y="13" width="3" height="3"/><rect x="15.5" y="10" width="3" height="3"/><rect x="18.5" y="7" width="3" height="3"/>',
+  simplify: '<path d="M3 17l7-9 11 7"/><circle cx="3.5" cy="17" r="1.6"/><circle cx="10" cy="8" r="1.6"/><circle cx="20.5" cy="15" r="1.6"/>',
+  smooth: '<path d="M3 8l2-2.5 2 3 2-3 2 3 2-3 2 3"/><path d="M3 17c3-4.5 6-4.5 9 0s6 4.5 9 0"/>',
+  print: '<path d="M6 9V3.5h12V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/><path d="M17.5 12h.01"/>',
+  splitxy: '<path d="M3 8h9M9 5l3 3-3 3"/><path d="M17 12v9M14 18l3 3 3-3"/><path d="M17 3v5" stroke-dasharray="1 2.5"/><path d="M14 13H3" stroke-dasharray="1 2.5"/>',
+  scrubwheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3.5M21 12h-3.5M12 21v-3.5M3 12h3.5"/><path d="M17 6.2l1-1"/>',
 };
 
 /** The icon name of a layer effect type (`drawon` → `fxDrawon`). */
