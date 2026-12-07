@@ -9,7 +9,7 @@ export class MarkerControl {
   private open = false;
 
   constructor(private readonly app: App) {
-    decorate(this.button, 'recent');
+    decorate(this.button, 'marker');
     this.button.addEventListener('click', () => this.show());
     this.update();
   }

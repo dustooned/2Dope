@@ -1,5 +1,16 @@
 # 2Dope maintenance handoff
 
+## Motion Marker button overflow (2026-12-07, pushed)
+
+- In the Motion transport every button is a 44 px square; Range hid its word but Marker did
+  not, so "Marker" spilled out. `style.css`: `.motion-transport .marker-button .lbl` is now
+  visually hidden like Range (aria-label "Marker list" unchanged). The Marker button also gets
+  its own `marker` icon (a timeline tag) instead of the `recent` clock, in all three places it
+  appears (Flipbook, Clips/Timing, Motion).
+- Checks: `tsc` clean; `vitest` 140 files, 1161 passed, 1 skipped; build passed. Browser
+  (2dope-test): Marker measures 44×44 like Range with no overflow, and the new icon is there.
+  The pane's screenshot was drawn at the wrong scale, so the bar was measured, not seen.
+
 ## Icons for controls that had none (2026-12-07, pushed)
 
 - `ui/icons.ts` gains 17 icons: `align`, `restyle`, `magnet`, `swap`, `fillsel`, `nodes`,

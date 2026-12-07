@@ -5414,7 +5414,7 @@ body.ui-full.ws-motion:not(.ui-hidden):not(.quick) .bub-ctx, body.ui-full.ws-tim
 .motion-transport { gap: 4px; margin-left: auto; }
 .motion-transport button:not(.frame-readout) { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
 .motion-transport .frame-readout { font-variant-numeric: tabular-nums; min-width: 80px; }
-.motion-transport .playback-range-button .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.motion-transport .playback-range-button .lbl, .motion-transport .marker-button .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .motion-menus { gap: 4px; border-top: 1px solid var(--line); scrollbar-width: thin; }
 .motion-menus button { padding: 0 9px; font-size: 12px; min-width: 44px; }
 .motion-menus .group + .group { padding-left: 6px; border-left: 1px solid var(--line); }
