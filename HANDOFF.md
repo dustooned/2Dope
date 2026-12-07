@@ -1,5 +1,57 @@
 # 2Dope maintenance handoff
 
+## Accessibility audit fixes #4–#10 (2026-12-06, deployed in 6181ac7 and ea0c7b2)
+
+Shipped with the iPad rename fix below. `main.ts` and `index.html` carry
+both. Removing the iPad snap-back is also needed for pinch zoom.
+
+- **#4 Display.** New `core/display.ts`: prefs `2dope.display` (device only, not in
+  profiles) and `applyDisplay` classes. App settings has a new **Display** page with Text size
+  100–200%, High contrast, Reduce motion and Calm flashing effects, applied with Apply via
+  `app.setDisplay`. It is applied at startup in `main.ts`. Text size zooms only reading
+  surfaces (dialogs, `#menu`, `.share-side`, toasts): root zoom broke canvas pointer maths.
+  `style.css` also has `html.high-contrast`, `html.reduce-motion` and
+  `@media (forced-colors: active)` blocks.
+  **Pinch zoom re-enabled:** the viewport drops `maximum-scale=1, user-scalable=no`, and
+  html/body use `touch-action: manipulation`. Safari `gesture*` events are blocked only
+  where `ownsPinch(target)` is true, meaning some ancestor's touch-action leaves out
+  pinch-zoom (stage, canvas, timelines). Timeline pinches already call `preventDefault` on
+  two-finger `touchmove`. Ask has 4 `display.*` entries.
+- **#5** Focus rings on `.vslider`, separators and regions. Splitter and `.mleft-grip`
+  expose aria-valuemin/max/now/valuetext (the Flipbook handle uses `Splitter`). `#menu` is
+  `role=dialog`. Board cards are `role=list` only when there are cards.
+- **#6** Label in name: Markers, Motion's "New layer in Motion" and "Animation tools" menus.
+  The `.flip-eye` button has no aria-label now, so its name is its visible text.
+- **#7** Splitters, Motion column grip, rail tags/buttons, Hold, onion opacity and the frame
+  readout are at least 24px.
+- **#8** `effects.ts`: `strobeRisk`/`strobeWarnings` (TV, Glitch, Shake when on, with
+  strength, changing more than 3 times a second) and `setCalmEffects`. Share lists strobing
+  effects in a `role=note` warning. Calm flashing holds patterns to `ceil(fps/2)` frames
+  during on-screen render and the Share preview only; exports are unchanged. This check is
+  based on effect type, not a luminance analysis of the frames, so drawn black/white
+  strobes are not detected.
+- **#9** New `ui/canvasdesc.ts`: a skip link "Skip to canvas" as the first Tab stop (`a[href]`
+  added to the app's key-activation guard). A hidden `h1` and `#canvas-desc` sit inside the
+  `main` landmark. The canvas `aria-describedby` text is mode, frame, layer and tool, updated
+  on frame, tool and workspace change; it is not a live region.
+- **#10** Manual section "Accessibility statement" (`manualtext`; manual tips now link
+  Professor T), UPDATES entry, and `docs/ACR-2026-12.md` (VPAT 2.5-style draft, WCAG 2.1
+  A/AA plus 2.5.8, with honest Partially-supports rows: 1.1.1, 1.3.1, 2.1.1, 2.1.4, 2.3.1,
+  1.4.10, 1.4.12, 4.1.2).
+- Tests: `core/display.test.ts`, `core/strobe.test.ts`, `ui/canvasdesc.test.ts` (new).
+  Browser tests were renamed for the new menu titles.
+- Checks: `npm test` **1114 passed, 1 skipped** (before the flip-eye and landmark tweaks);
+  build passed. Fixtures settings-pages, askpoint, tabfocus, modalpanel, flipbooksource,
+  fliptracks, fliptrim, motionassets, importeffects, timecode and shapemask: **11/11**. axe
+  re-run (first-run, all five workspaces, menu, manual): **0 violations on every screen**
+  (before: viewport meta on every screen, contrast, region, label-in-name). Keyboard walk:
+  35 stops, all with a ring. The in-app browser showed the Display page, Apply setting the
+  html classes, the setting surviving a reload, the Menu at 150%, and `ownsPinch` true for
+  canvas/stage and false for Menu/mode buttons/body.
+- Not checked: a real screen reader, a physical iPad or Android pinch (zoom outside the
+  stage, and no zoom inside it), the Ask panel, pickers and context menus, text spacing.
+  Single-key shortcuts cannot yet be turned off (ACR 2.1.4).
+
 ## iPad layer rename crash (2026-12-06, deployed)
 
 - Committed with all the pending a11y/Display work as `6181ac7` and pushed. Pages run
