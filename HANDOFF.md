@@ -12,8 +12,13 @@
 
   Canvas overlay colours and the saved label/palette `#ff5a8a` values in `.ts` files are
   unchanged on purpose: they are graphics or project data, not UI text.
-- The earlier timing multi-selection work and audit fixes #1–#2 were committed locally as
-  `c9e905e` and `a5f46de` (not pushed). `io/ditherpalette.ts` is still uncommitted, as before.
+- The earlier timing multi-selection work, audit fixes #1–#2 and this fix were committed as
+  `c9e905e`, `a5f46de` and `c6f6b0c`, pushed and deployed (Pages run 47719246072 succeeded;
+  the live CSS was checked). The pre-existing `io/ditherpalette.ts` memory-limit edit was
+  committed after them. It reserves 32 bytes per sampled byte for palette quantization
+  instead of 8, so extraction refuses earlier rather than risking memory. Checks:
+  `ditherplus` unit tests **9/9**, fixture **10/10**. `codex/audio-waveforms` needs no
+  merge: its patch is already on main as `d566836`.
 - Checks: axe re-run over first-run, all workspaces, the menu and the manual found **0
   colour-contrast violations** (before: 9). Its undetermined items were checked by hand:
   slider readout over its fill is 4.96, the active mode label 6.15, and pink rail names on

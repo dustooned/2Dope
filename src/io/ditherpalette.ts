@@ -41,7 +41,7 @@ export async function extractDitherPalette(source: Project, compId: string, laye
   const space = (ids: ReadonlySet<string>) => {
     const live = [...source.drawings.values()].reduce((n,d) => n + residentBytes(d), 0);
     const missing = [...ids].reduce((n,id) => { const d = source.drawings.get(id); return n + (d?.parked ? source.width * source.height * 4 * (d.parked.fill ? 2 : 1) : 0); }, 0);
-    if (live + missing + scratch + samples.byteLength * 8 > budget) throw new Error('This range needs more render memory. Use a smaller composition or fewer layers.');
+    if (live + missing + scratch + samples.byteLength * 32 > budget) throw new Error('This range needs more render memory. Use a smaller composition or fewer layers.');
   };
   for (const frame of frames) space(frameContent(project.comps, compId, frame).drawings);
   const canvas = document.createElement('canvas'), oldBudget = effectCacheBudget; extracting = true; setEffectCacheBudget(0);
