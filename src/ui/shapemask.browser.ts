@@ -235,6 +235,57 @@ try {
     app.setWorkspace('draw');
     check('… and Select mask has nothing to select', !app.hasShapeMasks && !app.selectFromMasks());
   }
+  // Draw: draw and edit the layer's masks on the page, with real pointer events; SVG to masks
+  {
+    const r = new Project(W, H); r.comp.duration = 4; app.loadProject(r);
+    const dr = r.drawing(r.layer.exposures[0]!.drawing);
+    const gr = dr.line.getContext('2d')!; gr.fillStyle = '#33aa66'; gr.fillRect(0, 0, W, H); dr.rev++;
+    app.setWorkspace('draw'); app.setTool('brush');
+    // the test page's canvas is tiny; a real zoom keeps the tap reach (12 screen px) realistic
+    app.view.zoom = 3; app.view.x = 0; app.view.y = 0; app.view.rot = 0;
+    const ptr = (type: string, v: Vec2) => {
+      const q = app.view.docToScreen(v[0], v[1]), b = canvas.getBoundingClientRect();
+      const e = new PointerEvent(type, { bubbles: true, cancelable: true, clientX: b.left + q.x, clientY: b.top + q.y, pointerId: 7, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true });
+      (type === 'pointerup' ? window : canvas).dispatchEvent(e);
+    };
+    const tap = (v: Vec2) => { ptr('pointerdown', v); ptr('pointerup', v); };
+    const drawnBefore = dr.rev;
+    check('Draw mask starts drawing on the page', app.drawPageMask() && app.pageMasksActive && !!ed.masks.draft);
+    for (const v of [[40, 20], [160, 20], [160, 80], [40, 80]] as Vec2[]) tap(v);
+    check('… taps on the canvas add points and do not paint', ed.masks.draft?.path.points.length === 4 && dr.rev === drawnBefore, `${ed.masks.draft?.path.points.length} ${dr.rev - drawnBefore}`);
+    tap([40, 20]);
+    const rm = r.layer.shapeMasks ?? [];
+    check('Tapping the first point closes it: one mask, one Undo, now editing it', rm.length === 1 && rm[0]!.path.value.points.length === 4 && app.history.peekUndo()?.label === 'Draw shape mask' && ed.masks.editing === rm[0]!.id && app.pageMasksActive, `${rm.length} ${app.history.peekUndo()?.label}`);
+    let o = render(0);
+    check('… and the layer shows only inside it', alpha(o, 100, 50) === 255 && alpha(o, 10, 10) === 0, `${alpha(o, 100, 50)} ${alpha(o, 10, 10)}`);
+    ptr('pointerdown', [160, 20]); ptr('pointermove', [175, 20]); ptr('pointermove', [190, 20]); ptr('pointerup', [190, 20]);
+    const p1 = r.layer.shapeMasks![0]!.path.value.points[1]!;
+    check('Dragging a point moves it (one Undo step)', Math.abs(p1[0] - 190) < 0.01 && Math.abs(p1[1] - 20) < 0.01 && app.history.peekUndo()?.label === 'Move mask point', `${p1} ${app.history.peekUndo()?.label}`);
+    o = render(0);
+    check('… and the picture follows', alpha(o, 180, 30) === 255, `${alpha(o, 180, 30)}`);
+    app.stopPageMasks();
+    check('Done stops editing; the Select row offers Edit mask', !app.pageMasksActive && app.layerHasMasks);
+    const before = dr.rev; tap([100, 50]);
+    check('… and the canvas paints again', dr.rev !== before || app.history.peekUndo()?.label !== 'Move mask point', `${dr.rev - before}`);
+    check('Edit mask opens the mask on the page again', app.editPageMasks() && ed.masks.editing === r.layer.shapeMasks![0]!.id);
+    app.stopPageMasks();
+
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><path d="M0 0H100V100H0Z M25 25H75V75H25Z" fill="#000"/><circle cx="150" cy="50" r="20" fill="#000"/></svg>';
+    const ok = await app.masksFromSvg(svg);
+    const sm = r.layer.shapeMasks ?? [];
+    check('SVG to mask: a square with a hole and a circle give Add, Subtract, Add', ok && sm.length === 4 && sm.slice(1).map((m) => m.mode).join() === 'add,subtract,add' && app.history.peekUndo()?.label === 'Shape masks from SVG', sm.map((m) => m.mode).join());
+    check('… fitted to the page (the square from 0,0 to 100,100)', JSON.stringify(sm[1]!.path.value.points) === JSON.stringify([[0, 0], [100, 0], [100, 100], [0, 100]]), JSON.stringify(sm[1]!.path.value.points));
+
+    // feather and grow count in Motion's click test
+    app.setWorkspace('motion');
+    ed.masks.change(r.layer.id, sm[0]!.id, 'off', (m) => { m.visible = false; });
+    ed.masks.change(r.layer.id, sm[1]!.id, 'off', (m) => { m.visible = false; });
+    ed.masks.change(r.layer.id, sm[2]!.id, 'off', (m) => { m.visible = false; });
+    const lr = r.layer, hit = (v: Vec2) => ed.hitLayer(((mm) => [mm[0] * v[0] + mm[2] * v[1] + mm[4], mm[1] * v[0] + mm[3] * v[1] + mm[5]] as Vec2)(ed.matrixOf(lr)))?.id ?? null;
+    check('Only the circle: a click just outside it misses', hit([150, 50]) === lr.id && hit([174, 50]) === null);
+    ed.masks.setNumber(lr.id, sm[3]!.id, 'expansion', 6);
+    check('… and grown by 6 px it hits', hit([174, 50]) === lr.id && hit([178, 50]) === null, `${hit([174, 50])} ${hit([178, 50])}`);
+  }
 } catch (e) {
   check(`threw: ${e instanceof Error ? e.message : String(e)}`, false);
 }

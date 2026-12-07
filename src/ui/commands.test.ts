@@ -4,7 +4,7 @@ import { COMMANDS, MENU_ENTRIES, commandById, commandName, commandsFor, commands
 
 /** Just the App state the Select commands read. */
 const app = (state: { selection?: boolean; reselect?: boolean; clip?: boolean; masks?: boolean }) =>
-  ({ spatialSelection: state.selection ? {} : null, canReselect: !!state.reselect, hasArtClip: !!state.clip, hasShapeMasks: !!state.masks }) as unknown as App;
+  ({ spatialSelection: state.selection ? {} : null, canReselect: !!state.reselect, hasArtClip: !!state.clip, hasShapeMasks: !!state.masks, layerHasMasks: !!state.masks }) as unknown as App;
 const ids = (cs: { id: string }[]) => cs.map((c) => c.id);
 
 describe('command registry', () => {
@@ -16,7 +16,7 @@ describe('command registry', () => {
 
   it('keeps a stable order with gaps', () => {
     const row = commandsIn('select');
-    expect(ids(row)).toEqual(['select.transform', 'select.fill', 'select.copy', 'select.cut', 'select.duplicate', 'select.copytolayer', 'select.cuttolayer', 'select.delete', 'select.invert', 'select.deselect', 'select.reselect', 'select.moveall', 'select.selectall', 'select.paste', 'select.tomask', 'select.frommask']);
+    expect(ids(row)).toEqual(['select.transform', 'select.fill', 'select.copy', 'select.cut', 'select.duplicate', 'select.copytolayer', 'select.cuttolayer', 'select.delete', 'select.invert', 'select.deselect', 'select.reselect', 'select.moveall', 'select.selectall', 'select.paste', 'select.tomask', 'select.frommask', 'select.editmask', 'select.drawmask']);
     const orders = row.map((c) => c.order);
     expect(new Set(orders).size).toBe(orders.length);
     for (const o of orders) expect(o % 10).toBe(0);
@@ -59,11 +59,11 @@ describe('command registry', () => {
   });
 
   it('drops disabled commands, matching the row today', () => {
-    expect(ids(commandsFor('select', app({ selection: true })))).toEqual(['select.transform', 'select.fill', 'select.copy', 'select.cut', 'select.duplicate', 'select.copytolayer', 'select.cuttolayer', 'select.delete', 'select.invert', 'select.deselect', 'select.tomask']);
-    expect(ids(commandsFor('select', app({ selection: true, clip: true }))).at(-2)).toBe('select.paste');
-    expect(ids(commandsFor('select', app({})))).toEqual(['select.moveall', 'select.selectall']);
-    expect(ids(commandsFor('select', app({ masks: true }))).at(-1)).toBe('select.frommask');
-    expect(ids(commandsFor('select', app({ reselect: true, clip: true })))).toEqual(['select.reselect', 'select.moveall', 'select.selectall', 'select.paste']);
+    expect(ids(commandsFor('select', app({ selection: true })))).toEqual(['select.transform', 'select.fill', 'select.copy', 'select.cut', 'select.duplicate', 'select.copytolayer', 'select.cuttolayer', 'select.delete', 'select.invert', 'select.deselect', 'select.tomask', 'select.drawmask']);
+    expect(ids(commandsFor('select', app({ selection: true, clip: true }))).at(-3)).toBe('select.paste');
+    expect(ids(commandsFor('select', app({})))).toEqual(['select.moveall', 'select.selectall', 'select.drawmask']);
+    expect(ids(commandsFor('select', app({ masks: true }))).slice(-3)).toEqual(['select.frommask', 'select.editmask', 'select.drawmask']);
+    expect(ids(commandsFor('select', app({ reselect: true, clip: true })))).toEqual(['select.reselect', 'select.moveall', 'select.selectall', 'select.paste', 'select.drawmask']);
   });
 
   it('lists rows and menus for Customize, in order', () => {

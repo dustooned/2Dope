@@ -54,6 +54,8 @@ export const COMMANDS: readonly Command[] = [
   // with nothing selected
   { id: 'select.tomask', label: 'To mask', title: 'Turn the selection into shape masks on this layer: the layer then shows only what is selected (edit and animate the outlines in Motion)', icon: 'tomask', contexts: ['select'], order: 150, run: (a) => a.selectionToMask(), isEnabled: selected },
   { id: 'select.frommask', label: 'Select mask', title: 'Select what the shape masks of this layer show on this frame', icon: 'selmask', contexts: ['select'], order: 160, run: (a) => a.selectFromMasks(), isEnabled: (a) => a.hasShapeMasks },
+  { id: 'select.editmask', label: 'Edit mask', title: 'Edit the shape masks of this layer here on the page: drag points, handles or inside', icon: 'editpoints', contexts: ['select'], order: 170, run: (a) => a.editPageMasks(), isEnabled: (a) => a.layerHasMasks },
+  { id: 'select.drawmask', label: 'Draw mask', title: 'Draw a shape mask for this layer with the pen: tap for corners, drag for curves, tap the first point to close', icon: 'draw', contexts: ['select'], order: 180, run: (a) => a.drawPageMask() },
   { id: 'select.reselect', label: 'Reselect', title: 'Bring back the selection you dropped', icon: 'recent', contexts: ['select'], order: 110, run: (a) => a.reselect(), isEnabled: (a) => a.canReselect },
   { id: 'select.moveall', label: 'Move all', title: 'Move, size or rotate the whole drawing', icon: 'transform', contexts: ['select'], order: 120, run: (a) => a.moveAll(), isEnabled: unselected },
   { id: 'select.selectall', label: 'Select all', title: 'Select everything on this drawing', icon: 'selnew', contexts: ['select'], order: 130, run: (a) => a.invertSelection(), isEnabled: unselected },

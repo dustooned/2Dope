@@ -16,7 +16,7 @@ import { DabWalker } from './brush/dabs';
 import { maskCanvas } from './brush/clip';
 import { colorRegion } from './fill/wand';
 import { clipStrokeToMask, eraseVectorsInMask } from './core/vectorclip';
-import { prepareVectorStroke, transformVector, assertVectorBudget, selectionClip, vectorSelected, MAX_STYLE_POINTS, type VectorClip } from './core/vectorstyle';
+import { prepareVectorStroke, transformVector, assertVectorBudget, selectionClip, vectorSelected, MAX_STYLE_POINTS, multiply as mulAffine, type VectorClip } from './core/vectorstyle';
 import { showVectorRestyle } from './ui/vectorrestyle';
 import { makeCanvas, putPixels, RasterEngine } from './brush/raster';
 import { paintDrawing, planeCanvas, Project, type Drawing, type Plane, type Role } from './core/project';
@@ -27,8 +27,8 @@ import { domPlaneOps } from './view/planeops';
 import { IDENTITY, isIdentity, matrixFor, transformMask, type Interpolation, type Rect, type XParams } from './core/selxform';
 import { deformation, type TransformMode } from './core/transformmesh';
 import { MaskEditor } from './maskedit';
-import { masksAt, MAX_MASKS, newShapeMask, nextMaskName } from './core/shapemask';
-import { areaOutlines } from './core/maskconvert';
+import { insidePath, masksAt, MAX_MASKS, newShapeMask, nextMaskName, type MaskPath } from './core/shapemask';
+import { areaOutlines, pathOutlines } from './core/maskconvert';
 import { maskCoverage } from './view/shapemask';
 import { brushMask, DEFAULT_FILL, fillFrom, leftoverHoles, polygonMask, prepareFill, type Area, type FillMap, type FillOptions } from './fill/fill';
 import { currentProfile, type Profile } from './core/device';
@@ -64,7 +64,7 @@ import { clipGroups, drawClipGroup, drawComp, drawEditingLayer, drawLayerAround,
 import { setFxPlaying } from './view/effects';
 import { setCalmEffects } from './core/effects';
 import { applyDisplay, DISPLAY_KEY, ownsPinch, readDisplay, reducesMotion, type DisplayPrefs } from './core/display';
-import { drawMotionOverlay } from './view/overlay';
+import { drawMotionOverlay, drawPageMasks } from './view/overlay';
 import {
   addAfter,
   commonHold,
@@ -905,6 +905,7 @@ export class App {
   }
 
   setTool(t: Tool): void {
+    if (this.editor.masks.onPage) this.stopPageMasks();
     this.lettering = false;
     this.letters.transforming = null;
     if (this.xf) this.applyTransform();
@@ -4329,6 +4330,7 @@ export class App {
   /** Draw on another layer: the strip, X-sheet and onion skin switch to it. */
   pickLayer(id: string): void {
     if (this.strokeActive || id === this.project.activeLayer) return;
+    if (this.editor.masks.onPage) this.stopPageMasks();
     this.spatial = null;
     this.leaveBlankPage();
     this.focusLayer(id);
@@ -7076,6 +7078,8 @@ export class App {
       }
       if (this.touches.size === 1 && this.arrangingAssets) {
         if (this.assetDown(e)) return;
+      } else if (this.touches.size === 1 && this.pageMasksActive) {
+        if (this.pageMaskDown(e)) return;
       } else if (this.touches.size === 1 && this.workspace === 'motion') {
         if (this.motionDown(e)) return;
       } else if (this.touches.size === 1 && (this.fingerPaint || (this.tool === 'fill' && this.fillMode === 'lasso'))) {
@@ -7118,6 +7122,7 @@ export class App {
     // (the pen's eraser end presses button 5; the side button can be set to erase)
     if (e.button !== 0 && !(pen && (e.button === 5 || barrel === 'eraser'))) return;
     if (this.arrangingAssets) { this.assetDown(e); return; }
+    if (this.pageMasksActive) { this.pageMaskDown(e); return; }
     if (this.workspace === 'motion') {
       this.motionDown(e);
       return;
@@ -7357,6 +7362,112 @@ export class App {
   }
 
   /** Motion workspace: grab a layer (or its handles) under the pointer. Double-tap a precomp to go inside. */
+  /** Draw: shape masks of the layer you draw on are being drawn or edited on the page. */
+  get pageMasksActive(): boolean { return this.editor.masks.onPage && this.editor.masks.active; }
+
+  /** Draw: a tap or drag on the page goes to the mask being drawn or edited (never paints). */
+  private pageMaskDown(e: PointerEvent): boolean {
+    if (this.playing) this.togglePlay();
+    const grabbed = this.editor.masks.down(this.stagePoint(e), this.view.zoom, e.altKey);
+    this.motionPointer = grabbed ? e.pointerId : null;
+    this.requestRender(); this.onToolChange();
+    return grabbed;
+  }
+
+  /**
+   * Draw: edit the shape masks of the layer you draw on, on the page (the first mask, or the next
+   * one if already editing). Drag points, handles or inside; tap the edge to add a point.
+   */
+  editPageMasks(): boolean {
+    const mk = this.editor.masks;
+    if (this.pageMasksActive && mk.editing) return mk.nextOnPage();
+    const l = this.project.isPlaceholder ? null : this.project.layer;
+    if (!l) return false;
+    if (this.xf) this.applyTransform();
+    const ok = mk.openOnPage(l.id, null);
+    if (ok) this.onNotice?.('Editing the mask: drag points, handles or inside · tap the edge to add a point · Done to finish.');
+    this.requestRender(); this.onToolChange();
+    return ok;
+  }
+
+  /** Draw: draw a new shape mask with the pen on the layer you draw on. */
+  drawPageMask(): boolean {
+    const l = this.project.isPlaceholder ? null : this.project.layer;
+    if (!l || l.locked) { this.onNotice?.('Choose an unlocked drawing layer first.'); return false; }
+    if (this.xf) this.applyTransform();
+    const ok = this.editor.masks.openOnPage(l.id, null, true);
+    if (ok) this.onNotice?.('Draw the mask: tap for a corner, press and drag for a curve, tap the first point to close.');
+    this.requestRender(); this.onToolChange();
+    return ok;
+  }
+
+  /** Draw: stop drawing or editing masks on the page. */
+  stopPageMasks(): void {
+    if (!this.editor.masks.onPage) return;
+    this.editor.gestureEnd(true); this.motionPointer = null;
+    this.editor.masks.stop();
+    this.requestRender(); this.onToolChange();
+  }
+
+  /**
+   * Shape masks from an SVG file on a layer (the layer you draw on, or `layerId`): each filled
+   * shape's outlines become Add masks, and an outline inside an earlier one of the same shape (a
+   * hole) a Subtract mask. The drawing is fitted to the page like an imported SVG. One Undo step.
+   */
+  async masksFromSvg(text: string, layerId?: string): Promise<boolean> {
+    const l = layerId ? this.editor.layer(layerId) : this.project.isPlaceholder ? null : this.project.layer;
+    if (!l || !MaskEditor.eligible(l) || l.locked) { this.onNotice?.('Choose an unlocked drawing layer first.'); return false; }
+    const room = MAX_MASKS - (l.shapeMasks?.length ?? 0);
+    if (room <= 0) { this.onNotice?.(`A layer can have up to ${MAX_MASKS} shape masks. Remove one first.`); return false; }
+    const [{ importVectorDocument }, { parsePath }] = await Promise.all([import('./io/vectorimport'), import('./core/pathgeometry')]);
+    let doc;
+    try { doc = importVectorDocument(text); } catch (err) { this.onNotice?.(`This SVG could not be used as a mask: ${err instanceof Error ? err.message : String(err)}`); return false; }
+    const k = Math.min(this.docW / doc.width, this.docH / doc.height);
+    const fit = [k, 0, 0, k, (this.docW - doc.width * k) / 2, (this.docH - doc.height * k) / 2] as const;
+    const shapes = doc.strokes.map((v) => v.shape).filter((v): v is NonNullable<typeof v> => !!v);
+    const filled = shapes.some((v) => v.fill) ? shapes.filter((v) => v.fill) : shapes;
+    const found: { path: MaskPath; mode: 'add' | 'subtract' }[] = [];
+    let skipped = 0;
+    for (const v of filled) {
+      let outlines: MaskPath[];
+      try { outlines = pathOutlines(parsePath(v.path, 2000), mulAffine(fit, v.matrix)); } catch { skipped++; continue; }
+      outlines.forEach((o, i) => found.push({ path: o, mode: outlines.slice(0, i).some((p) => insidePath(p, o.points[0]!)) ? 'subtract' : 'add' }));
+    }
+    if (!found.length) { this.onNotice?.('This SVG has no closed shapes to use as a mask.'); return false; }
+    const use = found.slice(0, room);
+    let names = l.shapeMasks ?? [];
+    const masks = use.map((o) => { const m = newShapeMask(o.path, nextMaskName(names), o.mode); names = [...names, m]; return m; });
+    const ok = this.editor.edit(masks.length > 1 ? 'Shape masks from SVG' : 'Shape mask from SVG', (c) => {
+      const x = c.layers.find((y) => y.id === l.id);
+      if (x && !x.locked) x.shapeMasks = [...(x.shapeMasks ?? []), ...masks];
+    });
+    if (!ok) return false;
+    const left = found.length - use.length;
+    this.onNotice?.(`${masks.length === 1 ? 'A shape mask' : `${masks.length} shape masks`} from the SVG${left ? ` (${left} more left out: a layer holds ${MAX_MASKS} masks)` : ''}${skipped ? ` (${skipped} shape${skipped === 1 ? '' : 's'} too complex)` : ''}.`);
+    if (this.editor.masks.onPage) this.editor.masks.openOnPage(l.id, masks[0]!.id);
+    this.requestRender(); this.onToolChange();
+    return true;
+  }
+
+  /** Pick an SVG file and turn its shapes into shape masks (see masksFromSvg). */
+  pickMaskSvg(layerId?: string): void {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.svg,image/svg+xml'; input.hidden = true;
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      input.remove();
+      if (file) void file.text().then((t) => this.masksFromSvg(t, layerId));
+    });
+    document.body.append(input);
+    input.click();
+  }
+
+  /** Does the layer you draw on have any shape masks (shown now or not)? */
+  get layerHasMasks(): boolean {
+    const l = this.project.isPlaceholder ? null : this.project.layer;
+    return !!l?.shapeMasks?.length;
+  }
+
   private motionDown(e: PointerEvent): boolean {
     const ed = this.editor;
     const grabbed = ed.gestureStart(this.stagePoint(e), this.view.zoom, e.shiftKey || ed.multiSelect, { alt: e.altKey });
@@ -7970,6 +8081,12 @@ export class App {
     // Draw shape (captions): Esc stops waiting for the loop
     if (e.key === 'Escape' && this.letters.pathTarget) { e.preventDefault(); this.letters.armPath(null); this.onNotice?.('Stopped drawing a text path.'); return; }
     if (e.key === 'Escape' && this.letters.shapeTarget) { e.preventDefault(); this.letters.armShape(null); this.onNotice?.('Stopped drawing a balloon shape.'); return; }
+    if (this.pageMasksActive) {
+      if (e.key === 'Escape') { e.preventDefault(); this.stopPageMasks(); return; }
+      if (e.key === 'Enter' && this.editor.masks.draft) { e.preventDefault(); this.editor.masks.finishDrawing(); this.onToolChange(); return; }
+      if ((e.code === 'Delete' || e.code === 'Backspace') && this.editor.masks.draft) { e.preventDefault(); this.editor.masks.removeLastPoint(); return; }
+      if ((e.code === 'Delete' || e.code === 'Backspace') && this.editor.masks.editing && this.editor.masks.point !== null) { e.preventDefault(); this.editor.masks.deleteSelectedPoint(); return; }
+    }
     if (this.workspace === 'motion') {
       if (e.code === 'KeyY' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); if (!e.repeat) this.editor.setAnchorEditing(!this.editor.anchorEditing); return; }
       if (e.key === 'Escape' && this.editor.anchorEditing) { e.preventDefault(); this.editor.setAnchorEditing(false); return; }
@@ -8250,6 +8367,7 @@ export class App {
     g.setTransform(page);
     this.drawCanvasView(g, true);
     g.setTransform(m);
+    drawPageMasks(g, this.editor, this.view, this.dpr);
     if (!full) return;
     this.drawFillPath(g);
     this.drawGradHandles(g);

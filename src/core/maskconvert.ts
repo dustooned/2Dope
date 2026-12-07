@@ -4,7 +4,7 @@
  * on a plain on/off array, no DOM.
  */
 import type { Vec2 } from './anim';
-import { insidePath, MAX_MASK_POINTS, MIN_MASK_POINTS, type MaskNow, type MaskPath } from './shapemask';
+import { insidePath, MAX_MASK_POINTS, MIN_MASK_POINTS, segmentAt, type MaskNow, type MaskPath } from './shapemask';
 
 export interface OnOffArea { mask: Uint8Array; x0: number; y0: number; x1: number; y1: number }
 
@@ -155,20 +155,139 @@ function rdpClosed(loop: Vec2[], tol: number): Vec2[] {
   return out;
 }
 
-/**
- * Do the masks show a layer point? The same top-to-bottom rule as the picture (the first Add mask
- * starts from nothing, Subtract or Intersect from everything; Invert flips one mask), on the
- * outlines only: feather and grow/shrink are left out, and a mask at 0% opacity does not count.
- */
-export function masksShowPoint(masks: readonly MaskNow[], pt: Vec2): boolean {
-  if (!masks.length) return true;
-  let shown = masks[0]!.mode !== 'add';
-  for (const m of masks) {
-    if (m.opacity <= 0) continue;
-    const inside = insidePath(m.path, pt) !== m.inverted;
-    if (m.mode === 'add') shown = shown || inside;
-    else if (m.mode === 'subtract') shown = shown && !inside;
-    else shown = shown && inside;
+/** Distance from `pt` to the outline (curves sampled finely enough for clicking). */
+function edgeDistance(path: MaskPath, pt: Vec2, steps = 16): number {
+  let best = Infinity, prev: Vec2 | null = null;
+  const n = path.points.length;
+  for (let seg = 0; seg < n; seg++) {
+    for (let k = 0; k <= steps; k++) {
+      const q = k === 0 ? path.points[seg]! : segmentAt(path, seg, k / steps);
+      if (prev) {
+        const dx = q[0] - prev[0], dy = q[1] - prev[1], len = dx * dx + dy * dy;
+        const t = len ? Math.max(0, Math.min(1, ((pt[0] - prev[0]) * dx + (pt[1] - prev[1]) * dy) / len)) : 0;
+        best = Math.min(best, Math.hypot(prev[0] + dx * t - pt[0], prev[1] + dy * t - pt[1]));
+      }
+      prev = q;
+    }
   }
-  return shown;
+  return best;
+}
+
+/**
+ * How much one mask covers a point, 0..1, as the picture draws it: Grow / shrink moves the edge out
+ * or in, Feather blends across the edge (half inside, half outside), Invert flips it.
+ */
+export function maskCoverAt(m: MaskNow, pt: Vec2): number {
+  const inside = insidePath(m.path, pt);
+  let c: number;
+  if (!m.feather && !m.expansion) c = inside ? 1 : 0;
+  else {
+    const d = edgeDistance(m.path, pt), edge = (inside ? -d : d) - m.expansion;
+    c = m.feather > 0 ? Math.max(0, Math.min(1, 0.5 - edge / m.feather)) : edge <= 0 ? 1 : 0;
+  }
+  return m.inverted ? 1 - c : c;
+}
+
+/**
+ * How much the masks show a layer point, 0..1: the same top-to-bottom rule as the picture (the
+ * first Add mask starts from nothing, Subtract or Intersect from everything), with each mask's
+ * feather, grow / shrink, invert and opacity.
+ */
+export function masksShowAmount(masks: readonly MaskNow[], pt: Vec2): number {
+  if (!masks.length) return 1;
+  let a = masks[0]!.mode === 'add' ? 0 : 1;
+  for (const m of masks) {
+    const o = m.opacity / 100;
+    if (o <= 0) continue;
+    const c = maskCoverAt(m, pt);
+    if (m.mode === 'add') a = c * o + a * (1 - c * o);
+    else if (m.mode === 'subtract') a *= 1 - c * o;
+    else a *= 1 - o + o * c;
+  }
+  return a;
+}
+
+/** Do the masks show a layer point (at least half)? What a tap on the canvas goes by. */
+export function masksShowPoint(masks: readonly MaskNow[], pt: Vec2): boolean {
+  return masksShowAmount(masks, pt) >= 0.5;
+}
+
+// ---------------------------------------------------------------------------------------------
+// SVG paths to outlines
+
+type Affine = readonly [number, number, number, number, number, number];
+const at = (m: Affine, p: Vec2): Vec2 => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
+
+/** An SVG arc as cubic pieces [control 1, control 2, end] (the endpoint form of the SVG spec). */
+export function arcToCubics(from: Vec2, rx: number, ry: number, angle: number, large: number, sweep: number, to: Vec2): [Vec2, Vec2, Vec2][] {
+  if ((from[0] === to[0] && from[1] === to[1])) return [];
+  rx = Math.abs(rx); ry = Math.abs(ry);
+  if (!rx || !ry) return [[from, to, to]];
+  const phi = (angle * Math.PI) / 180, cos = Math.cos(phi), sin = Math.sin(phi);
+  const dx = (from[0] - to[0]) / 2, dy = (from[1] - to[1]) / 2;
+  const x1 = cos * dx + sin * dy, y1 = -sin * dx + cos * dy;
+  const lambda = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
+  if (lambda > 1) { rx *= Math.sqrt(lambda); ry *= Math.sqrt(lambda); }
+  const num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1, den = rx * rx * y1 * y1 + ry * ry * x1 * x1;
+  const co = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, num / den));
+  const cx1 = (co * rx * y1) / ry, cy1 = (-co * ry * x1) / rx;
+  const cx = cos * cx1 - sin * cy1 + (from[0] + to[0]) / 2, cy = sin * cx1 + cos * cy1 + (from[1] + to[1]) / 2;
+  const ang = (ux: number, uy: number, vx: number, vy: number) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  const t1 = ang(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry);
+  let dt = ang((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
+  if (!sweep && dt > 0) dt -= 2 * Math.PI; else if (sweep && dt < 0) dt += 2 * Math.PI;
+  const pieces = Math.max(1, Math.ceil(Math.abs(dt) / (Math.PI / 2))), step = dt / pieces, k = (4 / 3) * Math.tan(step / 4);
+  const point = (t: number): Vec2 => [cx + rx * Math.cos(t) * cos - ry * Math.sin(t) * sin, cy + rx * Math.cos(t) * sin + ry * Math.sin(t) * cos];
+  const deriv = (t: number): Vec2 => [-rx * Math.sin(t) * cos - ry * Math.cos(t) * sin, -rx * Math.sin(t) * sin + ry * Math.cos(t) * cos];
+  const out: [Vec2, Vec2, Vec2][] = [];
+  for (let i = 0; i < pieces; i++) {
+    const a = t1 + i * step, b = a + step, pa = point(a), pb = i === pieces - 1 ? to : point(b), da = deriv(a), db = deriv(b);
+    out.push([[pa[0] + k * da[0], pa[1] + k * da[1]], [pb[0] - k * db[0], pb[1] - k * db[1]], pb]);
+  }
+  return out;
+}
+
+/**
+ * The closed outlines of an SVG path (`d`, already parsed) under matrix `m`: every subpath becomes
+ * one outline of corner and curve points (open subpaths are closed). Subpaths with fewer than three
+ * points or more than MAX_MASK_POINTS are left out.
+ */
+export function pathOutlines(nodes: readonly { cmd: string; values: number[] }[], m: Affine): MaskPath[] {
+  const out: MaskPath[] = [];
+  let cur: { points: Vec2[]; inH: Vec2[]; outH: Vec2[] } | null = null, pen: Vec2 = [0, 0];
+  const close = () => {
+    if (!cur) return;
+    const n = cur.points.length;
+    // a closing point on top of the first: merge it (its curve arrives at the first point)
+    if (n > 1) {
+      const a = cur.points[0]!, b = cur.points[n - 1]!;
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6) { cur.inH[0] = cur.inH[n - 1]!; cur.points.pop(); cur.inH.pop(); cur.outH.pop(); }
+    }
+    if (cur.points.length >= MIN_MASK_POINTS && cur.points.length <= MAX_MASK_POINTS) {
+      // to page space: points through the whole matrix, handles through its linear part
+      const lin = (h: Vec2): Vec2 => [m[0] * h[0] + m[2] * h[1], m[1] * h[0] + m[3] * h[1]];
+      out.push({ points: cur.points.map(p => at(m, p)), inH: cur.inH.map(lin), outH: cur.outH.map(lin) });
+    }
+    cur = null;
+  };
+  const lineTo = (p: Vec2) => { cur!.points.push(p); cur!.inH.push([0, 0]); cur!.outH.push([0, 0]); pen = p; };
+  const curveTo = (c1: Vec2, c2: Vec2, p: Vec2) => {
+    const i = cur!.points.length - 1, last = cur!.points[i]!;
+    cur!.outH[i] = [c1[0] - last[0], c1[1] - last[1]];
+    cur!.points.push(p); cur!.inH.push([c2[0] - p[0], c2[1] - p[1]]); cur!.outH.push([0, 0]); pen = p;
+  };
+  for (const node of nodes) {
+    const v = node.values;
+    if (node.cmd === 'M') { close(); cur = { points: [], inH: [], outH: [] }; lineTo([v[0]!, v[1]!]); continue; }
+    if (node.cmd === 'Z') { const start = cur?.points[0]; close(); if (start) pen = start; continue; }
+    if (!cur) { cur = { points: [], inH: [], outH: [] }; lineTo(pen); }
+    if (node.cmd === 'L') lineTo([v[0]!, v[1]!]);
+    else if (node.cmd === 'C') curveTo([v[0]!, v[1]!], [v[2]!, v[3]!], [v[4]!, v[5]!]);
+    else if (node.cmd === 'Q') {
+      const q: Vec2 = [v[0]!, v[1]!], p: Vec2 = [v[2]!, v[3]!], s = pen;
+      curveTo([s[0] + (2 / 3) * (q[0] - s[0]), s[1] + (2 / 3) * (q[1] - s[1])], [p[0] + (2 / 3) * (q[0] - p[0]), p[1] + (2 / 3) * (q[1] - p[1])], p);
+    } else if (node.cmd === 'A') for (const [c1, c2, p] of arcToCubics(pen, v[0]!, v[1]!, v[2]!, v[3]!, v[4]!, [v[5]!, v[6]!])) curveTo(c1, c2, p);
+  }
+  close();
+  return out;
 }

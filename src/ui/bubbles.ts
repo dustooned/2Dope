@@ -456,7 +456,7 @@ export class Bubbles {
     const a = this.app;
     return {
       workspace: a.workspace, tool: a.tool, fillMode: a.fillMode, smudging: a.smudging, adjusting: !!a.adjusting,
-      transforming: a.transforming, pointEditing: a.pointEditing, arranging: a.arrangingAssets, layersOpen: this.layersOpen, lettering: a.lettering,
+      transforming: a.transforming, pointEditing: a.pointEditing, arranging: a.arrangingAssets, layersOpen: this.layersOpen, lettering: a.lettering, masking: a.pageMasksActive,
     };
   }
 
@@ -467,6 +467,26 @@ export class Bubbles {
 
   private get flipOn(): boolean {
     return !!this.hooks.flip?.on() && (this.app.workspace === 'draw' || this.app.workspace === 'animate');
+  }
+
+  /** Draw: drawing or editing the drawing layer's shape masks on the page. */
+  private maskChips(): HTMLElement[] {
+    const a = this.app, mk = a.editor.masks, again = () => { this.sig = ''; a.onToolChange(); a.requestRender(); };
+    if (mk.draft) return [
+      el('span', { class: 'bub-hint' }, 'Tap: corner · drag: curve · tap the first point to close'),
+      this.chip('Finish mask', 'Close the outline and add it as a mask (three points or more)', false, () => { mk.finishDrawing(); again(); }, 'check'),
+      this.chip('Remove last point', 'Take back the last point', false, () => { mk.removeLastPoint(); again(); }, 'undo'),
+      this.chip('From SVG file…', 'Use the closed shapes of an SVG file as masks instead (fitted to the page)', false, () => { const id = mk.subject()?.id; a.stopPageMasks(); a.pickMaskSvg(id); }, 'svgexport'),
+      this.chip('Cancel', 'Stop drawing; the unfinished outline is dropped', false, () => a.stopPageMasks(), 'close'),
+    ];
+    const l = mk.subject(), list = l?.shapeMasks ?? [], m = list.find((x) => x.id === mk.editing);
+    return [
+      el('span', { class: 'bub-hint' }, `${m?.name ?? 'Mask'}${list.length > 1 ? ` (${list.findIndex((x) => x.id === mk.editing) + 1} of ${list.length})` : ''} · drag points, handles or inside · tap the edge to add a point · tap a point twice: corner/smooth`),
+      ...(list.length > 1 ? [this.chip('Next mask', 'Edit the layer’s next shape mask', false, () => { a.editPageMasks(); again(); }, 'next')] : []),
+      this.chip('Delete point', 'Delete the selected point (tap a point first)', false, () => { if (mk.point === null) a.onNotice?.('Tap a point on the outline first.'); else mk.deleteSelectedPoint(); again(); }, 'trash'),
+      this.chip('Draw another', 'Draw a new mask with the pen', false, () => { a.drawPageMask(); again(); }, 'draw'),
+      this.chip('Done', 'Finish editing the mask', false, () => a.stopPageMasks(), 'check'),
+    ];
   }
 
   /** The Letter tool's row: balloon styles (what a tap makes; restyles the selected caption), edit, and In/Out presets. */
@@ -726,7 +746,7 @@ export class Bubbles {
     // frame (a tap on a bubble that is replaced between finger down and up is lost: Pause did nothing)
     const perFrame = a.playing ? 'playing' : [a.currentHold, a.currentRole, a.lf, a.drawing.vectors.length].join(',');
     const transform = xp ? [a.transformMode, a.transformInterpolation, a.transformSnap, a.transformMagnetics, xp.flipH, xp.flipV].join(',') : '';
-    const sig = [!!a.board, shape, sharing, a.lastShape?.choice ?? '', a.editor.autoKey, a.editor.throughCamera, a.editor.keyAtStart, this.hooks.story?.view() ?? '', a.playing, perFrame, this.level, ws, flip, cur, editing, a.pointStroke?.id ?? '', a.pointSelMode ?? '', a.straightDefault, a.pointsAfterHold, a.snapPoints, a.mergeOnSnap, this.pointSettings, a.pointWidthScope, a.pointChoiceSig, this.layersOpen, a.project.activeLayer, cels.map((l) => `${l.id}:${l.name}:${l.visible}`).join(','), a.plane, a.fillMode, sel, a.blankPage, a.onion.enabled, a.color, transform, a.uiHidden, a.adjusting?.kind ?? '', a.symmetry, a.eyedropArmed, JSON.stringify(a.canvasView), a.editor.keys.size, a.selectShape, a.selectOp, a.selectDraftPoints, a.canReselect, a.hasArtClip, commandPrefs().hidden.join(','), a.smudgeStrength, a.guide.mode, a.assist, a.guideEdit, a.fillStyle, a.color2, a.gradEditing, a.drawBehind, a.protectColor ?? ''].join('|');
+    const sig = [!!a.board, shape, sharing, a.lastShape?.choice ?? '', a.editor.autoKey, a.editor.throughCamera, a.editor.keyAtStart, this.hooks.story?.view() ?? '', a.playing, perFrame, this.level, ws, flip, cur, editing, a.pointStroke?.id ?? '', a.pointSelMode ?? '', a.straightDefault, a.pointsAfterHold, a.snapPoints, a.mergeOnSnap, this.pointSettings, a.pointWidthScope, a.pointChoiceSig, this.layersOpen, a.project.activeLayer, cels.map((l) => `${l.id}:${l.name}:${l.visible}`).join(','), a.plane, a.fillMode, sel, a.blankPage, a.onion.enabled, a.color, transform, a.uiHidden, a.adjusting?.kind ?? '', a.symmetry, a.eyedropArmed, JSON.stringify(a.canvasView), a.editor.keys.size, a.selectShape, a.selectOp, a.selectDraftPoints, a.canReselect, a.hasArtClip, commandPrefs().hidden.join(','), a.smudgeStrength, a.guide.mode, a.assist, a.guideEdit, a.fillStyle, a.color2, a.gradEditing, a.drawBehind, a.protectColor ?? '', a.pageMasksActive, a.editor.masks.editing ?? '', !!a.editor.masks.draft, a.project.isPlaceholder ? 0 : a.project.layer.shapeMasks?.length ?? 0].join('|');
     setTimeout(() => this.measure(), 0);
     for (const b of this.modes.querySelectorAll<HTMLButtonElement>('[data-ws]')) b.setAttribute('aria-pressed', String(!sharing && b.dataset.ws === ws));
     const shareMode = this.modes.querySelector<HTMLButtonElement>('[data-mode="share"]');
@@ -822,17 +842,19 @@ export class Bubbles {
     // context: only what the chosen tool needs, and only in the workspace it belongs to
     this.ctx.replaceChildren();
     const row = optionsRow(this.optionsState());
-    this.ctx.dataset.essential = String(['select', 'transform', 'adjust', 'points', 'assets'].includes(row) || !!a.gradEditing || a.guideEdit || shape);
+    this.ctx.dataset.essential = String(['select', 'transform', 'adjust', 'points', 'assets', 'mask'].includes(row) || !!a.gradEditing || a.guideEdit || shape);
     this.ctx.dataset.row = row;
     const add = (...c: HTMLElement[]) => this.ctx.append(...c);
     // the row starts with whose settings these are, so they are never mistaken for tools
-    const rowTitle = drawWs ? ({ paint: `${a.tool === 'pen' ? 'Vector' : a.tool === 'eraser' ? 'Eraser' : 'Brush'} settings`, fill: 'Bucket fill settings', smudge: 'Smudge settings', select: 'Selection settings', assets: 'Placement settings', points: 'Vector point settings', transform: 'Transform selection', adjust: 'Artwork adjustment' } as Partial<Record<string, string>>)[row] : undefined;
+    const rowTitle = drawWs ? ({ paint: `${a.tool === 'pen' ? 'Vector' : a.tool === 'eraser' ? 'Eraser' : 'Brush'} settings`, fill: 'Bucket fill settings', smudge: 'Smudge settings', select: 'Selection settings', assets: 'Placement settings', points: 'Vector point settings', mask: 'Shape mask', transform: 'Transform selection', adjust: 'Artwork adjustment' } as Partial<Record<string, string>>)[row] : undefined;
     if (rowTitle) add(el('span', { class: 'bub-hint bub-row-title' }, rowTitle));
     // right after a snap: change the shape from here (no floating button on the simple screen)
     if (shape) add(this.chip('Edit shape', 'Change what the stroke snapped to, or keep your own stroke', false, (b) => this.hooks.editShape!(b), 'editpoints'));
     if (row === 'assets') {
       add(...this.cmd('assets.layout'));
       add(el('span', { class: 'bub-hint' }, 'Tap artwork · drag to move · corners resize · Done or Move assets again to draw'));
+    } else if (row === 'mask') {
+      add(...this.maskChips());
     } else if (row === 'points') {
       add(...this.widthControls());
     } else if (row === 'time') {

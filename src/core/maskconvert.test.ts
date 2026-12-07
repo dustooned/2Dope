@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { areaOutlines, masksShowPoint, simplifyClosed } from './maskconvert';
+import { arcToCubics, areaOutlines, masksShowAmount, masksShowPoint, pathOutlines, simplifyClosed } from './maskconvert';
+import { parsePath } from './pathgeometry';
 import { insidePath, rectPath, type MaskNow } from './shapemask';
 import type { Vec2 } from './anim';
 
@@ -88,5 +89,59 @@ describe('what the masks show at a point', () => {
     expect(masksShowPoint([now(box), now(other, 'intersect')], [17, 17])).toBe(true);
     expect(masksShowPoint([now(box), now(other, 'intersect')], [12, 12])).toBe(false);
     expect(masksShowPoint([now(box), { ...now(other, 'intersect'), opacity: 0 }], [12, 12])).toBe(true);
+  });
+});
+
+describe('feather and grow/shrink in the point test', () => {
+  const box = rectPath(10, 10, 10, 10);
+  it('grow reaches past the outline, shrink pulls in from it', () => {
+    expect(masksShowPoint([{ ...now(box), expansion: 3 }], [22, 15])).toBe(true);
+    expect(masksShowPoint([{ ...now(box), expansion: 3 }], [24, 15])).toBe(false);
+    expect(masksShowPoint([{ ...now(box), expansion: -3 }], [11.5, 15])).toBe(false);
+    expect(masksShowPoint([{ ...now(box), expansion: -3 }], [15, 15])).toBe(true);
+  });
+  it('feather blends across the edge: half at the outline, fading out', () => {
+    const f = { ...now(box), feather: 4 };
+    expect(masksShowAmount([f], [20, 15])).toBeCloseTo(0.5, 5);
+    expect(masksShowAmount([f], [21, 15])).toBeCloseTo(0.25, 5);
+    expect(masksShowAmount([f], [15, 15])).toBe(1);
+    expect(masksShowAmount([f], [23, 15])).toBe(0);
+  });
+  it('a half-strength mask counts by how much it shows', () => {
+    expect(masksShowAmount([{ ...now(box), opacity: 40 }], [15, 15])).toBeCloseTo(0.4, 5);
+    expect(masksShowPoint([{ ...now(box), opacity: 40 }], [15, 15])).toBe(false);
+    expect(masksShowPoint([now(rectPath(0, 0, 40, 40)), { ...now(box, 'subtract'), opacity: 40 }], [15, 15])).toBe(true);
+  });
+});
+
+describe('SVG paths to mask outlines', () => {
+  const I = [1, 0, 0, 1, 0, 0] as const;
+  it('a rectangle path becomes four corners, through the matrix', () => {
+    const [o] = pathOutlines(parsePath('M0 0H10V5H0Z'), [2, 0, 0, 2, 100, 0]);
+    expect(o!.points).toEqual([[100, 0], [120, 0], [120, 10], [100, 10]]);
+    expect(o!.inH.every((h) => h[0] === 0 && h[1] === 0)).toBe(true);
+  });
+  it('a circle made of arcs keeps its shape', () => {
+    const [o] = pathOutlines(parsePath('M10 0A10 10 0 1 0 -10 0A10 10 0 1 0 10 0Z'), I);
+    let wrong = 0;
+    for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) if (Math.abs(Math.hypot(x, y) - 10) > 0.6 && insidePath(o!, [x, y]) !== Math.hypot(x, y) < 10) wrong++;
+    expect(wrong).toBe(0);
+    expect(o!.points.length).toBeGreaterThanOrEqual(4);
+  });
+  it('curves keep their handles; a closing point on the first is merged', () => {
+    const [o] = pathOutlines(parsePath('M0 0C5 -5 15 -5 20 0L20 20Q10 30 0 20C0 10 0 10 0 0Z'), I);
+    expect(o!.points).toHaveLength(4);
+    expect(o!.outH[0]).toEqual([5, -5]);
+    expect(o!.inH[1]).toEqual([-5, -5]);
+    expect(o!.inH[0]).toEqual([0, 10]);
+  });
+  it('each subpath is an outline; open ones close, too-small ones are left out', () => {
+    const out = pathOutlines(parsePath('M0 0H30V30H0Z M10 10H20V20H10Z M50 50L60 60'), I);
+    expect(out).toHaveLength(2);
+  });
+  it('an arc piece ends exactly where the arc ends', () => {
+    const pieces = arcToCubics([0, 0], 5, 5, 0, 0, 1, [10, 0]);
+    expect(pieces.at(-1)![2]).toEqual([10, 0]);
+    expect(pieces).toHaveLength(2);
   });
 });

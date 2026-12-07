@@ -9,7 +9,7 @@ export function paintingView(w: PaintingWorkspace, saved: string | null): Painti
 }
 
 /** What the bubble options row shows. */
-export type OptionsRow = 'assets' | 'points' | 'time' | 'layers' | 'transform' | 'adjust' | 'smudge' | 'paint' | 'fill' | 'select' | 'board' | 'motion' | 'letter' | 'none';
+export type OptionsRow = 'assets' | 'points' | 'time' | 'layers' | 'transform' | 'adjust' | 'smudge' | 'paint' | 'fill' | 'select' | 'board' | 'motion' | 'letter' | 'mask' | 'none';
 
 /** The tool bubble that is lit: an adjustment or the smudge brush beats the tool under it. */
 export type ToolChoice = 'assets' | 'adjust' | 'smudge' | 'select' | 'brush' | 'eraser' | 'pen' | 'fill' | 'letter';
@@ -28,6 +28,8 @@ export interface OptionsState {
   layersOpen: boolean;
   /** The Letter tool (captions). */
   lettering?: boolean;
+  /** Shape masks of the drawing layer are being drawn or edited on the page. */
+  masking?: boolean;
 }
 
 export function toolChoice(s: OptionsState): ToolChoice {
@@ -49,6 +51,7 @@ export function optionsRow(s: OptionsState): OptionsRow {
   const painting = isPaintingWorkspace(ws);
   const t = toolChoice(s);
   if (painting && s.arranging) return 'assets';
+  if (painting && s.masking) return 'mask';
   if (painting && s.pointEditing) return 'points';
   if (ws === 'time' && !s.layersOpen) return 'time';
   if (s.layersOpen && (painting || ws === 'time') && !(painting && s.transforming)) return 'layers';

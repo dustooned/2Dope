@@ -275,6 +275,9 @@ export class CompEditor {
     return this.app.project.comp;
   }
 
+  /** Is Motion the workspace on screen (the stage), rather than the page of Draw? */
+  get inMotion(): boolean { return this.app.workspace === 'motion'; }
+
   layer(id: string): Layer | undefined {
     return this.comp.layers.find((l) => l.id === id);
   }
@@ -907,7 +910,7 @@ export class CompEditor {
   select(id: string | null, add = false): void {
     if (this.anchorEditing) this.setAnchorEditing(false);
     if (this.pathEditing) this.setPathEditing(false);
-    if (this.masks.active && (id === null || add || id !== this.primary?.id)) this.masks.stop();
+    if (this.masks.active && !this.masks.onPage && (id === null || add || id !== this.primary?.id)) this.masks.stop();
     this.picks++;
     if (id === null) this.selected = [];
     else if (add) this.selected = this.selected.includes(id) ? this.selected.filter((x) => x !== id) : [...this.selected, id];

@@ -153,13 +153,13 @@ try {
   if (!second) {
     // the row as the build before the registry drew it, plus Customize
     app.setTool('fill'); app.setFillMode('lasso'); await settle();
-    check('With nothing selected: shapes, operations, Move all, Select all, then Customize', labels().join() === [...SHAPES, 'Move all', 'Select all', 'Customize'].join(), labels());
+    check('With nothing selected: shapes, operations, Move all, Select all, Draw mask, then Customize', labels().join() === [...SHAPES, 'Move all', 'Select all', 'Draw mask', 'Customize'].join(), labels());
     await selectRect();
-    check('With a selection: the same action chips in the same order, then Customize', labels().join() === [...SHAPES, ...WITH_SELECTION, 'To mask', 'Customize'].join(), labels());
+    check('With a selection: the same action chips in the same order, then Customize', labels().join() === [...SHAPES, ...WITH_SELECTION, 'To mask', 'Draw mask', 'Customize'].join(), labels());
     check('Action chips keep their icons, titles and unpressed state', WITH_SELECTION.every((n) => { const b = chip(n)!; return !!b.querySelector('svg') && !!b.title && b.getAttribute('aria-pressed') === 'false'; }));
     check('Shape and operation chips keep their pressed state', chip('Rectangle')!.getAttribute('aria-pressed') === 'true' && chip('New')!.getAttribute('aria-pressed') === 'true');
     chip('Copy')!.click(); await settle();
-    check('Copy still copies, and Paste appears before Customize', app.hasArtClip && labels().slice(-3).join() === 'Paste,To mask,Customize');
+    check('Copy still copies, and Paste appears before Customize', app.hasArtClip && labels().slice(-4).join() === 'Paste,To mask,Draw mask,Customize');
     chip('Transform')!.click(); await settle();
     const transformRow = labels();
     check('Transform starts with modes and Apply/Cancel, with other controls folded', app.transforming && transformRow.join() === TRANSFORM_PRIMARY.join(), transformRow);
@@ -172,7 +172,7 @@ try {
     const hide = menuItem('Hide “Copy” from this row');
     check('Right-click on a chip offers to hide it', !!hide);
     hide?.click(); await settle();
-    check('Hiding removes exactly that chip', labels().join() === [...SHAPES, ...WITH_SELECTION.filter((n) => n !== 'Copy'), 'Paste', 'To mask', 'Customize'].join(), labels());
+    check('Hiding removes exactly that chip', labels().join() === [...SHAPES, ...WITH_SELECTION.filter((n) => n !== 'Copy'), 'Paste', 'To mask', 'Draw mask', 'Customize'].join(), labels());
     check('The hidden set is saved on this device', JSON.parse(localStorage.getItem(COMMANDS_HIDDEN_KEY) ?? '{}').hidden?.join() === 'select.copy');
     app.setTool('fill'); app.setFillMode('lasso'); await settle();
     check('The tool bar is untouched', tools() === toolsBefore);
@@ -196,7 +196,7 @@ try {
     check('Customize offers the hidden Copy in its tray, and only hidden commands', !!trayItem('select.copy') && !trayItem('select.transform'));
     tapTray('select.copy'); await settle();
     document.querySelector<HTMLButtonElement>('.bar-tray-done')!.click(); await settle();
-    check('Customize → Copy shows it again in its place', labels().join() === [...SHAPES, ...WITH_SELECTION, 'To mask', 'Customize'].join(), labels());
+    check('Customize → Copy shows it again in its place', labels().join() === [...SHAPES, ...WITH_SELECTION, 'To mask', 'Draw mask', 'Customize'].join(), labels());
 
     // App settings: Hidden controls lists it, Show applies with Apply, and profiles do not include it
     chip('Invert')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 100, clientY: 100 }));

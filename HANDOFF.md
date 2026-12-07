@@ -1,5 +1,45 @@
 # 2Dope maintenance handoff
 
+## Masks in Draw, SVG to mask, soft mask hit test (2026-12-07, not committed)
+
+The user's "2, 4" from the next-steps list: edit masks from Draw; feather/grow in the hit test; SVG → mask.
+
+- **Draw editing.** `maskedit.ts` gains a page mode (`pageLayer`, `onPage`, `subject()`,
+  `openOnPage(layerId, id, draw)`, `nextOnPage()`): the layer you draw on, masks in page space
+  (identity matrix; Show the move still maps through `view.extra`, as pen input does). `stop()`
+  clears it; `start()` now also resets the double-tap memory (a fixture caught a stale tap turning
+  the first drag into "Smooth mask point"). `compedit.select` leaves page editing alone;
+  `compedit.inMotion` added.
+  - `app.ts`: `pageMasksActive`, `pageMaskDown` (mouse/pen and single touch go to the mask, never
+    paint), `editPageMasks`, `drawPageMask`, `stopPageMasks`, `layerHasMasks`; Esc / Enter /
+    Delete keys; `setTool` and `pickLayer` stop it; `drawPageMasks` overlay after the painting.
+  - `core/workspace.ts`: options row `mask` (`masking` state). `ui/bubbles.ts` `maskChips`:
+    drawing → Finish, Remove last point, From SVG file…, Cancel; editing → Next mask (2+),
+    Delete point, Draw another, Done.
+  - Select row commands `select.editmask` (170, needs masks) and `select.drawmask` (180).
+- **SVG → mask.** `core/maskconvert.ts` `pathOutlines` (parsed `d` → closed outlines: L, C, Q
+  raised to cubic, A via `arcToCubics`; a closing point on the first is merged; <3 or >256 points
+  left out). `app.masksFromSvg(text, layerId?)` uses `importVectorDocument`, fits like an SVG
+  import, keeps filled shapes (all shapes if none is filled), and makes a subpath inside an
+  earlier one of the same shape a Subtract mask; one Undo; room of 8. `app.pickMaskSvg`. Buttons:
+  Inspector Masks tab "From SVG file…" and the Draw mask row.
+- **Hit test.** `masksShowAmount` / `maskCoverAt`: per-mask coverage with Grow/shrink (signed
+  distance to the sampled outline) and Feather (linear ramp across the feather width, 50% on the
+  edge), Invert, Opacity, combined like `view/shapemask.ts`; `masksShowPoint` = at least half.
+- Manual: Draw editing + SVG paragraph, hit-test sentence updated; UPDATES entry 2026-12-07.
+- Checks: `tsc` clean; `vitest` 142 files, 1186 passed, 1 skipped (maskconvert 19: 3 soft-hit,
+  5 SVG); build passed. Fixtures: shapemask 67 (new Draw block with real pointer events: draw by
+  taps without painting, close, cut, drag a point, Done, Edit mask, SVG add/subtract/add fitted,
+  grow changes Motion's hit), commandrow 65 (Draw mask chip), inspector, precision,
+  paintedframes, selectionedit, selectionpaint, fliptracks, flipbooksource, playbackrange,
+  timingselection, fliptrim all pass. By hand in 2dope-test: drew a mask with a curve in Draw,
+  outline and mask row shown, closing cuts the layer, Done returns to the Select row with
+  Select / Edit / Draw mask.
+- Gaps: the file picker (`pickMaskSvg`) was not clicked through (fixture calls `masksFromSvg`);
+  no keying from Draw beyond what Auto-key / an already keyed outline does; the hit test samples
+  curves (16 steps a segment), so it can be off by a fraction of a pixel on tight curves; iPad
+  untested.
+
 ## Long shots, masks from selections, split-path curves, label chips (2026-12-07, pushed in 868e954)
 
 The user's "what's next" items 1–4. **Mask slice 2 was already built** (Draw mask with the pen,

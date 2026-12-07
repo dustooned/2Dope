@@ -115,15 +115,14 @@ export function drawMotionOverlay(g: CanvasRenderingContext2D, ed: CompEditor, v
       for (const [i, key] of keys.entries()) { const p = point(key.v), selected = key.f === ed.pathFrame; if (selected) for (const side of ['in', 'out'] as const) { if (side === 'in' && i === 0 || side === 'out' && i === keys.length - 1) continue; const h = pathHandle(prop, i, side), q = point([key.v[0] + h[0], key.v[1] + h[1]]); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); g.beginPath(); g.arc(q[0], q[1], 7, 0, Math.PI * 2); g.fillStyle = '#1d1d22'; g.fill(); g.stroke(); } g.beginPath(); g.rect(p[0] - 6, p[1] - 6, 12, 12); g.fillStyle = selected ? '#60caff' : '#fff'; g.fill(); g.stroke(); }
     }
   }
-  if (!simple) drawMasks(g, ed, scr);
+  if (!simple) drawMasks(g, ed, ed.primary, scr, ed.selected.length === 1);
   g.restore();
 }
 
 /** The selected layer's shape masks: thin outlines; the one being edited with its points and handles. */
-function drawMasks(g: CanvasRenderingContext2D, ed: CompEditor, scr: (p: [number, number]) => [number, number]): void {
-  const layer = ed.primary;
+function drawMasks(g: CanvasRenderingContext2D, ed: CompEditor, layer: CompEditor['primary'], scr: (p: [number, number]) => [number, number], outlines: boolean): void {
   if (layer && ed.masks.draft?.layer === layer.id) drawDraft(g, ed, layer, scr);
-  if (!layer?.shapeMasks?.length || ed.selected.length !== 1) return;
+  if (!layer?.shapeMasks?.length || !outlines) return;
   const m = ed.masks.matrix(layer), f = ed.frameOf(layer), toScr = (v: Vec2) => scr(apply(m, v));
   // screen-space outline: map every curve control point (an affine map keeps Beziers Beziers)
   const screenPath = (p: ReturnType<typeof pathAt>) => ({ points: p.points.map(toScr), inH: p.inH.map((h, i) => { const a = toScr(p.points[i]!), b = toScr([p.points[i]![0] + h[0], p.points[i]![1] + h[1]]); return [b[0] - a[0], b[1] - a[1]] as Vec2; }), outH: p.outH.map((h, i) => { const a = toScr(p.points[i]!), b = toScr([p.points[i]![0] + h[0], p.points[i]![1] + h[1]]); return [b[0] - a[0], b[1] - a[1]] as Vec2; }) });
@@ -153,6 +152,16 @@ function drawMasks(g: CanvasRenderingContext2D, ed: CompEditor, scr: (p: [number
     }
     g.restore();
   }
+}
+
+/** Draw: the masks of the layer you draw on, while they are being drawn or edited on the page. */
+export function drawPageMasks(g: CanvasRenderingContext2D, ed: CompEditor, view: Viewport, dpr: number): void {
+  if (!ed.masks.onPage || !ed.masks.active) return;
+  g.save();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const scr = (p: [number, number]): [number, number] => { const q = view.docToScreen(p[0], p[1]); return [q.x, q.y]; };
+  drawMasks(g, ed, ed.masks.subject(), scr, true);
+  g.restore();
 }
 
 /** A mask being drawn with the pen: the open outline, its points, the pulled handles and the first point to close on. */

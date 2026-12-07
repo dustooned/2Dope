@@ -75,6 +75,17 @@ export class MaskEditor {
   draft: MaskDraft | null = null;
   private drag: Drag | null = null;
   private lastTap = { at: 0, index: -1 };
+  /**
+   * Editing on the page in Draw: the layer you draw on, whose masks are in page space (no layer
+   * transform). Null in Motion, where the selected layer's masks are edited on the stage.
+   */
+  private pageLayer: string | null = null;
+
+  /** Editing a drawing layer's masks on the page (Draw), not on the stage (Motion)? */
+  get onPage(): boolean { return this.pageLayer !== null && !this.ed.inMotion; }
+
+  /** The layer whose masks are being added, drawn or edited. */
+  subject(): Layer | undefined { return this.onPage ? this.ed.layer(this.pageLayer!) : this.ed.primary; }
 
   /** Drawing or editing a mask (the canvas belongs to the mask until Done or Esc). */
   get active(): boolean { return this.editing !== null || this.draft !== null; }
@@ -88,7 +99,7 @@ export class MaskEditor {
 
   /** The layer and mask being edited, if both still exist (undo can remove them). */
   target(): { layer: Layer; mask: ShapeMask } | null {
-    const layer = this.ed.primary, mask = this.editing ? layer?.shapeMasks?.find(m => m.id === this.editing) : undefined;
+    const layer = this.subject(), mask = this.editing ? layer?.shapeMasks?.find(m => m.id === this.editing) : undefined;
     return layer && mask ? { layer, mask } : null;
   }
 
@@ -99,7 +110,7 @@ export class MaskEditor {
 
   /** Add a rectangle or ellipse fitted to what the layer shows, and edit it. One undo step. */
   add(shape: 'rect' | 'ellipse', mode: MaskMode = 'add'): boolean {
-    const l = this.ed.primary;
+    const l = this.subject();
     if (!l || !MaskEditor.eligible(l) || l.locked) { this.ed.notice('Select an unlocked drawing or clip layer first.'); return false; }
     if ((l.shapeMasks?.length ?? 0) >= MAX_MASKS) { this.ed.notice(`A layer can have up to ${MAX_MASKS} shape masks.`); return false; }
     const b = this.ed.bounds(l);
@@ -119,20 +130,47 @@ export class MaskEditor {
     this.draft = null;
     this.editing = id;
     this.point = null;
+    // a tap on another (or a new) mask is never the second tap of a double tap
+    this.lastTap = { at: 0, index: -1 };
     if (id) { if (this.ed.pathEditing) this.ed.setPathEditing(false); if (this.ed.anchorEditing) this.ed.setAnchorEditing(false); }
     this.ed.onChange();
     this.ed.redraw();
   }
 
   /** Stop drawing (the unfinished outline is dropped) or editing. */
-  stop(): void { if (this.active) this.start(null); }
+  stop(): void { if (this.active) this.start(null); this.pageLayer = null; }
+
+  /**
+   * Draw: edit the masks of the layer you draw on, on the page. `id` picks the mask (the first one
+   * when null); `draw` starts drawing a new one with the pen instead.
+   */
+  openOnPage(layerId: string, id: string | null, draw = false): boolean {
+    const l = this.ed.layer(layerId);
+    if (!l || !MaskEditor.eligible(l)) { this.ed.notice('Choose a drawing layer first.'); return false; }
+    this.stop();
+    this.pageLayer = layerId;
+    if (draw) { const ok = this.startDrawing(); if (!ok) this.pageLayer = null; return ok; }
+    const mask = id ? l.shapeMasks?.find(m => m.id === id) : l.shapeMasks?.[0];
+    if (!mask) { this.pageLayer = null; this.ed.notice('This layer has no shape masks yet. Draw one, or turn a selection into one.'); return false; }
+    this.start(mask.id);
+    return true;
+  }
+
+  /** Draw: edit the next mask of the layer (wraps around). */
+  nextOnPage(): boolean {
+    const l = this.subject(), list = l?.shapeMasks ?? [];
+    if (!this.onPage || list.length < 2) return false;
+    const i = list.findIndex(m => m.id === this.editing);
+    this.start(list[(i + 1) % list.length]!.id);
+    return true;
+  }
 
   // -------------------------------------------------------------------------------------------
   // Drawing a mask with the pen
 
   /** Start drawing a new mask on the selected layer. */
   startDrawing(): boolean {
-    const l = this.ed.primary;
+    const l = this.subject();
     if (!l || !MaskEditor.eligible(l) || l.locked) { this.ed.notice('Select an unlocked drawing or clip layer first.'); return false; }
     if ((l.shapeMasks?.length ?? 0) >= MAX_MASKS) { this.ed.notice(`A layer can have up to ${MAX_MASKS} shape masks.`); return false; }
     const m = this.matrix(l);
@@ -273,7 +311,7 @@ export class MaskEditor {
   // On the canvas
 
   /** Layer space → stage space for the selected layer. */
-  matrix(l: Layer): Mat { return this.ed.matrixOf(l); }
+  matrix(l: Layer): Mat { return this.onPage ? [1, 0, 0, 1, 0, 0] : this.ed.matrixOf(l); }
 
   /** The outline being edited at the playhead, in layer space. */
   outlineNow(l: Layer, m: ShapeMask): MaskPath { return pathAt(m.path, this.frame(l)); }

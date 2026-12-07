@@ -708,6 +708,7 @@ export class MotionInspector {
     this.button(add, 'Add rectangle mask', () => { ed.select(l.id); mk.add('rect'); }, full).dataset.maskAdd = 'rect';
     this.button(add, 'Add ellipse mask', () => { ed.select(l.id); mk.add('ellipse'); }, full).dataset.maskAdd = 'ellipse';
     this.button(add, 'Draw mask with the pen', () => { ed.select(l.id); mk.startDrawing(); }, full || !!mk.draft).dataset.maskAdd = 'pen';
+    this.button(add, 'From SVG file…', () => { ed.select(l.id); this.app.pickMaskSvg(l.id); }, full).dataset.maskAdd = 'svg';
     if (mk.draft?.layer === l.id) {
       const n = mk.draft.path.points.length;
       box.append(el('p', { class: 'hint', 'data-mask-draft': '' }, `Drawing a mask (${n} point${n === 1 ? '' : 's'}): tap for a corner, press and drag for a curve, tap the first point or Finish to close. Delete takes back the last point; Esc cancels.`));
