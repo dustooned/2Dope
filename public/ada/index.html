@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Accessibility at 2Dope (ADA, WCAG 2.1 AA)</title>
+<meta name="description" content="2Dope's accessibility statement, WCAG 2.1 AA conformance report (VPAT) and how to report a barrier." />
+<link rel="icon" type="image/svg+xml" href="../logo.svg" />
+<link rel="stylesheet" href="ada.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header><span class="brand">2Dope</span> · <a href="../">Open the app</a></header>
+<main id="main">
+  <h1>Accessibility at 2Dope</h1>
+  <p class="lead">2Dope is a free, browser-based 2D drawing and animation studio for students. It aims to meet the
+    Web Content Accessibility Guidelines (WCAG) 2.1 at level AA, the standard used for the ADA (Title II) and
+    Section 508.</p>
+
+  <p>
+    <a class="btn primary" href="2Dope-ACR-2026-12.pdf" download>Download the Accessibility Conformance Report (PDF)</a>
+    <a class="btn" href="acr.html">Read the report online</a>
+  </p>
+
+  <div class="card">
+    <h2>At a glance</h2>
+    <ul>
+      <li><strong>Standard:</strong> WCAG 2.1 Level A and AA, plus 2.5.8 Target Size from WCAG 2.2.</li>
+      <li><strong>Report format:</strong> Accessibility Conformance Report based on the ITI VPAT® 2.5 (WCAG edition).</li>
+      <li><strong>Last reviewed:</strong> December 6, 2026, by the developer. It has not been reviewed by a third party.</li>
+      <li><strong>Installation:</strong> none. 2Dope runs in a current browser (Chrome, Edge, Safari, Firefox) on computers, iPad and Android tablets.</li>
+      <li><strong>Accounts and data:</strong> no sign-in. Projects are stored on the student's own device and are not sent to a server.</li>
+    </ul>
+  </div>
+
+  <h2>What is supported</h2>
+  <ul>
+    <li><strong>Keyboard:</strong> Tab and Shift+Tab reach every control, with a visible focus ring. Enter and Space press buttons, and arrow keys move sliders and dividers. The first stop is “Skip to canvas”. Dialogs keep focus inside until they are closed.</li>
+    <li><strong>Screen readers:</strong> every control has a name, role and state. The drawing canvas is described by its mode, frame, layer and tool. Status messages are announced.</li>
+    <li><strong>Display settings</strong> (App settings → Display): text size up to 200%, high contrast, reduce motion, and calm flashing effects. Pinch zoom and browser zoom work. Windows contrast themes are followed.</li>
+    <li><strong>Colour contrast:</strong> text and controls meet 4.5:1 and 3:1.</li>
+    <li><strong>Photosensitivity:</strong> the interface does not flash. When a student adds an effect that changes more than 3 times a second, Share warns them before they export.</li>
+    <li><strong>Touch and motor:</strong> targets are at least 24 pixels and most are 44. Every multi-finger gesture also has a button or key. There are no time limits.</li>
+    <li><strong>Captions:</strong> students can caption their own work and export SRT or WebVTT files.</li>
+  </ul>
+
+  <h2>Known limitations</h2>
+  <ul>
+    <li>Drawing strokes needs a pointer (mouse, pen, finger or a pointer-emulating device), as in any drawing program. Everything else works from the keyboard.</li>
+    <li>The pictures students draw are their own artwork and have no automatic text alternative. Students can describe their animation in words when they hand it in.</li>
+    <li>Single-key shortcuts cannot yet be turned off or remapped (WCAG 2.1.4).</li>
+    <li>Not yet tested: a full screen-reader session (NVDA, JAWS, VoiceOver), iPad with VoiceOver or Switch Control, and a few panels (Ask, pickers, context menus).</li>
+  </ul>
+  <p>The conformance report lists every criterion. Items marked “Partially supports” say exactly what is missing.</p>
+
+  <h2>How it was evaluated</h2>
+  <p>Automated testing with axe-core 4.14 over every workspace, the menu, settings, Share and the manual: 0 violations
+    on December 6, 2026. The keyboard was tested by hand in Chrome, and the accessibility tree was checked. The full findings are in the
+    <a href="https://github.com/dustooned/2Dope/blob/main/docs/ACCESSIBILITY-AUDIT-2026-12-06.md">accessibility audit</a>.
+    2Dope is open source, so reviewers can inspect the code.</p>
+
+  <h2 id="contact">Report a barrier or ask a question</h2>
+  <p>If something in 2Dope is hard or impossible to use, contact the developer, Professor T, through
+    <a href="https://dustooned.com">dustooned.com</a>. Say what you were trying to do, and which device, browser and
+    assistive technology you were using. Students can also ask their instructor or their college's disability
+    services office to pass the problem on.</p>
+  <p>IT and procurement staff can request the report in another format through the same contact.</p>
+</main>
+<footer>
+  <p>Built for the community by <a href="https://dustooned.com">Professor T</a>. VPAT® is a registered service mark of
+    the Information Technology Industry Council (ITI).</p>
+</footer>
+</body>
+</html>

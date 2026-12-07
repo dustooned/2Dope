@@ -1,5 +1,28 @@
 # 2Dope maintenance handoff
 
+## Public accessibility page at /ada (2026-12-06)
+
+- `public/ada/index.html` is served at 2dope.xyz/ada (Pages redirects /ada to /ada/). It is
+  for college IT, procurement and disability services: statement, at-a-glance facts,
+  supported features, known limitations, evaluation method and contact. Contact is through
+  dustooned.com; no email address is listed yet.
+- `public/ada/acr.html` and `2Dope-ACR-2026-12.pdf` are **generated** from
+  `docs/ACR-2026-12.md` by `node scripts/build-ada.mjs`, which uses headless Chrome to
+  print the PDF. Edit the Markdown, then rerun the script. `ada.css` is shared; dark on screen,
+  light with `prefers-color-scheme: light`, black on white in print.
+- In the app, `about.ts` has `ADA_TEXT`/`ADA_URL` and `adaLink()`, and
+  `withDeveloperLinks` also links "2dope.xyz/ada". Manual paragraphs (not only tips and
+  About) now go through it. About gained a line, and the manual's Accessibility statement
+  points to /ada.
+- In dev, Vite sends /ada/ to the app (SPA fallback). Test with the built `dist` instead:
+  `.claude/launch.json` has `2dope-dist` (python http.server on 5262).
+- Checks: `npm test` 1114 passed, 1 skipped; build passed; `dist/ada/*` is in the service
+  worker precache. In the built app, /ada redirects and renders, the report page renders,
+  the manual shows 3 /ada links (new tab), and axe finds 0 violations on /ada and the report
+  page. The claim "not sent to a server" was checked: `src` references only documentation
+  links to outside hosts.
+- Not checked: the PDF's look (no PDF renderer here; it printed 166 KB from the HTML).
+
 ## Accessibility audit fixes #4–#10 (2026-12-06, deployed in 6181ac7 and ea0c7b2)
 
 Shipped with the iPad rename fix below. `main.ts` and `index.html` carry
