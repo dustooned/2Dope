@@ -98,6 +98,10 @@ export const COMMANDS: readonly Command[] = [
 
   { id: 'paint.objects', label: 'Vector objects', title: 'Edit imported path nodes, fills, strokes and selection groups', contexts: ['paint'], order: 29, run: a => a.openVectorObjects?.(), isEnabled: a => a.drawing.vectors.some(v => !!v.shape) },
   { id: 'paint.svg', label: 'Export SVG', title: "Save this drawing's vector lines as an SVG file", contexts: ['paint'], order: 30, run: (a) => a.exportVectorSvg(), isEnabled: (a) => a.tool === 'pen' && a.drawing.vectors.some((v) => v.tool === 'pen') },
+  { id: 'paint.behind', label: 'Draw behind', title: 'The brush paints under what is already on this drawing, like painting on the back of a cel', contexts: ['paint'], order: 33, run: (a) => a.setDrawBehind(!a.drawBehind), isOn: (a) => a.drawBehind, isEnabled: (a) => a.tool === 'brush' },
+  { id: 'paint.protect', label: 'Protect colour', title: 'Keep the current colour safe: brush and eraser strokes go around it. Tap again to stop', contexts: ['paint'], order: 34, run: (a) => a.setProtectColor(a.protectColor ? null : a.color), isOn: (a) => !!a.protectColor,
+    face: (a) => (a.protectColor ? { label: `Protecting ${a.protectColor}`, title: `Strokes leave ${a.protectColor} alone. Tap to stop protecting it` } : {}) },
+  { id: 'paint.recolour', label: 'Recolour…', title: 'Change one colour to another in this drawing or on every drawing of this layer', contexts: ['paint'], order: 35, run: (a) => a.openRecolour?.(), isEnabled: (a) => !a.project.layer.locked },
   { id: 'paint.trace', label: 'Trace to vector lines', title: 'Turn this drawing’s Line pixels into vector lines you can reshape; Undo brings the pixels back', contexts: ['paint'], order: 32, run: (a) => { a.traceToVectors(); }, isEnabled: (a) => !a.project.layer.locked },
   { id: 'paint.rasterize', label: 'Rasterize imported vectors', title: 'Turn this drawing’s Ink vectors into pixels for painting and erasing; Undo restores the paths', contexts: ['paint'], order: 31, run: (a) => { a.rasterizeImportedVectors(); }, isEnabled: (a) => a.drawing.vectors.some((v) => !!v.shape) },
 

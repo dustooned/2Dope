@@ -130,3 +130,22 @@ export function askPathOptions(seconds: number, replacing: boolean): Promise<{ s
   time.select();
   return modal.done.then((id) => (id === 'ok' ? { seconds: Number(time.value), even: even.input.checked, orient: orient.input.checked } : null));
 }
+
+/** Recolour: from which colour, to which, how close counts, and where. Resolves to null when cancelled. */
+export function askRecolour(from: string, to: string): Promise<{ from: string; to: string; tol: number; scope: 'drawing' | 'layer' } | null> {
+  const fromIn = el('input', { type: 'color', value: from, 'aria-label': 'Colour to change' }) as HTMLInputElement;
+  const toIn = el('input', { type: 'color', value: to, 'aria-label': 'New colour' }) as HTMLInputElement;
+  const tolIn = el('input', { type: 'range', min: '0', max: '80', step: '1', value: '12', 'aria-label': 'Tolerance' }) as HTMLInputElement;
+  const tolOut = el('output', {}, '12');
+  tolIn.addEventListener('input', () => { tolOut.textContent = tolIn.value; });
+  const scope = el('select', { 'aria-label': 'Where' }) as HTMLSelectElement;
+  scope.append(el('option', { value: 'drawing' }, 'This drawing'), el('option', { value: 'layer' }, 'Every drawing on this layer'));
+  const row = (label: string, ...n: Node[]) => { const r = el('label', { class: 'recolour-row' }); r.append(el('span', {}, label), ...n); return r; };
+  const content = [
+    row('Change', fromIn), row('To', toIn), row('Tolerance', tolIn, tolOut), row('Where', scope),
+    el('p', { class: 'hint' }, 'Line and Colour pixels and vector lines. Tolerance also catches nearby shades, and keeps their shading. One Undo puts it back.'),
+  ];
+  const modal = openModal<'cancel' | 'ok'>({ title: 'Recolour', className: 'small', content, actions: [{ id: 'cancel', label: 'Cancel' }, { id: 'ok', label: 'Recolour', primary: true }] });
+  fromIn.focus();
+  return modal.done.then((id) => (id === 'ok' ? { from: fromIn.value, to: toIn.value, tol: Number(tolIn.value), scope: scope.value === 'layer' ? 'layer' : 'drawing' } : null));
+}

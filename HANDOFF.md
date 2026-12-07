@@ -1,6 +1,47 @@
 # 2Dope maintenance handoff
 
-## Motion path with split X / Y (2026-12-06, not committed)
+## X-sheet PDF, keyboard shortcuts, colour tools, undo recovery (2026-12-06, not committed)
+
+From the audit list items 6–10. **Palette import (6) already existed** (`core/palettefile.ts`:
+`.swatches`, `.ase`, `.aco`, `.gpl`, hex; Colour panel import), so nothing was added for it;
+the 2026-11-29 audit was out of date there.
+
+- **Printable X-sheet (9).** `io/xsheetpdf.ts`: `xsheetData` (per frame and drawing layer:
+  number at a start, `|` while held, blank when empty; notes from exposure starts; bottom layer
+  = column A; movie layers skipped) and `xsheetPdf` (US Letter, 52 rows a sheet, 10 layers a
+  sheet, heavier rule each second) on the existing `io/pdf.ts` writer. `app.exportXSheetPdf()`;
+  **Print X-sheet** button in the X-sheet bar. Tests: `io/xsheetpdf.test.ts`.
+- **Custom shortcuts (10).** `core/keymap.ts` (26 actions with built-in combos, `resolve`,
+  `assign`, `keyFor`, `readKeyMap`; stored in `2dope.keymap`). `ui/keymap.ts`:
+  `installKeymap()` (called in `main.ts` before `new App`) is a window capture listener that
+  swaps a chosen key for the built-in key by re-dispatching a synthetic KeyboardEvent on the
+  same target, and blocks an action's old key; it skips open dialogs and text fields. App
+  settings has a **Keyboard** page (draft, Apply). No handler checks `isTrusted`. Tests:
+  `core/keymap.test.ts`.
+- **Colour tools (8).** `core/recolour.ts` (`recolourPixels` keeps brightness offset inside the
+  tolerance, `applyChange` for Undo storing only changed pixels, `protectMask`, `shiftColour`).
+  `RasterEngine.behind` (`destination-over`) and `RasterEngine.protect` (mask computed once a
+  stroke from the bound canvas, cut from the stroke with `destination-out`; applies to brush
+  and eraser). App: `setDrawBehind`, `setProtectColor`, `recolour(from, to, tol, scope)` (pins
+  drawings; one Undo step; vectors by colour, imported shapes skipped). Commands
+  `paint.behind`, `paint.protect`, `paint.recolour` + `askRecolour` dialog. Session-only
+  settings. Tests: `core/recolour.test.ts`.
+- **Undo recovery (7).** `History` keeps a `branch` when a push follows Undo;
+  `restoreBranch()` undoes the newer edits, restores the old redo stack and keeps the newer
+  edits as the branch (switch back and forth). `app.recoverUndone()` loads parked drawings
+  first; canvas hold menu has **Bring back undone steps**; first recovery point of a session
+  shows a notice. One recovery point only. Tests in `core/history.test.ts`.
+  **Not done: undo history across sessions.** Commands are closures over live canvases;
+  persisting them would mean making every command serializable. Versions cover restarts.
+- Checks: `vitest` 140 files, 1161 passed, 1 skipped; build passed. Browser (2dope-test):
+  X-sheet PDF downloads (application/pdf, layer names inside) and a sample sheet rendered
+  correctly; K remapped to Eraser, E blocked, reset restores E, Keyboard page captures J;
+  protect red kept a red block under a black stroke; draw behind left red on top and filled
+  around it; recolour red→green and Undo; undo then a new recolour made a recovery point,
+  Bring back restored red with the green recolour redoable; no new console errors.
+- Not checked: a real keyboard on macOS (⌘ combos), printing on paper, a pen on the colour tools.
+
+## Motion path with split X / Y (2026-12-06, pushed in 3231f8d)
 
 - `core/anim.ts`: `pathPoints(p)` (a point at every frame either track has a key, valued by
   `valueAt`) and `movePathPoint(p, f, v)` (a track without a key at `f` gets one only if its

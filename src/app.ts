@@ -94,6 +94,7 @@ import {
 import { Smoother, smoothStroke } from './brush/smoothing';
 import { eraseVectors, VECTOR_ERASE_NAMES, vectorWidths, type VectorErase } from './core/vectorcut';
 import { traceLines } from './core/trace';
+import { applyChange, hexToRgb, near, recolourPixels, rgbHex, shiftColour, type PixelChange } from './core/recolour';
 import { vectorsToSvg } from './io/svg';
 import { drawingBox } from './view/contentbox';
 import { releaseVideos } from './view/videoframes';
@@ -1480,6 +1481,87 @@ export class App {
   }
 
   /** This drawing's vector lines as an SVG file (centrelines with their colour and width). */
+  /** Draw behind: brush strokes go under what is already on this plane. For this session. */
+  drawBehind = false;
+  setDrawBehind(on: boolean): void {
+    this.drawBehind = on; this.raster.behind = on;
+    this.onNotice?.(on ? 'Draw behind is on: the brush paints under what is already there.' : 'Draw behind is off.');
+    this.onToolChange();
+  }
+
+  /** A colour that brush and eraser strokes leave alone (null = none). For this session. */
+  protectColor: string | null = null;
+  setProtectColor(hex: string | null): void {
+    const rgb = hex ? hexToRgb(hex) : null;
+    this.protectColor = rgb ? rgbHex(rgb) : null; this.raster.protect = rgb;
+    this.onNotice?.(rgb ? `Protecting ${this.protectColor}: strokes paint and erase around it.` : 'No colour is protected.');
+    this.onToolChange();
+  }
+
+  /** Opens the Recolour dialog (set by the UI). */
+  openRecolour: (() => void) | null = null;
+
+  /**
+   * Change one colour to another in this drawing, or in every drawing on this layer: Line and
+   * Colour pixels (shading within the tolerance follows) and vector line colours. One Undo step.
+   * Resolves to the number of drawings changed.
+   */
+  async recolour(fromHex: string, toHex: string, tol: number, scope: 'drawing' | 'layer'): Promise<number> {
+    const from = hexToRgb(fromHex), to = hexToRgb(toHex);
+    if (!from || !to || this.strokeActive || this.project.layer.locked) return 0;
+    if (this.playing) this.togglePlay();
+    const p = this.project;
+    const ids = scope === 'drawing' ? [this.drawing.id] : [...new Set(p.layer.exposures.map((e) => e.drawing))];
+    const ds = ids.map((id) => p.drawings.get(id)).filter((d): d is Drawing => !!d);
+    await Promise.all(ds.map((d) => this.residency.pin(d)));
+    try {
+      const pixels: { d: Drawing; canvas: HTMLCanvasElement; c: PixelChange }[] = [], vectors: { d: Drawing; before: StrokeRecord[]; after: StrokeRecord[] }[] = [];
+      for (const d of ds) {
+        for (const canvas of [d.line, d.fill].filter((c): c is HTMLCanvasElement => !!c)) {
+          const g = canvas.getContext('2d')!, img = g.getImageData(0, 0, canvas.width, canvas.height);
+          const c = recolourPixels(img.data, from, to, tol);
+          if (c) { g.putImageData(img, 0, 0); pixels.push({ d, canvas, c }); }
+        }
+        let changed = false;
+        const after = d.vectors.map((v) => {
+          const rgb = v.shape ? null : hexToRgb(v.color);
+          if (!rgb || !near(rgb[0], rgb[1], rgb[2], from, tol)) return v;
+          changed = true; return { ...v, color: rgbHex(shiftColour(rgb, from, to)) };
+        });
+        if (changed) { vectors.push({ d, before: d.vectors, after }); d.vectors = after; }
+      }
+      const touched = [...new Set([...pixels.map((x) => x.d), ...vectors.map((x) => x.d)])];
+      if (!touched.length) { this.onNotice?.(`No ${fromHex} found${scope === 'layer' ? ' on this layer' : ' in this drawing'}. Try a higher tolerance.`); return 0; }
+      const apply = (which: 'old' | 'next') => {
+        for (const x of pixels) { const g = x.canvas.getContext('2d')!, img = g.getImageData(0, 0, x.canvas.width, x.canvas.height); applyChange(img.data, x.c, which); g.putImageData(img, 0, 0); }
+        for (const x of vectors) x.d.vectors = which === 'old' ? x.before : x.after;
+        for (const d of touched) { this.touch(d); this.residency.updateThumb(d); }
+        this.onDocChanged(); this.requestRender();
+      };
+      for (const d of touched) { this.touch(d); this.residency.updateThumb(d); }
+      this.history.push({ label: 'Recolour', drawings: touched, do: () => apply('next'), undo: () => apply('old') });
+      this.onDocChanged(); this.requestRender();
+      this.onNotice?.(`Recoloured ${fromHex} to ${toHex} in ${touched.length} drawing${touched.length === 1 ? '' : 's'}.`);
+      return touched.length;
+    } finally {
+      for (const d of ds) this.residency.unpin(d);
+    }
+  }
+
+  /** Save the shot's exposure sheet as a printable PDF (frames down, drawing layers across). */
+  async exportXSheetPdf(): Promise<void> {
+    const { xsheetData, xsheetPdf } = await import('./io/xsheetpdf');
+    const p = this.project, frames = Math.max(1, this.compEnd);
+    const title = p.comp.name && p.comp.name !== 'Untitled' ? p.comp.name : p.name || 'Exposure sheet';
+    const { pdf, pages } = xsheetPdf(xsheetData(p.comp, (id) => p.drawings.get(id)?.num, frames, title));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }));
+    a.download = `${title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'x-sheet'}-xsheet.pdf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    this.onNotice?.(`X-sheet saved: ${frames} frames on ${pages} page${pages === 1 ? '' : 's'}.`);
+  }
+
   exportVectorSvg(): void {
     const lines = this.drawing.vectors.filter((v) => v.tool === 'pen');
     if (!lines.length) { this.onNotice?.('This drawing has no vector lines to export.'); return; }
@@ -3706,6 +3788,23 @@ export class App {
 
   redo(): void {
     this.stepHistory('redo');
+  }
+
+  /**
+   * Bring back the steps you undid before your last new edit (the recovery point). The newer
+   * edits are undone and kept as the recovery point in turn, so this switches back and forth.
+   */
+  recoverUndone(): void {
+    if (this.strokeActive || !this.history.recoverable) return;
+    this.historyChain = this.historyChain.then(async () => {
+      const ids = new Set(this.history.recoveryNeeds.flatMap((c) => c.drawings ?? []).map((x) => x.id));
+      const need = [...ids].map((id) => this.project.drawings.get(id)).filter((d): d is Drawing => !!d && !this.residency.isReady(d));
+      if (need.length) await Promise.all(need.map((d) => this.residency.ensure(d)));
+      const label = this.history.recoverable;
+      if (!this.history.restoreBranch()) return;
+      this.onNotice?.(`Brought back your undone steps. Redo replays them, starting with ${label}. Bring back undone steps again returns to your newer edit.`);
+      this.requestRender(); this.onDocChanged(); this.onToolChange();
+    });
   }
 
   /** Undo/redo, first bringing back any parked drawing the step touches. Steps run in order. */
@@ -7165,6 +7264,7 @@ export class App {
         { sep: true },
         { id: 'canvas.undo', label: 'Undo', run: () => this.undo(), disabled: !this.history.canUndo, hint: '2 fingers' },
         { id: 'canvas.redo', label: 'Redo', run: () => this.redo(), disabled: !this.history.canRedo, hint: '3 fingers' },
+        ...(this.history.recoverable ? [{ id: 'canvas.recover', label: 'Bring back undone steps', run: () => this.recoverUndone() }] : []),
         { title: 'Frame' },
         {
           chips: [

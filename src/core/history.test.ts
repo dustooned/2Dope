@@ -30,3 +30,44 @@ describe('History.combine', () => {
     expect(h.peekUndo()?.label).toBe('a');
   });
 });
+
+describe('recovery point after undo then edit', () => {
+  const make = () => {
+    const log: string[] = [];
+    let value = 0;
+    const h = new History();
+    const set = (to: number, label: string) => { const from = value; value = to; h.push({ label, do: () => { value = to; log.push(`do ${label}`); }, undo: () => { value = from; log.push(`undo ${label}`); } }); };
+    return { h, set, get value() { return value; }, log };
+  };
+
+  it('keeps undone steps when a new edit replaces them, and brings them back', () => {
+    const t = make();
+    t.set(1, 'a'); t.set(2, 'b'); t.set(3, 'c');
+    t.h.undo(); t.h.undo();
+    expect(t.value).toBe(1);
+    expect(t.h.recoverable).toBeNull();
+    t.set(10, 'x');
+    expect(t.h.canRedo).toBe(false);
+    expect(t.h.recoverable).toBe('b');
+    expect(t.h.restoreBranch()).toBe(true);
+    expect(t.value).toBe(1);
+    t.h.redo(); t.h.redo();
+    expect(t.value).toBe(3);
+    // and back to the newer edit
+    expect(t.h.recoverable).toBe('x');
+    t.h.restoreBranch();
+    t.h.redo();
+    expect(t.value).toBe(10);
+  });
+
+  it('has no recovery point for ordinary edits, and forgets it on clear', () => {
+    const t = make();
+    t.set(1, 'a'); t.set(2, 'b');
+    expect(t.h.recoverable).toBeNull();
+    expect(t.h.restoreBranch()).toBe(false);
+    t.h.undo(); t.set(5, 'y');
+    expect(t.h.recoverable).toBe('b');
+    t.h.clear();
+    expect(t.h.recoverable).toBeNull();
+  });
+});

@@ -1,3 +1,4 @@
+import { installKeymap } from './ui/keymap';
 import { switchRow } from './ui/controls';
 import { modeButtons, slidePill } from './ui/modebar';
 import { modeArrival } from './ui/modemotion';
@@ -86,6 +87,8 @@ const chain = (prev: () => void, extra: () => void) => () => {
   extra();
 };
 
+// custom shortcuts go in front of every other key listener, so they are installed first
+installKeymap();
 const app = new App($<HTMLCanvasElement>('#canvas'), $('#stage'));
 applyDisplay(app.display); // text size, contrast, motion: this device's Display settings
 /** Panels that open on request load their code the first time (a smaller first download). */
@@ -228,6 +231,13 @@ app.history.onChange = () => {
   for (const b of redoBtns) b.disabled = !app.history.canRedo;
 };
 app.history.onChange();
+// the first recovery point of a session says where to find it
+let recoveryTold = false;
+app.history.onBranch = () => {
+  if (recoveryTold) return;
+  recoveryTold = true;
+  app.onNotice?.('Your undone steps are kept. To get them back, press and hold (or right-click) the canvas and choose Bring back undone steps.');
+};
 // an undo or another edit ends the Edit shape window
 app.history.onChange = chain(app.history.onChange, () => {
   if (!shapeBtn.hidden && !app.shapeEditable) shapeBtn.hidden = true;
@@ -824,6 +834,9 @@ const loadSymbols = lazy(async () => new (await import('./ui/symbols')).SymbolUI
 app.openSymbol = id => void loadSymbols().then(s => s.show(id), loadFailed); motion.set(m => { m.openSymbol = app.openSymbol; });
 const loadBundle = lazy(async () => new (await import('./ui/bundle')).BundleUI(app, () => share.show('video')));
 const loadVectorObjects = lazy(async () => new (await import('./ui/vectorobjects')).VectorObjectsUI(app));
+app.openRecolour = () => {
+  void import('./ui/dialogs').then(({ askRecolour }) => askRecolour(app.color, app.color === '#000000' ? '#ffffff' : '#000000')).then((r) => { if (r) void app.recolour(r.from, r.to, r.tol, r.scope); });
+};
 app.openVectorObjects = id => { void loadVectorObjects().then(v => v.show(id)).catch(e => app.onNotice?.((e as Error).message)); };
 const graphUI = new GraphUI(app, $('.workspace'));
 motion.set(m => { m.openGraph = () => graphUI.show(); });

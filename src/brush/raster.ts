@@ -7,6 +7,7 @@ import { grainBoilShift } from '../core/grainboil';
 import { jitterColor, mixColor } from '../core/color';
 import { strokeLength } from '../core/stroke';
 import { DabWalker, dabBounds, dabsForStroke, type Dab } from './dabs';
+import { protectMask, type RGB } from '../core/recolour';
 
 export function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -416,6 +417,13 @@ export class RasterEngine {
   private rollFrom: { x: number; y: number } | null = null;
   /** The selection the stroke is clipped to (document pixels, 1 = selected), fixed at pen-down. */
   private clipMask: Uint8Array | null = null;
+  /** Draw behind: the stroke goes under what is already painted (brush only). Set before a stroke. */
+  behind = false;
+  /** Protected colour: strokes (brush and eraser) leave these pixels alone. Set before a stroke. */
+  protect: RGB | null = null;
+  /** The protected pixels of the bound canvas, found once per stroke (the canvas does not change during it). */
+  private protectCanvas: HTMLCanvasElement | null = null;
+  private protectReady = false;
   /** `clipMask` as an alpha canvas, built once per stroke when first needed. */
   private readonly clipImageCanvas: HTMLCanvasElement;
   private clipReady = false;
@@ -815,19 +823,37 @@ export class RasterEngine {
     const rec = this.record;
     if (!rec) return;
     let img = this.strokeImage(r);
-    if (this.clipMask) {
-      if (!anySelected(this.clipMask, this.width, r)) return;
+    const guard = this.protectedPixels();
+    if (this.clipMask || guard) {
+      if (this.clipMask && !anySelected(this.clipMask, this.width, r)) return;
       const st = ctx2d(this.stencil);
       st.clearRect(r.x, r.y, r.w, r.h);
       st.drawImage(img, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
-      this.maskTo(st, r);
+      if (this.clipMask) this.maskTo(st, r);
+      if (guard) { st.save(); st.globalCompositeOperation = 'destination-out'; st.drawImage(guard, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); st.restore(); }
       img = this.stencil;
     }
     target.save();
     target.globalAlpha = rec.brush.opacity;
-    target.globalCompositeOperation = rec.tool === 'eraser' ? 'destination-out' : 'source-over';
+    target.globalCompositeOperation = rec.tool === 'eraser' ? 'destination-out' : this.behind ? 'destination-over' : 'source-over';
     target.drawImage(img, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
     target.restore();
+  }
+
+  /** The protected colour's pixels on the bound canvas (null when nothing is protected). */
+  private protectedPixels(): HTMLCanvasElement | null {
+    if (!this.protect) return null;
+    if (!this.protectReady) {
+      this.protectReady = true;
+      const src = ctx2d(this.target).getImageData(0, 0, this.width, this.height);
+      const mask = protectMask(src.data, this.protect);
+      if (!mask.some((v, i) => (i & 3) === 3 && v)) { this.protectCanvas = null; return null; }
+      this.protectCanvas ??= makeCanvas(this.width, this.height);
+      if (this.protectCanvas.width !== this.width || this.protectCanvas.height !== this.height) { this.protectCanvas.width = this.width; this.protectCanvas.height = this.height; }
+      ctx2d(this.protectCanvas).putImageData(new ImageData(mask, this.width, this.height), 0, 0);
+      return this.protectCanvas;
+    }
+    return this.protectReady && this.protectCanvas && this.protect ? this.protectCanvas : null;
   }
 
   /**
@@ -901,6 +927,7 @@ export class RasterEngine {
     this.shelfX = this.shelfY = this.shelfH = 0;
     this.clipMask = null;
     this.clipReady = false;
+    this.protectReady = false;
     this.bbox = null;
     this.hasShade = false;
     this.dual = null;

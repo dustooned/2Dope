@@ -2,6 +2,7 @@ import type { App } from '../app';
 import { defaultQuickMenu, QUICK_ACTIONS, type QuickMenuPrefs } from '../core/quickmenu';
 import { decorate } from './icons';
 import { penSettingsSection } from './pensettings';
+import { keyboardSection, setKeyMap } from './keymap';
 import { openGestureControls } from './gesturecontrols';
 import { switchRow } from './controls';
 import { AUTOHIDE_CHOICES, readAutoHide } from '../core/autohide';
@@ -17,7 +18,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
 /** The pages, in the order of the list. Titles inside the pages keep their old wording. */
 export const SETTINGS_PAGES = [
   ['profiles', 'Profiles'], ['interface', 'Interface'], ['display', 'Display'], ['tools', 'Tools and controls'], ['drawing', 'Drawing'],
-  ['quickmenu', 'QuickMenu'], ['gestures', 'Gestures'], ['pen', 'Pen and tablet'], ['workspaces', 'Workspace layout'],
+  ['quickmenu', 'QuickMenu'], ['gestures', 'Gestures'], ['pen', 'Pen and tablet'], ['keyboard', 'Keyboard'], ['workspaces', 'Workspace layout'],
 ] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number][0];
 /** This device's last opened page: view only, never part of a profile. */
@@ -164,12 +165,13 @@ export class AppSettingsUI {
     gestures.append(gestureTitle, pref(rangeGesture.row, 'gestures.rangeHold'), el('p', 'menu-note', 'In Flipbook or Clips, hold still on the frame-number ruler, then drag to the other end of your loop. Lift to apply. Quick drags still scrub; use Range → Whole animation to clear the loop. This option applies to this browser/device.'));
     // device-only, like Hidden controls: not part of student profiles
     const pen = penSettingsSection(this.app);
+    const keyboard = keyboardSection();
     const gestureBtn = el('button', '', 'Gesture controls…'); gestureBtn.type = 'button'; gestureBtn.addEventListener('click', () => openGestureControls());
     gestures.append(pref(gestureBtn, 'gestures.controls'), restore('Restore ruler gesture default', () => { rangeGesture.checked = defaults.rangeGesture; }));
     // one page each; every control exists from the start, so the draft and Apply see all of them
     const content: Record<SettingsPage, HTMLElement> = {
       profiles: profileSection, interface: levelSection, display: displaySection, tools: toolsSection, drawing: options,
-      quickmenu: section, gestures, pen: pen.section, workspaces: workspace.section,
+      quickmenu: section, gestures, pen: pen.section, keyboard: keyboard.section, workspaces: workspace.section,
     };
     for (const s of [toolsSection, options, section, gestures, workspace.section]) asPage(s);
     const nav = el('nav', 'settings-nav'); nav.setAttribute('aria-label', 'Settings pages');
@@ -259,6 +261,7 @@ export class AppSettingsUI {
       this.app.setAutoHide(readAutoHide(autoHide.value));
       this.app.setTabMovesFocus(tabFocus.checked);
       this.app.setDisplay(readDisplayDraft());
+      if (!setKeyMap(keyboard.read())) this.app.onNotice?.('This browser could not save your keyboard shortcuts; they work until you reload.');
       this.apply(setup.quickMenu); done();
     });
     close.addEventListener('click', done); cancel.addEventListener('click', done);

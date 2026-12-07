@@ -727,6 +727,7 @@ button.role-inbetween[aria-pressed='true'] {
   min-height: 240px;
 }
 
+.xs-print { margin-left: auto; }
 .xs-bar {
   display: flex;
   align-items: center;
@@ -6510,3 +6511,14 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .scrub-wheel-notch:first-child::before { background: var(--accent); height: 15px; }
 .scrub-wheel-mid { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; font-size: var(--text-sm, 14px); font-weight: 700; font-variant-numeric: tabular-nums; background: var(--panel-2); border: 1px solid var(--line, #3a3a44); }
 @media (prefers-reduced-motion: no-preference) { .scrub-wheel:not(.turning) .scrub-wheel-dial { transition: transform .08s linear; } }
+
+/* App settings → Keyboard */
+.keymap-list { display: grid; gap: 2px; margin: 8px 0; }
+.keymap-group { margin: 10px 0 2px; font-size: 0.85em; color: var(--muted, #aaa); text-transform: uppercase; letter-spacing: 0.04em; }
+.keymap-row { display: grid; grid-template-columns: 1fr minmax(110px, auto) auto; gap: 8px; align-items: center; }
+.keymap-key { min-width: 110px; font-variant-numeric: tabular-nums; }
+.keymap-key.changed { border-color: var(--accent); }
+.keymap-key[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+.recolour-row { display: grid; grid-template-columns: 6em 1fr auto; gap: 8px; align-items: center; margin: 6px 0; }
+.recolour-row input[type='color'] { width: 64px; height: 32px; padding: 0; }

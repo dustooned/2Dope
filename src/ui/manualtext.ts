@@ -471,6 +471,7 @@ export const MANUAL: ManualSection[] = [
         ],
       },
       'Backgrounds are paint stacks: 🖼️ Background shows with its layers under it. Tap + Paint layer to add another on top and tap any of them to paint on it. Each has its own opacity, blend, clipping and alpha lock; Merge down joins two. The stack’s eye hides it all; its arrow folds it away. A drawing with art layers (🎞️) works the same way.',
+      'Colour tools in the brush’s options row: Draw behind paints under what is already on the drawing, like painting on the back of a cel. Protect colour keeps the current colour safe: brush and eraser strokes go around it (pick the colour with the eyedropper first; tap again to stop). Recolour… changes one colour to another in this drawing or in every drawing on the layer, in Line and Colour pixels and vector lines; Tolerance also catches nearby shades and keeps their shading. Recolour is one Undo step. Draw behind and Protect colour last until you turn them off or reload.',
       '📝 Notes is a layer for corrections: a teacher or a classmate draws over your animation in red. Notes always show while you work and never go into a video, GIF, PNG or Blender export. + Frame in the flipbook gives a frame its own note.',
       {
         list: [
@@ -497,6 +498,7 @@ export const MANUAL: ManualSection[] = [
           'Select frames (tap Select, then tap frames; Shift-click with a mouse), then Duplicate (D), Delete, Copy, Cut and Paste (Ctrl+C / X / V), or Alt + arrows to move them.',
           'Split cuts a held drawing at the playhead: the frames after it get a copy to redraw.',
           'Write notes and dialogue on frames in the X-sheet. The bar above it holds onion skin settings (Onion on/off is in the transport) and the layer switches.',
+          'Print X-sheet (in the bar above the X-sheet) saves the shot’s exposure sheet as a PDF to print: frames down the page with a heavier line every second, one column per drawing layer (column A is the bottom layer), the drawing number where each drawing starts and a line while it is held, and your notes beside the frames. Long shots continue on more sheets; more than 10 layers go on extra sheets.',
         ],
       },
       { figure: 'ripple' },
@@ -606,6 +608,7 @@ export const MANUAL: ManualSection[] = [
       'With a storyboard, Video, GIF, Animated PNG, PNG frames and Picture offer Put the storyboard in it. That is one project setting (with an Undo step), so every export and the Blender package follow it, whichever mode you set it from.',
       'Advanced (under the settings) has the size, quality and file format. 🎓 Hand in puts your name, class and today’s date in the corner of a video, GIF, animated PNG or picture (PNG frames stay clean).',
       'Your work saves itself on this device as you go. Menu > Versions… keeps restore points (one every 10 minutes and before risky edits), and you can save your own with a name and go back to any of them. Menu > Export .2dope and Import .2dope… move a project between devices. You can also drag .2dope files onto 2Dope from your desktop, online or offline. A .zip of .2dope files (a class’s hand-ins, a zipped backup folder, even zips inside the zip) becomes a new folder in Projects named after the zip, with every project inside; a file that cannot be read is named and skipped. Dropped on the Projects screen, loose .2dope files go into the folder card you drop them on, or else the folder you are looking at. A project that was never named takes its file’s name. If the zip’s folder or a project with the same name is already there, 2Dope asks: Replace matching (each old project is kept as a restore point in Versions, called Before import) or Keep both. A .2dope artwork from My Assets dropped on the canvas is placed in the shot instead. To hand a whole folder over, open its ⋯ menu in Projects and choose Export as .zip; Select → Export .zip does the same for the projects you pick.',
+      'Undo safety: if you undo some steps and then draw or change something, the steps you undid are kept, not lost. Press and hold (or right-click) the canvas and choose Bring back undone steps: your newest edit is undone and Redo replays the old steps. Choose it again to go back to your newest edit. Only the most recent set of undone steps is kept, and Undo itself starts fresh when you reload; Versions… keeps restore points across sessions.',
       'Send to\u2026 copies a layer (with its linked art layers and every frame) or an asset into another of your projects without opening it: swipe a layer left (or open its options) or use the asset\u2019s card, pick the project, then Start of the animation (it lands from frame 1, a layer exactly as it is, an asset placed) or Asset library (ready to place). A different page size is scaled to fit and centred. Nothing changes in the project you are in.',
       'The first time 2Dope opens on a device, one welcome screen shows five short tips, lets you pick Simple or Full, and starts a blank project or a sample. Samples (in Projects) are small finished examples, a bouncing ball and a sliding title: each opens as your own copy to play and take apart.',
       'Share \u2192 \u23f1 Time-lapse replays how the open project was made (a small picture after each change in this session) and saves it as a GIF. Switch recording off there if you prefer; it is not kept in the project file.',
@@ -662,6 +665,7 @@ export const MANUAL: ManualSection[] = [
           ['?', 'This manual'],
         ],
       },
+      'Change any of these keys in Menu → App settings → Keyboard: choose an action, then press its new key. A key another action used moves to the new one; Reset or Restore default shortcuts puts the built-in keys back. Tab, Enter, Escape, text fields and dialogs keep their usual keys.',
       'In the flipbook (Draw), these work too:',
       {
         keys: [
@@ -691,6 +695,10 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-12-06', title: 'Print the X-sheet', items: ['Print X-sheet in Timing saves the exposure sheet as a PDF: frames down the page, a column per drawing layer, drawing numbers and holds, and your notes.'] },
+  { date: '2026-12-06', title: 'Your own keyboard shortcuts', items: ['App settings → Keyboard lets you change the keys for playing, frames, tools, the view, Undo and Redo. They apply to this device.'] },
+  { date: '2026-12-06', title: 'Draw behind, protect a colour, recolour', items: ['Draw behind paints under existing artwork. Protect colour keeps one colour safe from the brush and eraser. Recolour… swaps one colour for another in a drawing or a whole layer, with one Undo.'] },
+  { date: '2026-12-06', title: 'Bring back undone steps', items: ['If you undo and then make a new edit, the steps you undid are kept. Hold or right-click the canvas and choose Bring back undone steps.'] },
   { date: '2026-12-06', title: 'Motion path with separate X and Y', items: ['Edit motion path on canvas now works when Position is split into X and Y: the path follows each track’s own timing, and dragging a point keys only the direction you drag it.'] },
   { date: '2026-12-06', title: 'Lasso keyframes in Motion', items: ['Turn on Lasso in Motion and draw a free shape around keyframes to select them, across rows and around keys you want to leave out. Alt-drag draws a lasso once; Shift adds to the selection.'] },
   { date: '2026-12-06', title: 'Trace to vector lines', items: ['Trace to vector lines turns a drawing’s Line pixels into vector lines you can reshape with Edit points: each follows the middle of the ink with its width and colour, and lines split where they cross. One Undo brings the pixels back.'] },

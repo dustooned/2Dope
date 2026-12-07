@@ -59,7 +59,10 @@ export class XSheet {
       this.update();
     });
     this.infoEl = el('span', { class: 'hint' });
-    bar.append(this.formatSel, this.infoEl);
+    const printBtn = el('button', { type: 'button', class: 'xs-print', title: 'Save the exposure sheet as a PDF to print: frames down the page, one column per drawing layer, notes beside them' }, 'Print X-sheet');
+    decorate(printBtn, 'download');
+    printBtn.addEventListener('click', () => void app.exportXSheetPdf());
+    bar.append(this.formatSel, this.infoEl, printBtn);
 
     // touch actions on the selection (the same ones are in the press-and-hold menu)
     const acts = el('div', { class: 'xs-acts', role: 'toolbar', 'aria-label': 'Frame actions' });
