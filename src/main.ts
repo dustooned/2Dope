@@ -826,6 +826,16 @@ const paintingUI = new PaintingWorkspaceUI(app, flipMode, $('#stage'), () => {
 paintingUI.editWorkspace = anchor => editWorkspace(anchor);
 app.onWorkspaceChange = chain(app.onWorkspaceChange, () => paintingUI.update());
 const artworkUI = new ArtworkAssetsUI(app, $('.painting-header'));
+artworkUI.useAsReference = async id => {
+  const project = app.project;
+  const { ReferenceWindow } = await import('./ui/reference');
+  if (app.project !== project) return;
+  await (referenceWindow ??= new ReferenceWindow(app)).useProjectArtwork(id);
+};
+artworkUI.useSavedReference = async bundle => {
+  const { ReferenceWindow } = await import('./ui/reference');
+  await (referenceWindow ??= new ReferenceWindow(app)).useSavedArtwork(bundle);
+};
 app.importAssetArchive = (file, frame) => artworkUI.importArchive(file, frame);
 motion.set(m => { m.makeClip = save => void artworkUI.makeClip(save); });
 motion.set(m => { m.clipPlayback = (id, mode) => artworkUI.assets.setClipPlayback(id, mode); });

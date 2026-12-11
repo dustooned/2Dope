@@ -1,5 +1,62 @@
 # 2Dope maintenance handoff
 
+## Background placement preview (2026-12-10, local)
+
+Project Assets adds Place background… alongside the ordinary Place action. It opens
+an isolated preview behind existing shot layers, with Fit to camera (aspect-preserving
+cover, possibly cropped edges) and Keep original size (100% document scale). Both center
+and orient the placement to the current active camera, including its parent transform,
+rotation and zoom. The placement is static at this frame, not camera-following.
+
+`core/backgroundplacement.ts` builds the concrete comp layer without modifying source
+or target. `core/assets.ts` accepts the optional background fit through its existing
+placement path: one History command, linked source, existing Motion/Animate edit behavior.
+`ui/backgroundplacement.ts` uses CompDraftPreview for Cancel-safe rendering and refuses
+Apply if the project, composition, frame or editing state changed. `ui/artworkassets.ts`
+connects the card action; `style.css` bounds the canvas. My Assets remains Add copy first,
+then Place background on that project source. Source artwork is never resized by fitting.
+Manual and UPDATES in `ui/manualtext.ts` refreshed.
+
+Checks: 143 unit files passed (1192 tests, 1 skipped), including four placement tests
+for cover geometry, camera transforms, native scale and invalid inputs. Build passed with
+existing import/chunk warnings. Browser fixtures: backgroundplacement 3; responsive 9
+(phone/tablet/landscape); artworkworkflow 31; motionassets 13; assetcatalog-responsive 24;
+motionfinish 22; assetreference 4. Verified preview pixels/stacking, native-size edges,
+Cancel, one-step Apply/Undo/Redo, archive roundtrip, stale-frame refusal, and dialog width.
+Physical iPad testing remains pending. Uncommitted/unpublished, alongside reference work.
+
+## Use artwork as reference (2026-12-10, local)
+
+Assets has Use as reference on project sources and Use current artwork as reference
+in its header actions. My Assets has Use as reference on saved cards, without importing
+or placing a copy or resizing it to the working canvas. `main.ts` connects these actions
+to the existing lazy ReferenceWindow, which retains session-only bitmap snapshots across
+project changes. Source cards pin frame 1; current artwork pins the current frame with
+visible template guides. Snapshots are not live links and do not enter .2dope files.
+
+Reference adds Fit/1×/2×/4× zoom, drag-to-pan when zoomed, name, and Unpin. Close hides
+without removing pictures; the usual Reference command reopens them. Keyboard focus
+enters the zoom control after pinning, arrows on panel controls step pictures, and Escape
+hides it and returns to canvas. Select arrows retain native zoom behavior. Hover alone
+no longer sends reference arrow keys through the main canvas shortcuts.
+
+`view/referencepreview.ts` pins the needed drawings, renders to a maximum 1600-pixel edge,
+then releases the pins/scratch. Existing snapshots remain independent. Eight pictures may
+be pinned (unpin to add more); existing + image imports remain supported. Saved artwork
+uses separate residency and releases its temporary decoded canvases. Project changes/edits
+during project snapshot preparation discard the result. No schema/storage changes.
+
+Files: `main.ts`, `ui/artworkassets.ts`, `ui/artworklibrary.ts`, `ui/reference.ts`,
+`view/referencepreview.ts`, `style.css`, manual/UPDATES; new assetreference browser fixtures.
+Checks: 142 unit files passed (1188 tests, 1 skipped); production build passed with existing
+chunk/import warnings. Assetreference 4 and its phone/tablet/landscape wrapper 12 passed,
+covering pinning, zoom/pan, hide/show, project switching, saved-size independence, no
+document/history changes, keyboard, unpin and panel bounds. Existing artworklibrary 34,
+artworkworkflow 31, artworklibrary-responsive 34, assetcatalog-responsive 24 also passed.
+Physical iPad gestures and screen-reader checks remain pending. Uncommitted/unpublished.
+
+Earlier templates and ground guide below shipped as `1f1efb1` through Pages run 278.
+
 ## Character Turnaround and Animation Background starters (2026-12-10, local)
 
 New → Draw & Paint has two editable templates, defaulting to 1920×1080, one frame,

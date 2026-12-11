@@ -1732,6 +1732,7 @@ dialog.newproject {
 .share-stage.actual-pixels .share-canvas { flex: none; max-width: none; max-height: none; }
 .share-stage.actual-pixels .share-preview { margin: 12px; }
 .share-preview { position: relative; flex: none; }
+.background-placement-preview { display: block; width: 100%; max-width: 480px; height: auto; border: 1px solid var(--line); }
 .share-preview .share-canvas { display: block; }
 .sprite-ground-guide { position: absolute; left: 0; width: 100%; border-top: 2px solid #ff79a6; transform: translateY(-1px); pointer-events: none; filter: drop-shadow(0 1px 1px #000); }
 .sprite-ground-pivot { position: absolute; left: 50%; top: -5px; height: 8px; border-left: 2px solid #ff79a6; transform: translateX(-1px); }
@@ -4804,6 +4805,9 @@ body.flipmode:not(.ui-full) .sidebar, body.flipmode.ui-full.bar-collapsed .sideb
 .ref-btn[aria-pressed="true"] { background: var(--state-bg); color: var(--state-text); border-color: var(--state-line); }
 .ref-x { margin-left: auto; }
 .ref-count { flex: 0 0 auto; min-width: 34px; text-align: center; font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ref-name { flex: none; padding: 0 8px 4px; font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ref-head select { min-height: 32px; max-width: 80px; }
+.refwin.mode-canvas .ref-name { display: none; }
 .refwin.mode-canvas .ref-img, .refwin.mode-canvas .ref-count { display: none; }
 .ref-body { position: relative; flex: 1 1 auto; min-height: 0; background: var(--panel-2); touch-action: none; }
 .ref-body.over { outline: 2px dashed var(--accent); outline-offset: -4px; }

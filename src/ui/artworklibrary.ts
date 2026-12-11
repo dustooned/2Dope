@@ -24,6 +24,7 @@ export function artworkFilename(name: string) { return `${name.replace(/[^\w\- ]
 
 /** Device-local snapshots. Live links remain scoped to the current project. */
 export class ArtworkLibraryUI {
+  useAsReference: ((bundle: ArtworkPackage) => Promise<void>) | null = null;
   busy = false;
   openProject: ((file: File) => Promise<void>) | null = null;
   private dialog: HTMLDialogElement | null = null;
@@ -238,7 +239,9 @@ export class ArtworkLibraryUI {
     editing.append(download, button(`Rename saved ${card.name}`, 'draw', () => void this.manage(card, 'rename'), 'Rename'),
       button(`Move saved ${card.name} to collection`, 'folder', () => void this.manage(card, 'collection'), 'Collection'),
       button(`Remove saved ${card.name}`, 'trash', () => void this.manage(card, 'remove'), 'Remove'));
-    manage.append(summary, editing); actions.append(place, add); if (!sameSize) actions.prepend(open);
+    const reference = button(`Use saved ${card.name} as reference`, 'image', () => void this.pinReference(card), 'Use as reference');
+    reference.disabled = !this.useAsReference;
+    manage.append(summary, editing); actions.append(place, add, reference); if (!sameSize) actions.prepend(open);
     article.append(preview, info, actions, manage); return article;
   }
   private async preview(card: ArtworkCard, opener: HTMLElement): Promise<void> {
@@ -248,6 +251,16 @@ export class ArtworkLibraryUI {
       const entry = await this.store.get(card.id); if (!entry) throw new Error('This artwork is no longer available.');
       const bundle = await libraryArtwork(entry); if (this.dialog !== dialog) return;
       this.stopPreview?.(); this.stopPreview = showArtworkPreview(bundle, entry.card.name, opener);
+    } catch (e) { this.error(e); } finally { this.busy = false; }
+  }
+  private async pinReference(card: ArtworkCard): Promise<void> {
+    if (this.busy || !this.dialog || !this.useAsReference) return;
+    const d = this.dialog, project = this.app.project; this.busy = true;
+    try {
+      const entry = await this.store.get(card.id); if (!entry) throw new Error('This artwork is no longer available.');
+      const bundle = await libraryArtwork(entry);
+      if (this.dialog !== d || this.app.project !== project) return;
+      this.close(); await this.useAsReference(bundle);
     } catch (e) { this.error(e); } finally { this.busy = false; }
   }
   private error(e: unknown): void {

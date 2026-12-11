@@ -9,6 +9,7 @@ import { drawComp } from '../view/composite';
 import { askText, pickBox } from './dialogs';
 import { decorate } from './icons';
 import { ArtworkLibraryUI } from './artworklibrary';
+import { BackgroundPlacementUI } from './backgroundplacement';
 import type { ArtworkStore } from '../io/artworkstore';
 import { readArtwork, resizeArtwork } from '../io/artwork';
 
@@ -26,6 +27,8 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /** Project-local artwork, styled like the existing layer cards and edge panels. */
 export class ArtworkAssetsUI {
+  useAsReference: ((id: string) => Promise<void>) | null = null;
+  useSavedReference: import('./artworklibrary').ArtworkLibraryUI['useAsReference'] = null;
   readonly assets: ArtworkAssets;
   readonly library: ArtworkLibraryUI;
   private create: HTMLButtonElement;
@@ -64,8 +67,10 @@ export class ArtworkAssetsUI {
   private names: HTMLButtonElement;
   private renaming = false;
   private choosingCopy = false;
+  private background: BackgroundPlacementUI;
   constructor(private app: App, private header: HTMLElement, store?: ArtworkStore) {
     this.assets = new ArtworkAssets(app);
+    this.background = new BackgroundPlacementUI(app,this.assets);
     this.create = button('New asset', 'plus', () => void this.newAsset());
     this.create.className += ' asset-create';
     this.browse = button('Assets', 'gallery', () => this.show());
@@ -79,6 +84,7 @@ export class ArtworkAssetsUI {
       if (c) this.dialog?.querySelector<HTMLButtonElement>(`button[aria-label=${CSS.escape(`Edit ${c.name}`)}]`)?.focus();
     }, () => { this.browse.setAttribute('aria-expanded', 'false'); if (this.app.workspace === 'motion') this.opener?.focus(); else if (!this.browse.hidden) this.browse.focus(); }, store);
     this.done = button('Done', 'check', () => { this.assets.done(); this.update(); app.focusCanvas(); }, 'Done editing asset');
+    this.library.useAsReference = async bundle => { await this.useSavedReference?.(bundle); };
     this.done.title = 'Done editing source: return to your shot and frame';
     this.done.className += ' asset-done';
     const sourceIdentity = element('div', 'asset-editing-info');
@@ -419,6 +425,10 @@ export class ArtworkAssetsUI {
       }); collections.append(selected);
     }
     const artworkProject = project.activeComp === project.main && project.comp.asset;
+    if (!replacement) {
+      const reference = action('Use current artwork as reference', 'image', () => { void this.useAsReference?.(project.activeComp); });
+      reference.disabled = this.app.playing || !this.useAsReference; collections.append(reference);
+    }
     if (artworkProject && !replacement) {
       const save = button('Save current artwork', 'save', () => void this.saveToLibrary(project.main, save));
       save.disabled = this.app.playing || this.library.busy; collections.append(save);
@@ -489,7 +499,11 @@ export class ArtworkAssetsUI {
         }, `Delete Asset ${c.name}`);
         removeSource.classList.add('icon-only');
         removeSource.disabled = this.app.playing || this.assets.copying;
-        actions.append(action('Edit', 'draw', () => this.openSource(c.id), `Edit ${c.name}`), place, removeSource);
+        const reference = action('Use as reference', 'image', () => { void this.useAsReference?.(c.id); }, `Use ${c.name} as reference`);
+        reference.disabled = this.app.playing || !this.useAsReference;
+        const background = action('Place background…','image',()=>this.background.show(c.id),`Place ${c.name} as background`);
+        background.disabled = place.disabled || !!project.comp.asset;
+        actions.append(action('Edit', 'draw', () => this.openSource(c.id), `Edit ${c.name}`), place, background, reference, removeSource);
         const more = element('details', 'artwork-library-manage artwork-source-files'), summary = element('summary', '', 'Save / files / manage'); summary.setAttribute('aria-label', `Files and actions for ${c.name}`);
         const files = element('div', 'artwork-project-actions');
         const rename=action('Rename','draw',()=>void this.renameSource(c.id),`Rename source ${c.name}`);

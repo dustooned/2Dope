@@ -15,6 +15,16 @@ export interface ManualSection {
 }
 
 export const MANUAL: ManualSection[] = [
+  { id: 'background-placement', title: 'Place a background in the shot', blocks: [
+    'Open Assets, find artwork in this project and choose Place background…. The preview shows it behind your existing layers through the current camera. Fit to camera fills the camera frame without stretching; edges may crop. Keep original size centers the source at 100% document scale. Both align to the current camera direction.',
+    'Choose Place background to add one linked placement, or Cancel to leave the shot unchanged. Undo removes the placement and Redo restores it. Edit the source to update linked placements, or use the usual asset tools to make an independent copy. The source artwork itself is not resized or cropped by this action.',
+    'The fit is fixed at the frame you previewed, not attached to the camera. Later camera movement can reveal edges. From My Assets, first use Add copy, then choose Place background on the project asset. The ordinary Place action remains available for other artwork.',
+  ] },
+  { id: 'asset-references', title: 'Keep artwork beside the canvas', blocks: [
+    'Open Assets and choose Use as reference on project artwork, or open My Assets and use the same action on a saved card. Use current artwork as reference pins the frame you are viewing, including visible template guides. An asset card pins its first frame. This makes a picture in the Reference window; it adds no layer to the shot.',
+    'Use Fit, 1×, 2× or 4× in Reference to inspect the picture. Drag a zoomed picture to pan. At Fit, swipe or use the previous/next buttons to change pictures. Unpin removes the selected picture. Close hides the window; Menu → Drawing → Reference shows it again, including after switching projects.',
+    'References are snapshots for this session, not live links or saved project content. Re-pin after editing the source. Keep the source .2dope or My Assets copy to use next time. Up to eight references can be pinned; large snapshots are reduced to a maximum 1600-pixel edge. Adding image files with + still works.',
+  ] },
   { id: 'drawing-templates', title: 'Character and background templates', blocks: [
     'Open New → Draw & Paint and choose Character Turnaround or Animation Background. Customize size, timing, background and workspace before Create. These are editable starting points; every drawing tool and export format remains available.',
     'Character Turnaround opens with Front, Three-quarter, Side and Back labels and shared eye, shoulder, hip and ground lines. Character artwork is selected and ready to draw. Animation Background opens with a camera-frame outline, horizon and one-point perspective rays. Paint on Background, Midground or Foreground; Midground starts selected.',
@@ -705,6 +715,8 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-12-10', title: 'Preview a background before placing it', items: ['Project Assets adds Place background… with Fit to camera and Keep original size. Preview it behind existing artwork, then apply in one Undo step.', 'Placement keeps the source editable and unchanged. Camera fit preserves proportions and can crop edges; the placement stays fixed when the camera moves later.'] },
+  { date: '2026-12-10', title: 'Use artwork as a reference', items: ['Assets and My Assets can pin artwork into the floating Reference window without placing it in the shot. Pin current artwork to keep a turnaround beside the canvas while you animate.', 'Reference adds Fit, 1×, 2× and 4× zoom, drag to pan and Unpin. Hiding the window or switching projects keeps its session snapshots.'] },
   { date: '2026-12-10', title: 'Character Turnaround and Animation Background templates', items: ['New → Draw & Paint adds a four-view character sheet with alignment guides and a background layout with framing, perspective and three paint layers.', 'Both open ready to draw at your chosen size. Hide or edit the Guides group; ordinary exports leave it out by default.'] },
   { date: '2026-12-10', title: 'Sprite preview ground guide', items: ['Turn on Show ground guide in Sprite Sheet to compare foot placement across poses. The line follows the fixed pivot at every preview zoom and stays out of exported artwork.'] },
   { date: '2026-12-10', title: 'Keep the canvas steady after a two-finger gesture', items: ['After pinching, twisting or moving the canvas with two fingers, lifting one finger now lets the remaining finger pan from its current position without a sudden jump.'] },

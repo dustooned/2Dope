@@ -3,6 +3,12 @@ import { compLength } from '../core/comp';
 import { drawComp } from '../view/composite';
 import { decorate } from './icons';
 import { el } from './dom';
+import { referenceSnapshot } from '../view/referencepreview';
+import type { ArtworkPackage } from '../io/artwork';
+import { loadProjectFile } from '../io/projectio';
+import { Project } from '../core/project';
+import { Residency } from '../core/residency';
+import { domPlaneOps } from '../view/planeops';
 
 
 const PLACE_KEY = '2dope.ref.place';
@@ -22,6 +28,11 @@ export class ReferenceWindow {
   private readonly hint = el('div', { class: 'ref-empty' });
   private readonly images: { name: string; bmp: ImageBitmap }[] = [];
   private at = 0;
+  private zoom = 0;
+  private pan = { x: 0, y: 0 };
+  private pinning = false;
+  private readonly zoomPicker = el('select', { 'aria-label': 'Reference zoom', class: 'ref-img' });
+  private readonly imageName = el('div', { class: 'ref-name ref-img' });
   private mode: Mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'canvas' ? 'canvas' : 'images'; } catch { return 'images'; } })();
   private dropper = false;
   private queued = false;
@@ -46,23 +57,27 @@ export class ReferenceWindow {
     const next = btn('Next picture', 'Next picture (→)', () => this.step(1), 'next', 'ref-img');
     const add = btn('', 'Add pictures (you can pick several)', () => this.file.click(), 'plus', 'ref-img');
     const drop = btn('Eyedropper', 'Dropper: tap the picture to take its colour', () => { this.dropper = !this.dropper; this.sync(); }, 'eyedrop', 'ref-img ref-drop');
-    const del = btn('', 'Remove this picture', () => this.remove(), 'trash', 'ref-img');
+    const del = btn('Unpin', 'Unpin reference', () => this.remove(), 'trash', 'ref-img');
     const close = btn('Close', 'Close the reference', () => this.close(), 'close', 'ref-x');
+    for (const [value, label] of [['0','Fit'],['1','1×'],['2','2×'],['4','4×']]) this.zoomPicker.append(el('option', { value: value! }, label!));
+    this.zoomPicker.onchange = () => { this.zoom = Number(this.zoomPicker.value); this.pan = { x: 0, y: 0 }; this.draw(); };
     head.append(seg, prev, this.count, next, add, drop, del, close);
+    head.insertBefore(this.zoomPicker, close);
     const grip = el('div', { class: 'ref-grip', title: 'Drag to resize', 'aria-hidden': 'true' });
     const body = el('div', { class: 'ref-body' });
     body.append(this.view, this.hint);
-    this.root.append(head, body, grip, this.file);
+    this.root.append(head, this.imageName, body, grip, this.file);
+    this.root.setAttribute('data-own-keys', '');
+    this.root.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); this.close(); this.app.focusCanvas(); }
+      else if (this.mode === 'images' && !(e.target instanceof HTMLSelectElement) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); this.step(e.key === 'ArrowLeft' ? -1 : 1); }
+      e.stopPropagation();
+    });
     document.body.append(this.root);
     this.file.addEventListener('change', () => { if (this.file.files) void this.add([...this.file.files]); this.file.value = ''; });
     this.wireMove(head);
     this.wireResize(grip);
     this.wireBody(body);
-    window.addEventListener('keydown', (e) => {
-      if (this.root.hidden || this.mode !== 'images' || !this.root.matches(':hover')) return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); this.step(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); this.step(1); }
-    });
     window.addEventListener('resize', () => this.clamp());
     this.restore();
   }
@@ -87,6 +102,37 @@ export class ReferenceWindow {
     this.dropper = false;
   }
 
+  /** Pinning never edits the project; the reference remains a session-only snapshot. */
+  async useProjectArtwork(id: string): Promise<void> {
+    if (this.pinning || this.app.strokeActive || this.app.playing) return;
+    const p = this.app.project, comp = p.comps.get(id); if (!comp) return;
+    const frame = id === p.activeComp ? Math.min(this.app.frame, Math.max(0, compLength(comp, p.comps) - 1)) : 0;
+    const revision = JSON.stringify([...p.comps]), undo = this.app.history.peekUndo();
+    await this.pinSnapshot(comp.name, () => referenceSnapshot(p, id, frame, this.app.residency,
+      () => this.app.project === p && !this.app.strokeActive && !this.app.playing && this.app.history.peekUndo() === undo && JSON.stringify([...p.comps]) === revision));
+  }
+
+  async useSavedArtwork(bundle: ArtworkPackage): Promise<void> {
+    if (this.pinning) return;
+    const p = loadProjectFile(bundle.file).project;
+    const hold = new Residency(domPlaneOps, async key => bundle.assets.get(key) ?? null, Math.min(this.app.device.limits.budget, 64 * 1024 * 1024)); hold.setProject(p);
+    try { await this.pinSnapshot(p.name, () => referenceSnapshot(p, p.main, 0, hold, () => true)); }
+    finally { hold.setProject(new Project(1, 1, false)); for (const d of p.drawings.values()) { d.line.width = d.line.height = 0; if (d.fill) d.fill.width = d.fill.height = 0; } }
+  }
+
+  private async pinSnapshot(name: string, render: () => Promise<ImageBitmap | null>): Promise<void> {
+    if (this.images.length >= 8) { this.app.onNotice?.('Unpin a reference before adding another (up to eight).'); return; }
+    this.pinning = true;
+    try {
+      const bmp = await render(); if (!bmp) { this.app.onNotice?.('Artwork changed while pinning. Try Use as reference again.'); return; }
+      this.images.push({ name, bmp }); this.at = this.images.length - 1; this.resetZoom(); this.setMode('images'); this.show();
+      this.zoomPicker.focus({ preventScroll: true });
+      this.app.onNotice?.('Pinned a reference snapshot for this session. Re-pin after editing its source.');
+    } catch (e) { this.app.onNotice?.(`Could not pin reference: ${(e as Error).message}`); }
+    finally { this.pinning = false; }
+  }
+  private resetZoom(): void { this.zoom = 0; this.zoomPicker.value = '0'; this.pan = { x: 0, y: 0 }; }
+
   /** The canvas mode follows the drawing: call when the frame or the art changes. */
   refresh(): void {
     if (this.root.hidden || this.mode !== 'canvas' || this.queued) return;
@@ -109,6 +155,7 @@ export class ReferenceWindow {
       }
     }
     if (this.images.length) this.at = this.images.length - 1;
+    this.resetZoom();
     this.setMode('images');
     this.show();
   }
@@ -118,6 +165,7 @@ export class ReferenceWindow {
     if (!cur) return;
     cur.bmp.close();
     this.images.splice(this.at, 1);
+    this.resetZoom();
     this.at = Math.max(0, Math.min(this.at, this.images.length - 1));
     this.sync();
   }
@@ -126,6 +174,7 @@ export class ReferenceWindow {
     const n = this.images.length;
     if (n < 2) return;
     this.at = (this.at + d + n) % n;
+    this.resetZoom();
     this.sync();
   }
 
@@ -144,6 +193,8 @@ export class ReferenceWindow {
     this.root.querySelector('.ref-drop')?.setAttribute('aria-pressed', String(this.dropper));
     this.root.classList.toggle('dropping', this.dropper);
     this.count.textContent = imgs && this.images.length ? `${this.at + 1} / ${this.images.length}` : '';
+    this.imageName.textContent = imgs ? this.images[this.at]?.name ?? '' : '';
+    this.imageName.title = this.imageName.textContent;
     const empty = imgs && !this.images.length;
     this.hint.hidden = !empty;
     this.hint.textContent = empty ? 'Tap + to add pictures, or drop them here. Add several and step through them with ‹ › or a swipe.' : '';
@@ -166,9 +217,9 @@ export class ReferenceWindow {
       const cur = this.images[this.at];
       if (!cur) return;
       sw = cur.bmp.width; sh = cur.bmp.height;
-      const k = Math.min(w / sw, h / sh);
+      const k = this.zoom ? this.zoom * dpr : Math.min(w / sw, h / sh);
       g.imageSmoothingQuality = 'high';
-      g.drawImage(cur.bmp, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k);
+      g.drawImage(cur.bmp, (w - sw * k) / 2 + this.pan.x * dpr, (h - sh * k) / 2 + this.pan.y * dpr, sw * k, sh * k);
       return;
     }
     // the whole frame (through the camera, as it will be seen)
@@ -208,7 +259,7 @@ export class ReferenceWindow {
 
   private wireMove(head: HTMLElement): void {
     head.addEventListener('pointerdown', (e) => {
-      if ((e.target as HTMLElement).closest('button')) return;
+      if ((e.target as HTMLElement).closest('button, select')) return;
       const r = this.root.getBoundingClientRect();
       const dx = e.clientX - r.left, dy = e.clientY - r.top;
       head.setPointerCapture(e.pointerId);
@@ -240,13 +291,19 @@ export class ReferenceWindow {
   /** Swipe to step through pictures; with the dropper, tap to take a colour; drop files to add them. */
   private wireBody(body: HTMLElement): void {
     let s: { x: number; y: number } | null = null;
-    body.addEventListener('pointerdown', (e) => { s = { x: e.clientX, y: e.clientY }; });
+    body.addEventListener('pointerdown', (e) => { s = { x: e.clientX, y: e.clientY }; try { body.setPointerCapture(e.pointerId); } catch { /* synthetic tests */ } });
+    body.addEventListener('pointermove', e => {
+      if (!s || !this.zoom || this.dropper || this.mode !== 'images') return;
+      this.pan.x += e.clientX - s.x; this.pan.y += e.clientY - s.y;
+      s = { x: e.clientX, y: e.clientY }; this.draw();
+    });
+    body.addEventListener('pointercancel', () => { s = null; });
     body.addEventListener('pointerup', (e) => {
       const start = s;
       s = null;
       if (!start) return;
       const dx = e.clientX - start.x, dy = e.clientY - start.y;
-      if (this.mode === 'images' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { this.step(dx < 0 ? 1 : -1); return; }
+      if (this.mode === 'images' && !this.zoom && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { this.step(dx < 0 ? 1 : -1); return; }
       if (this.dropper && Math.hypot(dx, dy) < 8) this.pick(e.clientX, e.clientY);
     });
     body.addEventListener('dragover', (e) => { e.preventDefault(); body.classList.add('over'); });

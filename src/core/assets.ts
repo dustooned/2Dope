@@ -1,4 +1,5 @@
 import type { App, Workspace } from '../app';
+import { backgroundPlacement, type BackgroundFit } from './backgroundplacement';
 import { compLayer, compLength, drawingsLayer, layerEnd, newComp } from './comp';
 import type { Parked, Project } from './project';
 import { artworkDrawings, artworkGraph, copyArtworkGraph, snapshotArtwork } from './assetcopy';
@@ -201,17 +202,17 @@ export class ArtworkAssets {
     a.setWorkspace(animate ? 'animate' : origin?.workspace ?? 'animate');
   }
 
-  place(id: string): boolean {
+  place(id: string, background?: BackgroundFit): boolean {
     const a = this.app, p = a.project, asset = p.comps.get(id);
     if (a.strokeActive || a.playing || !asset?.asset || id === p.main) return false;
     const motion = a.workspace === 'motion';
     if (this.editing) { this.done(!motion); if (motion) a.setWorkspace('motion'); }
     const target = p.comp;
     if (target.id === id || target.asset) return false;
-    const l = compLayer(p.newId('L'), asset.name, asset, target);
+    const l = background ? backgroundPlacement(asset, target, p.comps, a.frame, background, p.newId('L')) : compLayer(p.newId('L'), asset.name, asset, target);
     l.play = 'loop'; // one-frame assets hold; optional flipbooks cycle on the shot clock
     l.locked = !motion;
-    a.editor.editProject('Place artwork asset', () => target.layers.push(l));
+    a.editor.editProject(background ? 'Place background' : 'Place artwork asset', () => target.layers.push(l));
     if (motion) a.editor.select(l.id);
     else { a.setWorkspace('animate'); a.setArrangeAssets(true, l.id); }
     a.requestRender(); a.onFrameChange();
