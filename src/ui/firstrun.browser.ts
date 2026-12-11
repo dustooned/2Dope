@@ -36,6 +36,7 @@ await check('The welcome screen shows once, with five tips, and answers with the
   const dlg = document.querySelector<HTMLDialogElement>('dialog.firstrun');
   if (!dlg?.open) return 'no dialog';
   if (dlg.querySelectorAll('.fr-tips li').length !== FIRST_RUN_TIPS.length || FIRST_RUN_TIPS.length !== 5) return 'not five tips';
+  if (dlg.querySelectorAll('.fr-ico svg[aria-hidden="true"]').length !== 5) return 'welcome tips lost their shared decorative icons';
   [...dlg.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Full')!.click();
   [...dlg.querySelectorAll<HTMLButtonElement>('.fr-starts button')].find((b) => b.textContent?.includes('Bouncing ball'))!.click();
   const r = await answer;

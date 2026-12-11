@@ -1,5 +1,260 @@
 # 2Dope maintenance handoff
 
+## Screen-only character proportion studies (2026-12-11, local)
+
+Menu → Drawing → Character guides opens neutral procedural silhouette guides.
+Editable starting proportions: Anime/Manga, Heroic Comics, Cartoon, Chibi; these
+are product starting points, not rules about art styles. Six controls cover head
+units, shoulders, hips, torso, limbs and roundedness. Views share measurements:
+front, three-quarter, side/profile, back, or a four-view layout (two rows on
+portrait/square pages). Display choices: silhouette, construction, gesture lines;
+head-unit grid and opacity are optional. No draggable posing or 3D reconstruction
+in this first pass. Up to 16 uniquely named per-project proportion profiles.
+
+Metadata-only `Project.characterGuides` is bounded and snapshotted into native
+project/autosave files. History commands handle proportion/profile edits; range
+input previews live in App only and never enter captures until committed. Guide
+studies count as authored content, so New does not discard them as empty projects.
+Main canvas App rendering alone calls `view/characterguides.ts`; it is never part
+of `drawComp`, exportable guide layers, assets or drawing pixels. Include template
+guides cannot enable silhouettes in exported images. Only main painting comp views
+show these overlays; source/group editing does not paint another guide over them.
+
+Show/hide guide is a session visibility toggle independent of Hide controls.
+Sticky header offers Hide controls and Focus. Focus hides the interface with the
+existing App toggle and leaves a movable Show controls button plus a compact guide
+toggle. Buttons stay reachable on touch; moving the restore button is view-only.
+Saved measurements/profiles remain intact. Resized copies transform the overlay's
+stored canvas placement by the same uniform scale/offset as artwork, retaining
+alignment rather than regenerating guide layout over finished drawings.
+
+Changed: new core/view/UI character-guide modules, Project/schema/capture/load,
+App screen hook and commands, persist authored-content check, resized-artwork
+placement, menu/entry/scoped CSS, manual/UPDATES and format docs. Concurrent UX,
+Studio, Classic, saved-interface and adaptive-template work remains preserved.
+
+Verification: normal suite 150 files / 1213 passed, 1 skipped. Character guides
+browser 8 and responsive 24 passed, covering all preset/view painters, no paint
+mutation, Undo/Redo, snapshot isolation, native/autosave reopen, profiles, view
+toggles, Focus restore, clean compositor and real Picture PNG, resized placement,
+guide-only study retention, responsive bounds and 44 px buttons. Templatesize 7
+and Studio responsive 15 passed. Desktop and phone main-entry screenshots were
+inspected, including Focus with guide visibility controls. Final build passed
+after final menu/persistence changes, with existing chunk/import warnings. Physical
+iPad and subjective anatomy/profile usefulness remain unverified.
+Local, uncommitted and unpublished.
+
+## Classic dock and Minimal animation rails (2026-12-11, local)
+
+Classic (existing full level) now has a real persistent Layers tab beside Brush
+settings and X-sheet, using the same LayerCards instance as the floating editor.
+New ui/classic.ts coordinates workspace/style selectors, Customize tools, Show
+timeline, and dock arrangement. Wide desktop keeps the dock open on canvas taps;
+under 1000 px Panels opens a drawer with Close panels and canvas-tap dismissal.
+Switching styles undocks Layers, closes the Classic panel and restores the Brush
+view without retaining an empty pane. Tools/docking/labels remain shared existing
+workspace preferences; timeline/flipbook editors and clock are unchanged.
+
+ProjectInterface.classic stores validated edge (left/right), width (240–440 px,
+finite and rounded) and tab (layers/brush/xsheet), default right/300/layers.
+App.captureProjectInterface carries that snapshot and captures a legacy personal
+Classic layout when making a new project profile. Library/native snapshots use
+existing capture/reader paths, no schema minimum bump or artwork History entry.
+Legacy unscoped projects use the browser key 2dope.classic.layout. Dock collapse
+is session view state; the saved settings are edge, width and tab.
+
+Minimal flipbook now exposes Layer creation (Track accessible action) and keeps
+Layer/Frame near the front of its scrolling controls. Rail headers are wider,
+named selection targets, with a separate 44 px eye; selecting no longer hides
+that track. Existing painted frame groups remain one animation track: use Open
+layers to edit their internal paint stack. A larger default scrolling rail area
+shows multiple tracks, respecting the existing splitter height override. Corners
+→ Layers exposes Show animation layers and New animation layer. All operations
+reuse App pickLayer, setTrackVisible and addFlipTrack, including visibility Undo.
+Non-Minimal header semantics and track grouping remain unchanged.
+
+Icon pass covers dock tabs/arrangement, layer creation, reset-template, explicit
+visible/hidden eyes and Create title. Text/accessible names remain; reduced-motion
+rules apply to the drawer and rail feedback. Actual source edits: new ui/classic.ts,
+LayerCards docking, existing Main/index tab wiring, projectinterface/App capture,
+flipmode/Corner controls, scoped CSS, icons, manual/UPDATES and format docs, plus
+Classic browser fixtures and metadata validation test. Existing Studio, template,
+resize-copy and concurrent character-guide work was preserved. An unused Project
+import in the concurrent character-guide browser fixture was removed to restore
+strict compilation; its behavior was not changed.
+
+Checks: npm test 149 files / 1211 passed, 1 skipped; final npm run build passed
+with existing chunk/import warnings; git diff --check passed. Classic browser 5
+and phone/tablet/landscape wrapper 15 passed, including native dock roundtrip,
+selection versus visibility, visibility Undo, style cleanup and touch sizing.
+Other checks: Studio 5 / responsive 15, projectinterface 5 / responsive 15,
+fliptracks 15, fliptrim 4, flipbooksource 30, layerdelete 11, workspacecontrols 5.
+Main-entry preview visually inspected desktop dock, real Layers panel, direct
+Classic/Minimal switching, two Minimal animation rails and phone panel drawer
+at 390×844. Physical iPad/Pencil, native touch gesture feel and Safari memory remain
+unverified. Local, uncommitted and unpublished.
+
+## Studio creative desk (2026-12-11, local)
+
+New distinct `studio` interface level, alongside clean (Minimal), simple and full
+(Classic). Readers in App, StudentSetup and ProjectInterface preserve Studio;
+Bubbles applies ui-studio plus the compact ui-simple base. Interface picker,
+New custom setup, App settings and Minimal style selector offer it. Existing
+projects/defaults are not automatically switched. Older readers may fall back to
+Simple for this additive level; project schema minimum does not change.
+
+`ui/studio.ts` adds a persistent top desk with workspace/style selectors, current
+brush, one-tap brush library/layers/colour, customization and Share. An edge rail
+uses real brush size/opacity settings plus existing Undo/Redo/Fit commands. Tool
+order, pinned tools, dock, labels and brush edge reuse workspace layouts and their
+project snapshots; customization opens existing settings. The existing Bubbles
+bar, contextual options, brush library, layer cards, drawing, Flipbook/Clips,
+storyboard and Motion editors remain the implementation. Nonpainting workspaces
+hide the brush rail. Phone header uses two rows with always-visible workspace,
+style and Customize; Share remains in Menu. Styling adds soft panel entrances and
+tool feedback, with reduced-motion overrides. Style/project/workspace switches
+close stale panels through existing hooks. Real Pencil feel is not established.
+
+Brush sliders call setBrush with recall=false so remembered preset sizes cannot
+silently override an edit. The same correction was applied to Minimal sliders.
+Studio listens for onBrushChange so rail readouts and brush name follow selection.
+
+Changed: new ui/studio.ts, main hooks, scoped Studio CSS; studentprefs/projectinterface
+and App level readers; Bubbles and all style selectors; manual/UPDATES and format
+docs; new studio browser fixture and responsive wrapper. Prior uncommitted template,
+resize-copy, Minimal and welcome/icon edits remain intact.
+
+Checks: npm test 149 files / 1210 passed, 1 skipped; npm run build passed with existing
+chunk/import warnings; git diff --check passed. Studio browser 5 + responsive 15,
+projectinterface 5, studentprofiles 28 and workspacelayout-responsive 88 passed.
+Coverage includes native/profile Studio persistence, device-default isolation,
+brush size/opacity edits, hook routing, custom tool order/rail edge, workspace/style
+switching and stroke lock. Main-entry preview visually checked Studio desk and
+Layers, Draw/Animate continuity, phone two-row header and real brush-library access.
+Physical iPad/Pencil and Safari memory remain untested. Local, uncommitted/unpublished.
+
+## Project creative spaces and Minimal corners (2026-12-11, local)
+
+New project now offers Template UI, My current profile (snapshot), and Custom for
+this project. Empty in Draw & Paint starts without guides or assignment content.
+Existing drawing, animation and storyboard starters supply project setups; explicit
+storyboard setup creates its first blank panel. Custom starts with an editable
+interface level; tool/layout customization remains in App settings after creation.
+
+Optional version-1 projectInterface metadata stores tool/control visibility,
+workspace layouts, clean/simple/full level and four corner menu assignments.
+Project capture clones it before async encoding; schema validates nested settings.
+Library autosave and standalone files keep it. Opening an unscoped legacy project
+restores browser UI defaults. Pen, accessibility, device limits, QuickMenu and other
+hardware/drawing preferences remain personal. UI metadata is outside artwork History.
+Older readers may drop it on resave; no minimum schema bump. Device saved student
+profiles are not silently overwritten by Apply on a scoped project.
+
+Minimal uses four labeled icon bubbles with animated anchored menus: tools, brush
+library/size/opacity, layers, colour, playback, setup. Every bubble retains access
+to corner reassignment, style, workspace selection and layout settings. Escape and
+outside taps dismiss; drawing closes menus. Reduced motion is respected. Animation
+enters the existing simple flipbook; storyboard uses current-panel writing with
+previous/next controls. Bottom bubbles clear the flipbook. Scoped CSS removes the
+old rail/mode bars and gives story writing a bounded scrolling region on phones.
+Simple and Classic remain existing interfaces; a new Studio design is not built.
+
+Save current applied setup as a browser default, or restore template defaults,
+through Profiles settings; corner menus also offer save default and restore template
+UI. New projects copy defaults independently; existing projects do not follow later
+changes. Class assignment briefs/checklists, export bundles and teacher authoring
+are still future work beyond this foundation.
+
+Changed for this slice: core/projectinterface.ts and tests, core/project.ts and
+projectstarter.ts; App UI scoping; schema/projectio and format docs; New dialog,
+FileUI creation, settings, Bubbles/Main integration; new ui/corners.ts; scoped CSS;
+manual/UPDATES; projectinterface browser fixture and responsive wrapper. Existing
+concurrent welcome/icon, template sizing and resize-copy edits were preserved.
+
+Final checks: npm test 149 files / 1210 passed, 1 skipped; npm run build passed
+with existing chunk/import warnings; git diff --check passed. Browser projectinterface
+5, responsive 15, projectstarters 12, responsive 36, studentprofiles 28, phone 28,
+workspacelayout-responsive 88 passed. Main-entry local preview visually checked Empty,
+brush popup, simple flipbook and panel/dialogue layout at desktop and 390 px phone.
+Phone review caught and fixed a retained story grid row and collapsed board height.
+Physical iPad/Pencil, keyboard opening on iPad and Safari memory remain unverified.
+Local, uncommitted and unpublished.
+
+## Adaptive templates and resized sheet copies (2026-12-11, local)
+
+`templateGuides(id,width,height)` classifies canvas aspect (>1.2 landscape,
+<1/1.2 portrait, otherwise square). New adds direct Landscape/Portrait/Square
+shortcuts for templates, retains custom dimensions, and renders live guide SVG
+from the same geometry used by project creation. Turnarounds use four columns in
+landscape, two rows of two otherwise, with eye/shoulder/hip/ground alignment in
+each row. Model and concept sheets use stacked panel arrangements on portrait or
+square canvases. Background frame/horizon/rays keep normalized geometry.
+On phones, choosing a starter scrolls to its named setup/preview. Shape changes
+retain that scroll position; changing task category returns to the preset list.
+
+Menu → Resize project copy opens width, height and method choices. Fit uses one
+uniform scale, centred with margins; bounds retains pixel size, centres and may
+crop only the new copy. Both preserve existing guide artwork and drawings rather
+than regenerating/reflowing them. FileUI flushes/captures a standalone snapshot,
+resizes into a new stored library project, and opens it only if the original is
+still current. Original remains available. Optional fit mode extends the existing
+`resizeArtwork` helper; its default bounds behavior remains for artwork imports.
+Raster planes, vector geometry and brush size, animated anchor/position tracks,
+split axes, nested comp overrides and symmetry centres move together. Unsupported
+graphs (cameras, parenting, caption/title/movie layers, mismatched comp sizes)
+reuse the existing resize guard. Explicit image/device/aggregate memory checks
+refuse oversize requests. No in-place document resize or automatic guide migration.
+
+Changes are scoped across core guide geometry, project template painter, New,
+`io/artwork.ts`, FileUI, new `ui/resizecopy.ts`, entry/menu CSS and docs. Existing
+UX cleanup remains pending. Concurrent project-interface work in App, Project,
+schema, project I/O, FileUI and New is preserved, not authored by this slice.
+
+Checks: normal unit suite 149 files / 1210 passed, 1 skipped (includes concurrent
+interface tests). Orientation unit cases validate views, row alignment, geometry
+bounds and aspect selection. Browser templatesize 7 passed: all four templates
+in three orientations, live preview/creation agreement, orientation shortcuts,
+pixel-verified fit/bounds copies, original invariance, copy reopen, refusals,
+dialog cancellation and creating a copy through the UI. Templatesize-responsive
+21, projectstarters-responsive 36 and artworklibrary-responsive 34 passed.
+Final production build and TypeScript checking passed, with existing import/chunk
+warnings. The phone portrait setup screenshot was inspected for preview, selected
+orientation, reachable customization and Create controls.
+Physical iPad remains untested. Local, uncommitted and unpublished.
+
+## UX and icon cleanup (2026-12-11, local)
+
+Published baseline: `0dbd65f` and checkpoint `b734647` are on remote main;
+Pages run 282 succeeded and the live app assets were checked before this slice.
+
+First cleanup focuses on welcome, New project, the menu, and shared tool graphics.
+Welcome tips use the app's decorative SVG icons instead of platform-specific emoji;
+the interface hint points to Menu → Interface and device. New categories have icon
+and text labels, preserving tab keyboard behavior and accessible names. Template
+thumbnails use original illustrative studies (pose/expressions/palette, concept
+studies, proportioned turnaround figures, framed perspective scene), rather than
+illegibly small guide text. These are thumbnails only; created projects still have
+blank paint layers and editable guides. New explains that distinction explicitly.
+Card descriptions use 12 px type. Brush and Bucket fill silhouettes are redrawn.
+
+Menu groups pair icons with visible labels. Cramped three-column file controls
+become full-width 44 px rows: Restore version, Import project, Save project copy.
+Existing file handlers and .2dope behavior are unchanged. Disclosure arrows stay
+at the trailing edge beside the label. No toolbar defaults, saved tool order,
+visibility, document model, History, or export behavior changed.
+
+Changed: `index.html`, `ui/icons.ts`, `ui/firstrun.ts`, `ui/newdialog.ts`,
+`ui/starterart.ts`, scoped CSS, manual/UPDATES and existing browser assertions.
+Verification: 147 unit files / 1205 tests passed, 1 skipped. Browser firstrun 5,
+projectstarters 12, projectstarters-responsive 36, workspacelayout-responsive 88,
+workspacecontrols 5 passed. Checks include template creation/save/reopen, intact
+accessible category labels and decorative icons, preserved layout preferences and
+phone/tablet/landscape reachability. Isolated main-app desktop and 390 px phone
+screenshots were inspected; all four menu groups open correctly, retain labels
+and icons, fit horizontally, and file actions meet 44 px height. Final build
+passed after the last changes, with existing chunk/import warnings. Physical iPad testing remains pending.
+Changes are local, uncommitted and unpublished.
+
 ## First carried-watercolor pass (2026-12-11, release checkpoint)
 
 Checkpoint `b734647` commits the sheets, studio tags, multi-clip export and static

@@ -70,6 +70,8 @@ await check('Saved setups restore exact settings; duplicate names do not overwri
 await check('Every starter creates its advertised size/timing/workspace without locking out another category', async () => {
   for (const category of PURPOSES) for (const p of STARTERS.filter(p => p.purpose === category.id)) {
     const pending = ui.open(); click(`[data-purpose="${p.purpose}"]`); click(`[data-starter="${p.id}"]`);
+    const tab=dialog().querySelector<HTMLElement>(`[data-purpose="${p.purpose}"]`)!;
+    assert(tab.querySelector('svg[aria-hidden="true"]') && tab.getAttribute('aria-label')===category.label, 'category icon replaced its accessible name');
     const result = await finish(pending);
     assert(result.width === p.width && result.height === p.height && result.frames === (p.seconds ? p.seconds * p.fps : 1) && result.workspace === p.workspace, `bad ${p.id}`);
   }

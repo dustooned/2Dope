@@ -130,19 +130,23 @@ export function resizeBlocked(file: ProjectFile): string | null {
  * size and sits centred, and every layer's anchor and position (keys too) move with it, so it
  * looks the same, centred. Throws when `resizeBlocked` says it cannot.
  */
-export async function resizeArtwork(bundle: ArtworkPackage, width: number, height: number): Promise<ArtworkPackage> {
+export async function resizeArtwork(bundle: ArtworkPackage, width: number, height: number, mode: 'bounds' | 'fit' = 'bounds'): Promise<ArtworkPackage> {
+  if(![width,height].every(n=>Number.isInteger(n)&&n>=1&&n<=8192)||width*height>16*1024*1024)throw new Error('Resize dimensions exceed the image limit.');
+  if(mode!=='bounds'&&mode!=='fit')throw new Error('Invalid resize method.');
   const file = structuredClone(bundle.file), from = file.canvas;
   if (from.width === width && from.height === height) return bundle;
   const blocked = resizeBlocked(file);
   if (blocked) throw new Error(`This artwork uses a ${from.width}×${from.height} canvas and ${blocked}. Open it as a project to keep its original size.`);
-  const dx = Math.round((width - from.width) / 2), dy = Math.round((height - from.height) / 2);
+  const scale = mode === 'fit' ? Math.min(width/from.width,height/from.height) : 1;
+  const dx = Math.round((width - from.width*scale) / 2), dy = Math.round((height - from.height*scale) / 2);
+  if(file.characterGuides){const c=file.characterGuides.canvas ?? {width:from.width,height:from.height,scale:1,x:0,y:0};file.characterGuides.canvas={...c,scale:c.scale*scale,x:c.x*scale+dx,y:c.y*scale+dy};}
   const shift = (prop: { value: unknown; keys?: { v: unknown }[] } | undefined) => {
     if (!prop) return;
-    const move = (v: unknown) => Array.isArray(v) && v.length === 2 ? [Number(v[0]) + dx, Number(v[1]) + dy] : v;
+    const move = (v: unknown) => Array.isArray(v) && v.length === 2 ? [Number(v[0])*scale + dx, Number(v[1])*scale + dy] : v;
     prop.value = move(prop.value); for (const k of prop.keys ?? []) k.v = move(k.v);
     // Separate X / Y: each axis track moves by its own amount
     const split = (prop as { split?: { value: number; keys?: { v: number }[] }[] }).split;
-    if (Array.isArray(split)) split.forEach((d, i) => { const by = i ? dy : dx; d.value = Number(d.value) + by; for (const k of d.keys ?? []) k.v = Number(k.v) + by; });
+    if (Array.isArray(split)) split.forEach((d, i) => { const by = i ? dy : dx; d.value = Number(d.value)*scale + by; for (const k of d.keys ?? []) k.v = Number(k.v)*scale + by; });
   };
   for (const c of Object.values(file.comps)) {
     c.width = width; c.height = height;
@@ -163,15 +167,19 @@ export async function resizeArtwork(bundle: ArtworkPackage, width: number, heigh
           if (!bytes?.length) throw new Error('An artwork image is missing.');
           const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: 'image/png' }));
           canvas.width = width; canvas.height = height;
-          const g = canvas.getContext('2d')!; g.clearRect(0, 0, width, height); g.drawImage(bitmap, dx, dy); bitmap.close();
+          const g = canvas.getContext('2d')!; g.clearRect(0, 0, width, height); g.drawImage(bitmap, dx, dy,from.width*scale,from.height*scale); bitmap.close();
           const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/png'));
           if (!blob) throw new Error('Could not resize the artwork.');
-          const next = `${path.replace(/\.png$/i, '')}-${width}x${height}.png`;
+          const next = `${path.replace(/\.png$/i, '')}-${width}x${height}${mode==='fit'?'-fit':''}.png`;
           assets.set(next, new Uint8Array(await blob.arrayBuffer())); moved.set(path, next);
         }
         d[plane] = moved.get(path)!;
       }
-      d.vectors = d.vectors.map(v => transformVector(v, [1, 0, 0, 1, dx, dy]));
+      d.vectors = d.vectors.map(v => {
+        const transformed=transformVector(v,[scale,0,0,scale,dx,dy],scale);
+        if(v.sym)transformed.sym={...v.sym,cx:v.sym.cx*scale+dx,cy:v.sym.cy*scale+dy};
+        return transformed;
+      });
     }
   } finally { canvas.width = canvas.height = 0; }
   file.canvas = { width, height };

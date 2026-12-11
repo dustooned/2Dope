@@ -14,7 +14,7 @@ export function applyProjectTemplate(p: Project, starter: unknown): void {
     p.comp.layers.unshift(paintLayer('Foreground')); p.comp.layers.push(paintLayer('Background'));
   }
   const drawing = p.newDrawing(), g = drawing.line.getContext('2d')!;
-  const { lines, labels } = templateGuides(id);
+  const { lines, labels } = templateGuides(id, w, h);
   g.strokeStyle = '#6c92b5'; g.fillStyle = '#486d90'; g.lineWidth = Math.max(1, Math.min(w, h) / 700);
   for (const [x1,y1,x2,y2] of lines) { g.beginPath(); g.moveTo(x1! * w, y1! * h); g.lineTo(x2! * w, y2! * h); g.stroke(); }
   const sheet = id === 'character-model-sheet' || id === 'concept-art-board';

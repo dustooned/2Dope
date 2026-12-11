@@ -28,6 +28,16 @@ const HOLD_MS = 280;
 export class LayerCards {
   private readonly root = el('div', { class: 'layercards', role: 'dialog', 'aria-label': 'Layers', hidden: '' });
   private anchor: HTMLElement | null = null;
+  private dockHost: HTMLElement | null = null;
+  dock(host: HTMLElement | null): void {
+    if(this.dockHost===host)return;
+    this.dockHost=host;this.anchor=null;this.menuFor=null;this.sig='';
+    this.root.classList.toggle('layercards-docked',!!host);
+    this.root.setAttribute('role',host?'region':'dialog');
+    this.root.removeAttribute('style');
+    (host??document.body).append(this.root);this.root.hidden=!host;
+    if(host)this.update();
+  }
   private sig = '';
   private menuFor: string | null = null;
   /** The card swiped left: its quick actions show. */
@@ -52,7 +62,7 @@ export class LayerCards {
   constructor(private readonly app: App) {
     document.body.append(this.root);
     window.addEventListener('pointerdown', (e) => {
-      if (this.root.hidden) return;
+      if (this.root.hidden || this.dockHost) return;
       const t = e.target as Node;
       if (this.root.contains(t) || this.anchor?.contains(t)) return;
       this.close();
@@ -79,6 +89,7 @@ export class LayerCards {
   }
 
   close(): void {
+    if(this.dockHost)return;
     this.root.hidden = true;
     this.menuFor = null;
   }
@@ -169,6 +180,7 @@ export class LayerCards {
   }
 
   private place(): void {
+    if(this.dockHost)return;
     const a = this.anchor;
     if (!a || this.root.hidden) return;
     const r = a.getBoundingClientRect();
@@ -270,6 +282,7 @@ export class LayerCards {
     decorate(close, 'close');
     close.addEventListener('click', () => { this.close(); app.focusCanvas(); });
     const title = el('button', { type: 'button', class: 'lc-icon', 'aria-label': 'Create title' }, 'Title');
+    decorate(title,'letter');
     title.addEventListener('click', () => app.editTitle?.());
     head.append(others, title, add, close);
     this.root.append(head);

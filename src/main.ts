@@ -1,3 +1,6 @@
+import { ClassicUI } from './ui/classic';
+import { StudioUI } from './ui/studio';
+import { CornerBubbles } from './ui/corners';
 import { installKeymap } from './ui/keymap';
 import { switchRow } from './ui/controls';
 import { modeButtons, slidePill } from './ui/modebar';
@@ -46,6 +49,8 @@ import { buildPanel } from './ui/panel';
 import { openStore } from './io/persist';
 import { ExportUI } from './ui/exportdialog';
 import { FileUI } from './ui/files';
+import { CharacterGuidesUI } from './ui/characterguides';
+import { showResizeCopy } from './ui/resizecopy';
 import { Gallery } from './ui/gallery';
 import { installProjectDrop } from './ui/projectdrop';
 import { pickBox } from './ui/dialogs';
@@ -290,7 +295,7 @@ app.onColorChange = chain(app.onColorChange, () => {
 const layersPop = new LayersPopover(app);
 const layersBtn = $<HTMLButtonElement>('#layers-btn');
 layersBtn.addEventListener('click', () => layerCards.toggle(layersBtn));
-app.openLayers = (anchor) => layerCards.toggle(anchor);
+app.openLayers = (anchor) => openLayerCards(anchor);
 app.onToolChange = chain(app.onToolChange, () => layersPop.update());
 syncColor();
 
@@ -340,18 +345,25 @@ buildPanel(app, $('#tab-brush'));
 }
 const xsheet = new XSheet(app, $('#tab-xsheet'));
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')];
-const showTab = (name: 'brush' | 'xsheet') => {
+let dockLayers: ((on:boolean)=>void) | undefined;
+let selectedPanelTab: 'layers'|'brush'|'xsheet'='brush';
+let panelTabChanged: (()=>void) | undefined;
+const showTab = (name: 'layers' | 'brush' | 'xsheet') => {
+  selectedPanelTab=name;
+  $('#tab-layers').hidden=name!=='layers';
+  dockLayers?.(app.interfaceLevel==='full' && name==='layers');
   for (const t of tabs) t.setAttribute('aria-selected', String(t.dataset.tab === name));
   $('#tab-brush').hidden = name !== 'brush';
   $('#tab-xsheet').hidden = name !== 'xsheet';
   xsheet.show(name === 'xsheet');
+  panelTabChanged?.();
   try {
     localStorage.setItem('2dope.m1.tab', name);
   } catch {
     // not persisted: fine
   }
 };
-for (const t of tabs) t.addEventListener('click', () => showTab(t.dataset.tab === 'xsheet' ? 'xsheet' : 'brush'));
+for (const t of tabs) t.addEventListener('click', () => showTab(t.dataset.tab === 'layers' ? 'layers' : t.dataset.tab === 'xsheet' ? 'xsheet' : 'brush'));
 app.onToggleXSheet = () => {
   if (document.body.classList.contains('quick')) return;
   showTab($('#tab-xsheet').hidden ? 'xsheet' : 'brush');
@@ -375,7 +387,7 @@ const brushLib = new BrushLibrary(app, () => {
   showTab('brush');
 });
 $('#panel-toggle').addEventListener('click', () => setPanel(!document.body.classList.contains('panel-open')));
-$('#stage').addEventListener('pointerdown', () => app.workspace !== 'time' && setPanel(false), { capture: true });
+$('#stage').addEventListener('pointerdown', () => {if(app.interfaceLevel==='full'&&matchMedia('(min-width:1000px)').matches)return;if(app.workspace!=='time')setPanel(false);}, { capture: true });
 
 const strip = new Strip(app, $('#strip'));
 // Draw and Time: a touch-first handle bar on the timeline (closed / half / full, drag or swipe).
@@ -794,10 +806,12 @@ const reference = {
 app.onFrameChange = chain(app.onFrameChange, () => reference.refresh());
 // Bubbles: mode and tool bubbles plus a context bar; the level button steps clean / simple / full.
 const layerCards = new LayerCards(app);
+dockLayers=on=>layerCards.dock(on?$('#tab-layers'):null);
+const openLayerCards=(anchor:HTMLElement)=>{if(app.interfaceLevel==='full'){showTab('layers');setPanel(true);}else layerCards.toggle(anchor);};
 closePopovers = () => layerCards.close();
 let editWorkspace = (_anchor: HTMLElement): void => {};
 const bubbles = new Bubbles(app, $('#stage'), {
-  layerCards: (anchor) => layerCards.toggle(anchor),
+  layerCards: (anchor) => openLayerCards(anchor),
   story: {
     controlsInPanel: true,
     view: () => board.currentView,
@@ -948,9 +962,30 @@ const quickMenu = new QuickMenu(app, $('#stage'), $<HTMLCanvasElement>('#canvas'
   beforeOpen: closeForQuickMenu,
   colour: anchor => colorPanel.toggle(anchor),
   brushes: anchor => brushLib.toggle(anchor),
-  layers: anchor => layerCards.toggle(anchor),
+  layers: anchor => openLayerCards(anchor),
   assets: () => artworkUI.library.show(),
 });
+new CornerBubbles(app, $('#stage'), {
+  beforeOpen: () => {closeForQuickMenu(); quickMenu.close(false);},
+  brushes: a => brushLib.toggle(a), layers: a => openLayerCards(a), colour: a => colorPanel.toggle(a),
+  settings: a => quickMenu.settings.show(a, 'workspaces'),
+  flip: on => { if(app.workspace !== 'draw' && app.workspace !== 'animate') app.setWorkspace('animate'); flipMode.set(on); },
+  story: () => {board.setView('panels');},
+});
+new StudioUI(app, $('#stage'), {
+  beforeOpen: () => {closeForQuickMenu();quickMenu.close(false);},
+  brushes:a=>{layerCards.close();colorPanel.close();brushLib.toggle(a);},
+  layers:a=>{brushLib.close();colorPanel.close();openLayerCards(a);},
+  colour:a=>{brushLib.close();layerCards.close();colorPanel.toggle(a);},
+  settings:a=>{closeForQuickMenu();quickMenu.settings.show(a,'workspaces');},
+  share:()=>{closeForQuickMenu();share.show();},
+});
+const classicUI=new ClassicUI(app,$('#panel'),$('#stage'),{
+  showTab,tab:()=>selectedPanelTab,dockLayers:on=>dockLayers?.(on),panel:setPanel,panelOpen:()=>document.body.classList.contains('panel-open'),
+  settings:anchor=>{closeForQuickMenu();quickMenu.settings.show(anchor,'workspaces');},
+  timeline:()=>{document.body.classList.remove('timeline-folded','painting-editor-folded');if(app.workspace==='draw'||app.workspace==='animate')flipMode.set(true);else app.onWorkspaceChange();},
+});
+panelTabChanged=()=>classicUI.tabChanged();
 app.onQuickMenu = () => quickMenu.toggle();
 openSettings = () => { closeForQuickMenu(); quickMenu.close(false); quickMenu.settings.show(dock); };
 editWorkspace = anchor => { closeForQuickMenu(); quickMenu.close(false); quickMenu.settings.show(anchor, 'workspace'); };
@@ -1007,6 +1042,9 @@ app.modeFocus = (w) => w === 'motion' ? document.querySelector<HTMLElement>('#mo
 app.history.onChange = chain(app.history.onChange, () => captionEditor.refresh());
 app.onFrameChange = chain(app.onFrameChange, () => captionEditor.frameChanged());
 files = new FileUI(app, store, persistent);
+const characterGuidesUI = new CharacterGuidesUI(app);
+document.querySelector('[data-character-guides]')?.addEventListener('click',()=>{setMenu(false);characterGuidesUI.show();});
+document.querySelector('[data-file="resize-copy"]')?.addEventListener('click',()=>showResizeCopy(app,files!));
 artworkUI.library.openProject = file => files!.importFile(file, 'keep'); // Open as project always makes a new one
 app.onDocChanged = chain(app.onDocChanged, () => audioPlayback.invalidate());
 app.onDocChanged = chain(app.onDocChanged, () => reference.refresh());
@@ -1014,6 +1052,7 @@ app.onDocChanged = chain(app.onDocChanged, () => timelapse.changed());
 if (import.meta.env.DEV) (window as unknown as { __files: FileUI }).__files = files;
 exporter = new ExportUI(app, $<HTMLDialogElement>('#export'), (msg) => files?.toast(msg));
 const newUI = new NewProjectUI(app.device.lite ? app.device.limits : null);
+newUI.captureInterface = () => app.captureProjectInterface();
 const gallery = new Gallery(files, newUI, $('#gallery'));
 installProjectDrop(files, gallery, (dropped) => void media.importAssets(dropped, app.frame));
 gallery.onAbout = () => showManual('about');

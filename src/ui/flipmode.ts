@@ -28,7 +28,7 @@ const THIN = 24;
 /** A cel narrower than this (px) gets no trim grip unless it is the current drawing. */
 const MIN_GRIP_CEL = 8;
 /** The track header: room for a readable name (narrow screens keep the old compact box). */
-const labelWidth = () => (typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches ? 56 : 104);
+const labelWidth = (minimal=false) => minimal ? 144 : (typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches ? 56 : 104);
 /** What a track holds, for its colour and the header's second line. */
 type TrackKind = 'anim' | 'still' | 'movie' | 'text' | 'notes' | 'painted';
 const KIND_NAME: Record<TrackKind, string> = { anim: 'Animation', still: 'Still', movie: 'Movie', text: 'Text', notes: 'Notes', painted: 'Painted' };
@@ -173,7 +173,7 @@ export class FlipMode {
       { label: 'Adjustment', run: () => this.app.editor.addLayer('adjustment', this.app.project.isPlaceholder ? undefined : this.app.project.activeLayer) },
       { label: 'Media\u2026', run: () => this.app.pickMedia?.() },
     ];
-    const track = btn('Track', 'Add an animation track above this one, from frame 1. Hold (or right-click) for a painted, background, object, notes or media track. Drag a track\u2019s box up or down to reorder.', 'layers', () => this.app.addFlipTrack(), () => { const r = track.getBoundingClientRect(); showContextMenu(r.left, r.bottom, trackKinds()); }, 'flip-btn flip-adv');
+    const track = btn('Track', 'Add an animation track above this one, from frame 1. Hold (or right-click) for a painted, background, object, notes or media track. Drag a track\u2019s box up or down to reorder.', 'addlayer', () => this.app.addFlipTrack(), () => { const r = track.getBoundingClientRect(); showContextMenu(r.left, r.bottom, trackKinds()); }, 'flip-btn flip-adv flip-track-add');
     attachContextMenu(track, () => trackKinds());
     const onion = btn('Onion', 'Onion skin: see the drawings before and after faintly', 'onion', () => this.app.toggleOnion());
     onion.classList.add('flip-onion');
@@ -278,12 +278,15 @@ export class FlipMode {
       this.play.setAttribute('aria-label', this.play.title);
       this.play.setAttribute('aria-pressed', String(app.playing));
     }
+    const trackAdd=this.head.querySelector<HTMLButtonElement>('.flip-track-add');
+    const trackLabel=trackAdd?.querySelector('.lbl');
+    if(trackLabel)trackLabel.textContent=app.interfaceLevel==='clean'?'Layer':'Track';
     this.head.querySelector('.flip-onion')?.setAttribute('aria-pressed', String(app.onion.enabled));
     const p = app.project;
     const tracks = this.tracks();
     const len = Math.max(1, app.compEnd);
     const stackSig = (l: DrawingsLayer) => isPainted(l) ? groupOf(p.comp.layers, l.id).map((m) => `${m.id}${m.visible ? '' : '-'}${m.blend}${app.editor.valueNow(m, 'opacity')}~` + m.exposures.map((e) => `${e.drawing}.${p.drawings.get(e.drawing)?.thumbRev ?? 0}`).join(',')).join(';') : '';
-    const sig = `${len}|${p.activeLayer}|${app.editingMask}|` + tracks.map((l) => `${stackSig(l)}${l.id}:${l.visible}:${l.start}:${l.name}:${l.label ?? 0}:${l.clip ? 1 : 0}:${l.mask ?? ''}:${l.blend}:` + l.exposures.map((e) => `${e.drawing}.${e.length}.${p.drawing(e.drawing).thumbRev}`).join(',')).join('/');
+    const sig = `${app.interfaceLevel}|${len}|${p.activeLayer}|${app.editingMask}|` + tracks.map((l) => `${stackSig(l)}${l.id}:${l.visible}:${l.start}:${l.name}:${l.label ?? 0}:${l.clip ? 1 : 0}:${l.mask ?? ''}:${l.blend}:` + l.exposures.map((e) => `${e.drawing}.${e.length}.${p.drawing(e.drawing).thumbRev}`).join(',')).join('/');
     // mid-drag the strip is not rebuilt: that would pull the handle out from under the finger
     if (sig !== this.sig && !this.dragging) {
       this.sig = sig;
@@ -298,7 +301,7 @@ export class FlipMode {
   private build(tracks: DrawingsLayer[], len: number): void {
     const app = this.app;
     const p = app.project;
-    this.label = labelWidth();
+    this.label = labelWidth(this.app.interfaceLevel==='clean' && !!this.app.project.projectInterface);
     this.grid.style.setProperty('--flip-label', `${this.label}px`);
     this.grid.replaceChildren(this.playhead, this.snapMark);
     this.grid.append(el('div', { class: 'flip-ruler', 'aria-hidden': 'true' }));
@@ -306,6 +309,7 @@ export class FlipMode {
     this.rows = [];
     this.shownFrames = [0, -1];
     for (const l of tracks) {
+      const minimal=app.interfaceLevel==='clean' && !!app.project.projectInterface;
       const kind = trackKind(l);
       const vis = this.shows(l);
       const row = el('div', { class: `flip-track${this.owns(l) ? ' active' : ''}${vis ? '' : ' off'}`, 'data-id': l.id, 'data-kind': kind });
@@ -319,7 +323,8 @@ export class FlipMode {
       if (l.clip) row.classList.add('clip');
       if (l.mask) row.classList.add('masked');
       eye.append(el('span', { class: 'flip-check', 'aria-hidden': 'true' }, vis ? '✓' : ''), el('span', { class: 'flip-name' }, l.name), el('span', { class: 'flip-kind' }, kindText));
-      eye.addEventListener('click', () => { if (this.dragged) { this.dragged = false; return; } app.setTrackVisible(l.id, !vis); });
+      if(minimal){eye.setAttribute('aria-label',`Select animation layer ${l.name}`);eye.setAttribute('aria-pressed',String(this.owns(l)));eye.title=`Select ${l.name}; hold for layer options`;}
+      eye.addEventListener('click', () => { if (this.dragged) { this.dragged = false; return; } if(minimal)app.pickLayer(l.id);else app.setTrackVisible(l.id, !vis); });
       this.wireTrackDrag(eye, row, l.id);
       attachContextMenu(eye, () => this.trackMenu(l, eye));
       const cells = el('div', { class: 'flip-cells' });
@@ -328,7 +333,12 @@ export class FlipMode {
       l.exposures.forEach((e, i) => { items.push({ i, start, len: e.length, drawing: e.drawing }); start += e.length; });
       this.rows.push({ layer: l, cells, items, shown: new Map() });
       if (isPainted(l)) cells.dataset.painted = 'true';
-      row.append(eye, cells);
+      const label=el('div',{class:'flip-track-label'});label.append(eye);
+      if(minimal){
+        const visibility=el('button',{type:'button',class:'flip-visibility','aria-label':`${vis?'Hide':'Show'} animation layer ${l.name}`,'aria-pressed':String(vis)},vis?'Visible':'Hidden');decorate(visibility,vis?'eye':'eyeoff');
+        visibility.onclick=()=>{if(!app.strokeActive)app.setTrackVisible(l.id,!vis);};label.append(visibility);
+      }
+      row.append(label, cells);
       this.grid.append(row);
     }
     // The default shows up to three tracks. The divider overrides that height.
@@ -793,7 +803,7 @@ export class FlipMode {
     let rulerTap = 0;
     s.addEventListener('pointerdown', (e) => {
       const target = e.target as HTMLElement;
-      if (target.closest('.flip-eye, .flip-trim') || !e.isPrimary || e.button > 0 || pinch) return;
+      if (target.closest('.flip-track-label, .flip-eye, .flip-trim') || !e.isPrimary || e.button > 0 || pinch) return;
       start = { x: e.clientX, y: e.clientY, id: e.pointerId, frame: this.app.frame, mode: '', lastX: e.clientX, lastT: e.timeStamp, acc: 0, v: 0 };
       this.dragged = false;
       clearTimeout(holdTimer);
@@ -924,7 +934,7 @@ export class FlipMode {
     let celTap = { t: -1e9, id: '', frame: -1 }, menuTimer = 0;
     s.addEventListener('click', (e) => {
       if (this.dragged) { this.dragged = false; return; }
-      if ((e.target as HTMLElement).closest('.flip-eye, .flip-trim')) return;
+      if ((e.target as HTMLElement).closest('.flip-track-label, .flip-eye, .flip-trim')) return;
       const h = this.hit(e.clientX, e.clientY);
       if (!h) return;
       const app = this.app;

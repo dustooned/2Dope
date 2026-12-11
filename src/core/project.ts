@@ -99,8 +99,10 @@ function blankDrawing(id: string, num: number): Omit<Drawing, 'line'> {
  * `exposures`, `fps` and `length` are shortcuts to them, so those views did not have to change.
  */
 export class Project {
+  characterGuides?: import('./characterguides').CharacterGuides;
   name = 'Untitled';
   /** Starting category for export suggestions only; never limits editing. */
+  projectInterface?: import('./projectinterface').ProjectInterface;
   purpose?: import('./projectstarter').ProjectPurpose;
   created = new Date().toISOString();
   readonly drawings = new Map<string, Drawing>();

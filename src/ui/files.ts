@@ -2,6 +2,7 @@ import type { App } from '../app';
 import { readPurpose, type ProjectPurpose, type StartWorkspace } from '../core/projectstarter';
 import { Project } from '../core/project';
 import { applyProjectTemplate } from '../io/projecttemplates';
+import { resizeArtwork, resizeBlocked } from '../io/artwork';
 import { referencedKeys } from '../core/residency';
 import { Autosaver } from '../io/autosave';
 import { assetsOf, hasContent, metaFromFile, newId, requestPersistence, storageEstimate, type FolderRecord, type ProjectMeta, type Store, type VersionRecord } from '../io/persist';
@@ -72,6 +73,7 @@ function fileName(name: string, ext: string): string {
 
 /** Options for a new project (the New dialog fills these in; defaults match the app today). */
 export interface NewProjectOptions {
+  projectInterface?: import('../core/projectinterface').ProjectInterface;
   starter?: string;
   purpose?: ProjectPurpose;
   background?: string | null;
@@ -314,6 +316,30 @@ export class FileUI {
     await this.createProject(opts);
   }
 
+  /** A new library project, so changing sheet dimensions never overwrites the student's original. */
+  async resizedCopy(width: number, height: number, mode: 'bounds' | 'fit'): Promise<string> {
+    const p=this.app.project;
+    const folder=this.current?.folder ?? null;
+    if(this.app.strokeActive || this.app.playing)throw new Error('Finish drawing or stop playback first.');
+    if(mode!=='bounds'&&mode!=='fit')throw new Error('Choose how to resize.');
+    if(![width,height].every(n=>Number.isInteger(n)&&n>=16&&n<=4096)||width*height>this.app.device.limits.maxPixels)
+      throw new Error('Choose smaller dimensions for this device.');
+    if(width*height*Math.max(1,p.drawings.size)*8>this.app.device.limits.budget)
+      throw new Error('This copy would need too much memory. Choose a smaller size.');
+    await this.autosaver.flush();
+    if(this.app.project!==p)throw new Error('The open project changed. Try again.');
+    const {file,assets}=await captureProject(p,{mode:'archive',source:k=>this.store.getAsset(k)}).settle();
+    const blocked=resizeBlocked(file);
+    if(blocked)throw new Error(`Resize copy currently supports drawing sheets; this project cannot be resized because ${blocked}.`);
+    const bundle=await resizeArtwork({file,assets},width,height,mode);
+    bundle.file.name=`${p.name} · ${width}×${height}`.slice(0,80);
+    const clean=parseProjectFile(stringifyProjectFile(bundle.file));
+    const used=new Map([...assetsOf(clean)].map(k=>{const bytes=bundle.assets.get(k);if(!bytes)throw new Error('A project image is missing.');return [k,bytes] as const;}));
+    const saved=await this.storeImported(clean,used,folder);
+    if(this.app.project===p)await this.openProject(saved.id);
+    return saved.id;
+  }
+
   private async createProject(opts: NewProjectOptions): Promise<void> {
     const prev = this.current;
     const prevEmpty = prev ? !(await this.projectHasContent()) : false;
@@ -321,6 +347,7 @@ export class FileUI {
     const p = new Project(opts.width ?? this.app.docW, opts.height ?? this.app.docH);
     p.name = opts.name?.trim() || 'Untitled';
     p.purpose = readPurpose(opts.purpose);
+    p.projectInterface = opts.projectInterface ? structuredClone(opts.projectInterface) : undefined;
     if (opts.background === null || typeof opts.background === 'string' && /^#[0-9a-f]{6}$/i.test(opts.background)) p.comp.background = opts.background;
     if (opts.fps) p.fps = opts.fps;
     if (opts.frames && opts.frames > 1) p.exposures = [{ drawing: p.exposures[0]!.drawing, length: opts.frames }];
@@ -341,6 +368,7 @@ export class FileUI {
       thumb: null,
     };
     this.app.loadProject(p);
+    if (opts.purpose === 'board' && opts.projectInterface) this.app.createBoard();
     if (opts.workspace) this.app.setWorkspace(opts.workspace);
     this.autosaver.open(meta, false);
     this.previewProject = p;

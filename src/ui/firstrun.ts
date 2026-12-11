@@ -7,6 +7,7 @@
 
 import { SAMPLES, type SampleId } from '../io/samples';
 import { el } from './dom';
+import { iconSvg } from './icons';
 import { openModal, type ModalHandle } from './modal';
 
 const DONE_KEY = '2dope.firstrun.done';
@@ -15,11 +16,11 @@ export type FirstRunStart = 'blank' | SampleId;
 export type FirstRunLevel = 'simple' | 'full';
 
 export const FIRST_RUN_TIPS: { icon: string; title: string; text: string }[] = [
-  { icon: '🎬', title: 'Five modes, one project', text: 'Story plans the shots, Draw paints, Animate draws frames, Timing holds them, Motion moves layers. Switch at the top; everything stays in one project.' },
-  { icon: '✏️', title: 'Draw', text: 'Pick a brush and draw with a pen, a mouse or a finger. Ink and Colour are separate, so you can colour under your lines.' },
-  { icon: '🤏', title: 'Gestures', text: 'Two fingers pinch, move and turn the page. Tap with two fingers to undo, three to redo.' },
-  { icon: '🔑', title: 'Keyframes', text: 'In Motion, move or turn a layer at two different frames and 2Dope fills in between. Easing makes it start or stop gently.' },
-  { icon: '📤', title: 'Share', text: 'Share makes a video, a GIF, pictures or a project file. Your work also saves itself on this device as you go.' },
+  { icon: 'canvas', title: 'Five modes, one project', text: 'Story plans the shots, Draw paints, Animate draws frames, Timing holds them, Motion moves layers. Switch at the top; everything stays in one project.' },
+  { icon: 'brush', title: 'Draw', text: 'Pick a brush and draw with a pen, a mouse or a finger. Ink and Colour are separate, so you can colour under your lines.' },
+  { icon: 'gesture', title: 'Gestures', text: 'Two fingers pinch, move and turn the page. Tap with two fingers to undo, three to redo.' },
+  { icon: 'key', title: 'Keyframes', text: 'In Motion, move or turn a layer at two different frames and 2Dope fills in between. Easing makes it start or stop gently.' },
+  { icon: 'export', title: 'Share', text: 'Share makes a video, a GIF, pictures or a project file. Your work also saves itself on this device as you go.' },
 ];
 
 /** Whether the first-run screen still has to show on this device. */
@@ -50,7 +51,8 @@ export function showFirstRun(level: FirstRunLevel): Promise<{ start: FirstRunSta
     const tips = el('ul', { class: 'fr-tips' });
     for (const t of FIRST_RUN_TIPS) {
       const li = el('li', {});
-      li.append(el('span', { class: 'fr-ico', 'aria-hidden': 'true' }, t.icon), el('strong', {}, t.title), el('span', {}, t.text));
+      const image = el('span', { class: 'fr-ico', 'aria-hidden': 'true' }); image.innerHTML = iconSvg(t.icon);
+      li.append(image, el('strong', {}, t.title), el('span', {}, t.text));
       tips.append(li);
     }
     const lv = el('div', { class: 'fr-row' });
@@ -63,7 +65,7 @@ export function showFirstRun(level: FirstRunLevel): Promise<{ start: FirstRunSta
       seg.append(b);
       return b;
     });
-    lv.append(seg, el('span', { class: 'hint' }, 'Change it any time with the ◐ interface button.'));
+    lv.append(seg, el('span', { class: 'hint' }, 'Change it any time in Menu → Interface and device.'));
     const starts = el('div', { class: 'fr-starts' });
     const start = (id: FirstRunStart, label: string, hint: string, primary = false) => {
       const b = el('button', { type: 'button', class: primary ? 'primary' : '' });

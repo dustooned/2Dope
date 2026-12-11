@@ -17,8 +17,20 @@ function picture(body: string, background = '#282c43'): HTMLElement {
 export function starterArt(id: string, purpose: ProjectPurpose): HTMLElement {
   const template = readTemplate(id);
   if (template) {
-    const { lines, labels } = templateGuides(template);
-    return picture(lines.map(([x1,y1,x2,y2]) => `<path d="M${x1! * 240} ${y1! * 130}L${x2! * 240} ${y2! * 130}" fill="none" stroke="#6c92b5"/>`).join('') + labels.map(l => `<text x="${l.x * 240}" y="${l.y * 130}" font-size="7" text-anchor="middle" fill="#486d90">${l.text}</text>`).join(''), '#f5f5ef');
+    const { lines } = templateGuides(template);
+    const guides = lines.map(([x1,y1,x2,y2]) => `<path d="M${x1! * 240} ${y1! * 130}L${x2! * 240} ${y2! * 130}" fill="none" stroke="#9aaebc" stroke-width=".8"/>`).join('');
+    // Thumbnail-only examples. The editable starter receives guides and blank paint layers.
+    let art = '';
+    if (template === 'character-model-sheet') {
+      art = robot(54,70,1.12) + [132,174,215].map((x,i) => `<g transform="translate(${x} 27)"><rect x="-13" y="-11" width="26" height="22" rx="8" fill="#e4b660"/><path d="M-7-2h3m7 0h3M-5 5q5 ${i===1?-5:5} 10 0" fill="none" stroke="#403d50" stroke-width="1.8"/></g>`).join('') + '<path d="M126 63h28l7 14-21 14-21-14z" fill="#80b9ac"/><path d="M117 110h92m-92 6h65" stroke="#9aaebc" stroke-width="2"/>' + ['#e4b660','#403d50','#80b9ac','#d9a8a0'].map((c,i)=>`<rect x="${181+i%2*22}" y="${62+Math.floor(i/2)*22}" width="17" height="17" rx="3" fill="${c}"/>`).join('');
+    } else if (template === 'concept-art-board') {
+      art = robot(70,47,.85) + [160,186,212].map((x,i)=>`<g transform="translate(${x} 22) scale(.34)">${robot(0,0,1,i-1)}</g>`).join('') + '<path d="M19 110l20-23 16 14 20-15 28 24z" fill="#8c9eb7"/><circle cx="98" cy="88" r="5" fill="#e4b660"/><path d="M151 96h68m-68 8h52m-52 8h61" stroke="#9aaebc" stroke-width="2"/>' + ['#e4b660','#80b9ac','#b7a2c5'].map((c,i)=>`<rect x="${154+i*24}" y="52" width="18" height="17" rx="3" fill="${c}"/>`).join('');
+    } else if (template === 'character-turnaround') {
+      art = [0,1,2,3].map(i=>{const x=30+i*60,side=i===2,r=side?7:11;return `<g fill="#e4b660" stroke="#716d7b" stroke-width="1.2"><ellipse cx="${x}" cy="29" rx="${r}" ry="13"/><path d="M${x-r} 48h${r*2}l3 34h-${r*2+6}z"/><path d="M${x-r} 84l-2 29m${r*2+2}-29l2 29" fill="none" stroke-width="5"/></g>${i!==3?`<path d="M${x-4} 32h2m4 0h2" stroke="#403d50" stroke-width="2"/>`:''}`;}).join('');
+    } else {
+      art = `<g opacity=".75">${landscape}</g>`;
+    }
+    return picture(guides + art, '#f5f5ef');
   }
   if (id === 'custom') return picture('<g fill="none" stroke="#aab3c7" stroke-width="2"><rect x="69" y="23" width="102" height="82" rx="3" stroke-dasharray="5 5"/><path d="M120 51v26m-13-13h26"/></g>', '#252a37');
   if (id.includes('background')) return picture(landscape, '#abb4c7');

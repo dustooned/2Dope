@@ -64,6 +64,13 @@ export class AppSettingsUI {
     profileActions.append(save,rename,remove);
     const message = el('p', 'student-profile-message'); message.setAttribute('role', 'status');
     profileSection.append(profileTitle, el('p', 'menu-note', 'Choose a profile to preview it. Apply settings updates that profile; Save as new profile keeps a separate setup. Changes and deletion stay in draft until Apply. Profiles save on this browser/device.'), chooser, name, profileActions);
+    if (this.app.project.projectInterface) {
+      profileSection.append(el('p','menu-note','Tools, interface level and workspace layouts apply only to this project. Pen and device preferences remain personal.'));
+      const defaultButton = el('button','','Use applied project setup by default'); defaultButton.type='button';
+      defaultButton.onclick=()=>{try{localStorage.setItem('2dope.project-ui.default',JSON.stringify(this.app.captureProjectInterface()));message.textContent='Applied project setup saved as your default for new projects.';}catch{message.textContent='Could not save your default. Free browser storage and try again.';}};
+      const clearDefault = el('button','','Use template UI by default'); clearDefault.type='button';clearDefault.onclick=()=>{try{localStorage.removeItem('2dope.project-ui.default');message.textContent='New projects will start with their template UI.';}catch{message.textContent='Could not change the default.';}};
+      profileSection.append(defaultButton,clearDefault);
+    }
     const workspace = workspaceSettings(initial.workspaces, this.app.workspace);
     pref(workspace.section.querySelector('select')!.closest('label')!, 'workspaces.mode');
     pref(chooser, 'profiles.profile');
@@ -99,7 +106,7 @@ export class AppSettingsUI {
     renderHidden();toolsSection.append(hiddenControls);
     const options=el('details','student-settings-section'); options.append(el('summary','','Drawing options'));
     const levelRow=el('label','app-settings-field'), level=el('select'); level.setAttribute('aria-label','Interface level');
-    for(const [value,label] of [['clean','Focus'],['simple','Simple'],['full','Full']]){const o=el('option','',label);o.value=value!;level.append(o);} levelRow.append(el('span','','Interface'),level);
+    for(const [value,label] of [['clean',this.app.project.projectInterface?'Minimal':'Focus'],['studio','Studio'],['simple','Simple'],['full','Classic']]){const o=el('option','',label);o.value=value!;level.append(o);} levelRow.append(el('span','','Interface'),level);
     const inkPaint=switchRow({id:'set-inkpaint',label:'Ink & Paint',ariaLabel:'Enable Ink & Paint',help:'Fills colour automatically under your ink'}), quickShape=switchRow({id:'set-quickshape',label:'QuickShape',ariaLabel:'Enable QuickShape',help:'Hold at the end of a stroke to make a shape'}), fingerPaint=switchRow({id:'set-fingerpaint',label:'Finger paints',ariaLabel:'Enable finger painting',help:'Draw with a finger as well as the pen'});
     // how long QuickShape waits: only meaningful while QuickShape is on
     const delayRow=el('label','app-settings-field quickshape-delay'), delay=el('select'); delay.setAttribute('aria-label','QuickShape hold time');
@@ -242,7 +249,7 @@ export class AppSettingsUI {
       if(this.app.strokeActive||this.app.adjusting||this.app.gradEditing){message.textContent='Finish the current drawing edit before applying settings.';return;}
       const setup=readDraft();
       if(setup.inkPaint&&!this.app.autoPaintSupported&&setup.inkPaint!==this.app.inkPaint.enabled){message.textContent='Auto Paint is not available at this canvas size on this device. Turn it off for this setup, or use a smaller canvas.';return;}
-      const p=selected();if(p)p.setup=setup;profiles.active=p?.id??null;
+      const p=selected();if(p && !this.app.project.projectInterface)p.setup=setup;if(!this.app.project.projectInterface)profiles.active=p?.id??null;
       try{localStorage.setItem(STUDENT_PROFILES_KEY,JSON.stringify(profiles));}catch{message.textContent='This browser could not save profiles. Your draft is still here; free storage and try Apply again, or Cancel.';return;}
       if (!this.app.setWorkspaceLayouts(setup.workspaces)) {
         // Keep profile storage coherent if saving the larger arrangement fails.

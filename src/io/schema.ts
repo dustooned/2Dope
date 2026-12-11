@@ -1,4 +1,6 @@
 import { readVideo, VIDEO_MAX_SECONDS, VIDEO_PATH, type VideoSpec } from '../core/video';
+import { readProjectInterface, type ProjectInterface } from '../core/projectinterface';
+import { readCharacterGuides } from '../core/characterguides';
 import { readPurpose, type ProjectPurpose } from '../core/projectstarter';
 import { migrateStoryComp } from '../core/story';
 import { MAX_MARKERS, markerName } from '../core/markers';
@@ -239,7 +241,9 @@ export function minimumDrawingSchema(drawings: Record<string, DrawingFile>, comp
 }
 
 export interface ProjectFile {
+  characterGuides?: import('../core/characterguides').CharacterGuides;
   /** Optional starting category; older readers may omit these export suggestions. */
+  projectInterface?: ProjectInterface;
   purpose?: ProjectPurpose;
   sounds?: Record<string, { name: string; path: string; duration: number }>;
   /** Fonts embedded for captions (format 10). */
@@ -860,7 +864,9 @@ export function validateProjectFile(rawIn: unknown): ProjectFile {
     schema: raw.schema as number,
     savedBy: typeof raw.savedBy === 'string' ? raw.savedBy.slice(0, 80) : 'unknown',
     name: typeof raw.name === 'string' ? raw.name.slice(0, 120) : 'Untitled',
+    ...(readProjectInterface(raw.projectInterface) ? { projectInterface: readProjectInterface(raw.projectInterface) } : {}),
     ...(readPurpose(raw.purpose) ? { purpose: readPurpose(raw.purpose) } : {}),
+    ...(readCharacterGuides(raw.characterGuides) ? { characterGuides: readCharacterGuides(raw.characterGuides) } : {}),
     created: typeof raw.created === 'string' ? raw.created.slice(0, 40) : new Date(0).toISOString(),
     modified: typeof raw.modified === 'string' ? raw.modified.slice(0, 40) : new Date(0).toISOString(),
     canvas: { width, height },

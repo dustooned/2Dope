@@ -1,3 +1,6 @@
+import { readClassicLayout, templateInterface } from './core/projectinterface';
+import { readCharacterGuides, type CharacterGuides } from './core/characterguides';
+import { paintCharacterGuides } from './view/characterguides';
 import { hashBytes } from './io/hash';
 import { gradientAt, type Grad } from './fill/gradient';
 import { ACTION_SAFE, CANVAS_VIEW_KEY, readCanvasView, safeRect, TITLE_SAFE, type CanvasView } from './core/canvasview';
@@ -568,27 +571,38 @@ export class App {
   fingerPaint = loadJSON<unknown>(FINGER_PAINT_KEY) === true;
   studentUI = readStudentUI(loadJSON<unknown>(STUDENT_UI_KEY));
   workspaceLayouts = readWorkspaceLayouts(loadJSON<unknown>(WORKSPACE_LAYOUT_KEY));
+  captureProjectInterface(): import('./core/projectinterface').ProjectInterface {
+    return { version: 1, classic: structuredClone(this.project.projectInterface?.classic ?? readClassicLayout(loadJSON<unknown>('2dope.classic.layout'))), level: this.interfaceLevel, ui: structuredClone(this.studentUI), workspaces: structuredClone(this.workspaceLayouts),
+      bubbles: structuredClone(this.project.projectInterface?.bubbles ?? templateInterface('draw').bubbles) };
+  }
+  saveProjectInterface(): void {
+    if (!this.project.projectInterface) return;
+    this.project.projectInterface = this.captureProjectInterface();
+    this.onDocChanged();
+  }
   setWorkspaceLayouts(value: WorkspaceLayouts): boolean {
     if (this.strokeActive || this.adjusting || this.gradEditing) return false;
     const next = readWorkspaceLayouts(value);
     if (JSON.stringify(next) === JSON.stringify(this.workspaceLayouts)) return true;
-    try { localStorage.setItem(WORKSPACE_LAYOUT_KEY, JSON.stringify(next)); }
+    try { if (!this.project.projectInterface) localStorage.setItem(WORKSPACE_LAYOUT_KEY, JSON.stringify(next)); }
     catch { this.onNotice?.('Your workspace could not be saved. Free browser storage and try again.'); return false; }
     this.preserveCanvasView();
     this.workspaceLayouts = next;
+    this.saveProjectInterface();
     this.onToolChange(); this.requestRender();
     return true;
   }
-  interfaceLevel: InterfaceLevel = (() => { try { const v = localStorage.getItem('2dope.ui.level'); return v === 'clean' || v === 'full' ? v : 'simple'; } catch { return 'simple'; } })();
+  interfaceLevel: InterfaceLevel = (() => { try { const v = localStorage.getItem('2dope.ui.level'); return v === 'studio' || v === 'clean' || v === 'full' ? v : 'simple'; } catch { return 'simple'; } })();
   onInterfaceLevelChange: () => void = () => {};
   setStudentUI(value: StudentUI): void {
     if (this.strokeActive) return;
-    this.studentUI = readStudentUI(value); saveJSON(STUDENT_UI_KEY, this.studentUI); this.onToolChange();
+    this.studentUI = readStudentUI(value); if (this.project.projectInterface) this.saveProjectInterface(); else saveJSON(STUDENT_UI_KEY, this.studentUI); this.onToolChange();
   }
   setInterfaceLevel(level: InterfaceLevel): void {
     if (this.strokeActive) return;
     this.interfaceLevel = level;
-    try { localStorage.setItem('2dope.ui.level', level); } catch { /* session preference */ }
+    this.saveProjectInterface();
+    try { if (!this.project.projectInterface) localStorage.setItem('2dope.ui.level', level); } catch { /* session preference */ }
     this.onInterfaceLevelChange();
   }
   setFingerPaint(enabled: boolean): void {
@@ -4061,6 +4075,7 @@ export class App {
 
   /** Replace the whole project (open, restore, new). Clears undo and per-project view state. */
   loadProject(p: Project): void {
+    this.characterGuidePreview = undefined;
     for (const comp of p.comps.values()) migrateStoryComp(comp);
     this.viewRecords = {};
     clearVectorRenderCache();
@@ -4092,6 +4107,13 @@ export class App {
       }
     }
     this.project = p;
+    const ui = p.projectInterface;
+    this.studentUI = ui ? readStudentUI(ui.ui) : readStudentUI(loadJSON<unknown>(STUDENT_UI_KEY));
+    this.workspaceLayouts = ui ? readWorkspaceLayouts(ui.workspaces) : readWorkspaceLayouts(loadJSON<unknown>(WORKSPACE_LAYOUT_KEY));
+    let level: InterfaceLevel = 'simple';
+    try { const v = localStorage.getItem('2dope.ui.level'); if (v === 'studio' || v === 'clean' || v === 'full') level = v; } catch { /* defaults */ }
+    this.interfaceLevel = ui?.level ?? level;
+    this.onInterfaceLevelChange(); this.onToolChange();
     this.selection = [];
     this.frame = 0;
     if (resized) {
@@ -7811,6 +7833,18 @@ export class App {
   }
 
 
+  characterGuideVisible = true;
+  characterGuidePreview: CharacterGuides | undefined;
+  onCharacterGuideChange: () => void = () => {};
+  setCharacterGuides(value: CharacterGuides): boolean {
+    if(this.strokeActive||this.playing)return false;
+    const p=this.project,before=p.characterGuides?structuredClone(p.characterGuides):undefined,after=readCharacterGuides(value);
+    if(after&&!after.canvas)after.canvas={width:p.width,height:p.height,scale:1,x:0,y:0};
+    if(JSON.stringify(before)===JSON.stringify(after))return false;
+    const apply=(v:CharacterGuides|undefined)=>{p.characterGuides=v?structuredClone(v):undefined;this.characterGuidePreview=undefined;this.requestRender();this.onDocChanged();this.onCharacterGuideChange();};
+    this.history.push({label:'Character proportions',do:()=>apply(after),undo:()=>apply(before)},false);return true;
+  }
+
   toggleUI(): void {
     this.uiHidden = !this.uiHidden;
     document.body.classList.toggle('ui-hidden', this.uiHidden);
@@ -8400,6 +8434,9 @@ export class App {
     this.drawGradHandles(g);
     this.drawSymmetryGuide(g);
     this.drawGuide(g);
+    const characterGuide = this.characterGuidePreview ?? this.project.characterGuides;
+    if(characterGuide && this.characterGuideVisible && isPaintingWorkspace(this.workspace) && this.project.activeComp===this.project.main)
+      paintCharacterGuides(g,characterGuide,this.docW,this.docH);
     this.drawPointEdit(g);
     this.drawShapeHandles(g);
     if (this.view.zoom >= 8) this.drawPixelGrid(g);

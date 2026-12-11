@@ -22,10 +22,11 @@
         <button type="button" data-menu="export-hub" data-icon="export" title="Share and export: video, GIF, pictures, Blender, a .2dope backup">Share</button>
       </div>
       <section class="menu-project" aria-label="This project">
-        <div class="menu-grid three">
-          <button type="button" data-file="versions" title="Restore points of this project">Versions…</button>
-          <button type="button" data-file="open" title="Bring a .2dope file, or a zip of .2dope files, into your projects">Import .2dope…</button>
-          <button type="button" data-file="save" title="Download a .2dope file: a backup you keep, or to move to another device">Export .2dope</button>
+        <div class="menu-grid menu-file-actions">
+          <button type="button" data-file="versions" data-icon="recent" title="Restore points of this project">Restore version…</button>
+          <button type="button" data-file="open" data-icon="import" title="Bring a .2dope file, or a zip of .2dope files, into your projects">Import project…</button>
+          <button type="button" data-file="save" data-icon="download" title="Download a .2dope file: a backup you keep, or to move to another device">Save project copy</button>
+          <button type="button" data-file="resize-copy" data-icon="transform" title="Change drawing-sheet size in a separate project">Resize project copy…</button>
         </div>
         <button type="button" class="menu-more" data-group="exports" aria-expanded="false" aria-controls="mg-exports">More exports</button>
         <div class="menu-grid menu-panel" id="mg-exports" hidden>
@@ -38,10 +39,10 @@
         <p class="menu-note"><span id="storage" class="readout"></span></p>
       </section>
       <div class="menu-groups" role="group" aria-label="More in the menu">
-        <button type="button" class="menu-group" data-group="view" aria-expanded="false" aria-controls="mg-view">View</button>
-        <button type="button" class="menu-group" data-group="drawing" aria-expanded="false" aria-controls="mg-drawing">Drawing</button>
-        <button type="button" class="menu-group" data-group="interface" aria-expanded="false" aria-controls="mg-interface">Interface and device</button>
-        <button type="button" class="menu-group" data-group="help" aria-expanded="false" aria-controls="mg-help">Help</button>
+        <button type="button" class="menu-group" data-group="view" data-icon="canvas" aria-expanded="false" aria-controls="mg-view">View</button>
+        <button type="button" class="menu-group" data-group="drawing" data-icon="brush" aria-expanded="false" aria-controls="mg-drawing">Drawing</button>
+        <button type="button" class="menu-group" data-group="interface" data-icon="gear" aria-expanded="false" aria-controls="mg-interface">Interface and device</button>
+        <button type="button" class="menu-group" data-group="help" data-icon="help" aria-expanded="false" aria-controls="mg-help">Help</button>
       </div>
       <section class="menu-panel" id="mg-view" aria-label="View" hidden>
         <div class="menu-grid four">
@@ -57,6 +58,7 @@
           <button type="button" data-menu="import-media" data-icon="import">Import media…</button>
           <button type="button" data-menu="paste-media" data-icon="paste">Paste</button>
           <button type="button" data-menu="copy-visible" data-icon="copy">Copy Visible</button>
+          <button type="button" data-character-guides data-icon="canvas">Character guides…</button>
           <button type="button" data-action="clear" title="Clear this drawing (undoable)">Clear drawing</button>
           <button type="button" data-menu="quick" title="Quick Animate (Tab)">Quick Animate</button>
           <button type="button" data-menu="reference" data-icon="image" title="A floating window of pictures to draw from, or the whole canvas">Reference</button>
@@ -161,9 +163,11 @@
       </div>
       <aside id="panel" class="panel" aria-label="Side panel">
         <div class="tabs" role="tablist">
-          <button type="button" role="tab" data-tab="brush" aria-selected="true">Brush</button>
-          <button type="button" role="tab" data-tab="xsheet" aria-selected="false" title="Exposure sheet (Shift+X)">X-sheet</button>
+          <button type="button" role="tab" data-tab="layers" aria-selected="false" data-icon="layers">Layers</button>
+          <button type="button" role="tab" data-tab="brush" data-icon="brushes" aria-selected="true">Brush</button>
+          <button type="button" role="tab" data-tab="xsheet" data-icon="time" aria-selected="false" title="Exposure sheet (Shift+X)">X-sheet</button>
         </div>
+        <div id="tab-layers" role="tabpanel" aria-label="Docked layers" hidden></div>
         <div id="tab-brush" role="tabpanel"></div>
         <div id="tab-xsheet" role="tabpanel" hidden></div>
       </aside>

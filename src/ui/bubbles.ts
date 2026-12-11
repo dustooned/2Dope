@@ -22,9 +22,9 @@ import { el } from './dom';
 /** Option rows whose actions the user can reorder (their command context has the same name). */
 const ORDERED_ROWS: string[] = ['select', 'transform', 'time', 'fill', 'smudge', 'paint', 'points'];
 
-export type UiLevel = 'clean' | 'simple' | 'full';
+export type UiLevel = 'clean' | 'studio' | 'simple' | 'full';
 const LEVEL_KEY = '2dope.ui.level';
-const LEVELS: UiLevel[] = ['clean', 'simple', 'full'];
+const LEVELS: UiLevel[] = ['clean', 'studio', 'simple', 'full'];
 
 
 export interface BubbleHooks {
@@ -131,14 +131,15 @@ export class Bubbles {
     // the interface level: a small menu that says what each choice shows (not a blind cycle)
     const menu = el('div', { class: 'bub-levelmenu', role: 'menu', hidden: '' });
     const choices: [UiLevel, string, string][] = [
-      ['clean', 'Focus', 'Just the canvas and your tools'],
+      ['clean', app.project.projectInterface ? 'Minimal' : 'Focus', 'Just the canvas and your tools'],
+      ['studio', 'Studio', 'A creative desk with brush rail and floating panels'],
       ['simple', 'Simple', 'Modes, tools and the timeline'],
-      ['full', 'Full', 'Classic panels and detailed timeline controls'],
+      ['full', 'Classic', 'Classic panels and detailed timeline controls'],
     ];
     const fill = () => {
       menu.replaceChildren(...choices.map(([id, name, what]) => {
         const b = el('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(this.level === id) });
-        b.append(el('strong', {}, name), el('span', {}, what));
+        b.append(el('strong', {}, id==='clean'&&this.app.project.projectInterface?'Minimal':name), el('span', {}, what));
         b.addEventListener('click', () => { menu.hidden = true; this.setLevel(id); });
         return b;
       }));
@@ -178,7 +179,7 @@ export class Bubbles {
     stage.append(this.levelBtn);
     this.level = app.interfaceLevel;
     const levelChanged = app.onInterfaceLevelChange;
-    app.onInterfaceLevelChange = () => { levelChanged(); this.setLevel(app.interfaceLevel); };
+    app.onInterfaceLevelChange = () => { levelChanged(); this.setLevel(app.interfaceLevel, false); };
     this.setLevel(this.level, false);
     // hiding or showing a command (here or in App settings) redraws the row
     onCommandPrefsChange(() => { this.sig = ''; this.update(); });
@@ -279,13 +280,14 @@ export class Bubbles {
   setLevel(l: UiLevel, remember = true): void {
     this.level = l;
     this.app.interfaceLevel = l;
-    for (const x of LEVELS) document.body.classList.toggle(`ui-${x}`, x === l);
+    for (const x of LEVELS) document.body.classList.toggle(`ui-${x}`, x === l || (x === 'simple' && l === 'studio'));
     this.levelBtn.textContent = 'Interface';
     decorate(this.levelBtn, 'layout');
-    this.levelBtn.title = `Interface: ${l === 'clean' ? 'Focus' : l === 'simple' ? 'Simple' : 'Full'}. Tap to choose how much shows; hold to reset the screen.`;
+    this.levelBtn.title = `Interface: ${l === 'clean' ? (this.app.project.projectInterface ? 'Minimal' : 'Focus') : l === 'studio' ? 'Studio' : l === 'simple' ? 'Simple' : 'Classic'}. Tap to choose how much shows; hold to reset the screen.`;
     this.levelBtn.setAttribute('aria-label', this.levelBtn.title);
     if (remember) {
-      try { localStorage.setItem(LEVEL_KEY, l); } catch { /* optional */ }
+      this.app.saveProjectInterface();
+      try { if (!this.app.project.projectInterface) localStorage.setItem(LEVEL_KEY, l); } catch { /* optional */ }
     }
     this.sig = '';
     this.app.onToolChange(); // labels that depend on the level (the paint target) refresh too

@@ -65,8 +65,10 @@ export function captureProject(project: Project, opt: CaptureOptions = { mode: '
   for (const c of project.comps.values()) for (const l of c.layers) if (l.kind === 'drawings' && l.video?.sound && !usedSounds.has(l.video.sound) && project.sounds.has(l.video.sound)) { usedSounds.add(l.video.sound); soundJobs.push({ id: l.video.sound, ...project.sounds.get(l.video.sound)! }); }
   const main = project.comps.has(project.main) ? project.main : [...project.comps.keys()][0]!;
   const base = {
+    characterGuides: project.characterGuides ? structuredClone(project.characterGuides) : undefined,
     name: project.name,
     purpose: project.purpose,
+    projectInterface: project.projectInterface ? structuredClone(project.projectInterface) : undefined,
     created: project.created,
     fps: project.comps.get(main)?.fps ?? 12,
     width: project.width,
@@ -156,6 +158,8 @@ export function captureProject(project: Project, opt: CaptureOptions = { mode: '
         schema: minimumDrawingSchema(drawings, comps),
         savedBy: APP_VERSION,
         name: base.name,
+        ...(base.projectInterface ? { projectInterface: base.projectInterface } : {}),
+        ...(base.characterGuides ? { characterGuides: base.characterGuides } : {}),
         ...(base.purpose ? { purpose: base.purpose } : {}),
         created: base.created,
         modified: new Date().toISOString(),
@@ -197,6 +201,8 @@ export function loadProjectFile(file: ProjectFile): Loaded {
   const project = new Project(file.canvas.width, file.canvas.height, false);
   project.name = file.name;
   project.purpose = file.purpose;
+  project.projectInterface = file.projectInterface ? structuredClone(file.projectInterface) : undefined;
+  project.characterGuides = file.characterGuides ? structuredClone(file.characterGuides) : undefined;
   project.created = file.created;
   for (const [id, c] of compsFromFile(file)) project.comps.set(id, c);
   project.folders = foldersOf(file);

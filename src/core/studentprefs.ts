@@ -16,7 +16,7 @@ export const STUDENT_CONTROLS = [
 ] as const;
 export type StudentTool = typeof STUDENT_TOOLS[number][0];
 export type StudentControl = typeof STUDENT_CONTROLS[number][0];
-export type InterfaceLevel = 'clean' | 'simple' | 'full';
+export type InterfaceLevel = 'clean' | 'studio' | 'simple' | 'full';
 export interface StudentUI { tools: Record<StudentTool, boolean>; controls: Record<StudentControl, boolean> }
 export interface StudentSetup {
   ui: StudentUI; level: InterfaceLevel; quickMenu: QuickMenuPrefs;
@@ -41,7 +41,7 @@ export function readStudentUI(value: unknown): StudentUI {
 }
 export function readStudentSetup(value: unknown): StudentSetup {
   const v = obj(value);
-  return { ui: readStudentUI(v.ui), workspaces: readWorkspaceLayouts(v.workspaces), level: v.level === 'full' || v.level === 'clean' ? v.level : 'simple',
+  return { ui: readStudentUI(v.ui), workspaces: readWorkspaceLayouts(v.workspaces), level: v.level === 'studio' || v.level === 'full' || v.level === 'clean' ? v.level : 'simple',
     quickMenu: readQuickMenu(v.quickMenu), rangeGesture: v.rangeGesture === true, inkPaint: v.inkPaint === true,
     quickShape: v.quickShape !== false, fingerPaint: v.fingerPaint === true, quickShapeDelay: readQuickShapeDelay(v.quickShapeDelay) };
 }

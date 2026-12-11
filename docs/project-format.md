@@ -1,5 +1,32 @@
 # The .2dope project format (schemas 3–20)
 
+## Optional character proportion guides (2026-12-11)
+
+ProjectFile.characterGuides is optional version-1 metadata: six bounded proportion
+values, view/display choices, grid/opacity and up to 16 distinct named profiles.
+Optional canvas `{width,height,scale,x,y}` preserves alignment through resized
+copies. The field is snapshotted at capture time and sanitized on read; unsupported
+versions are ignored. This additive metadata does not raise the schema minimum.
+Older readers may drop it on resave. It contains no artwork pixels or export flag.
+Only App's screen-overlay painter reads it; compositors/exporters never paint it.
+Visibility and open controls are session view state, not stored document changes.
+
+## Project interface (optional metadata, 2026-12-11)
+
+`projectInterface` is a validated version-1 snapshot: `level` (clean/studio/simple/full),
+student `ui` visibility, `workspaces` layouts, and four `bubbles` corner assignments.
+`classic` stores `edge` (left/right), `width` (240–440 px, finite and rounded),
+and `tab` (layers/brush/xsheet); missing or invalid settings use right/300/layers.
+This is UI metadata only; it does not move or retime artwork.
+Studio is an additive level; older readers may fall back to Simple.
+Unknown versions are ignored; known fields are bounded through existing preference
+readers. It travels in library saves and standalone .2dope archives, independently
+of artwork History. It never carries pen, accessibility, hardware or device limits.
+Missing metadata restores the browser profile when switching from a scoped project.
+Older readers may omit the metadata on resave. No minimum schema bump is needed.
+The optional browser key `2dope.project-ui.default` seeds new custom project setups;
+removing that default restores template UI selection. Existing projects are unaffected.
+
 ## Optional watercolor brush settings (2026-12-11)
 
 Raster stroke brush bags may contain `wetLive` (boolean), `wetWater` and `wetLoad`

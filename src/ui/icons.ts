@@ -6,6 +6,12 @@
  */
 
 const P: Record<string, string> = {
+  addlayer: '<path d="M12 3L2 8l10 5 10-5-10-5zM2 12l10 5 4-2M2 16l10 5 4-2M20 14v7M16.5 17.5h7"/>',
+  reset: '<path d="M4 9a8 8 0 111 9M4 4v5h5"/>',
+  dock: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M3 15h12"/>',
+
+  gamepad: '<path d="M7 7h10c2 0 3 2 3.5 5l1 6c.3 2-2 3-3.3 1L16 16H8l-2.2 3c-1.3 2-3.6 1-3.3-1l1-6C4 9 5 7 7 7z"/><path d="M6 11v4M4 13h4"/><circle cx="16" cy="11" r=".8"/><circle cx="18" cy="14" r=".8"/>',
+  gesture: '<circle cx="7" cy="16" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M3 10V4h6M3 4l5 5M21 14v6h-6M21 20l-5-5"/>',
   favorite: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',
   marker: '<path d="M6 3h12v10l-6 5-6-5z"/><path d="M12 18v3"/>',
   recent: '<path d="M3 4v5h5M3.5 9a9 9 0 119 12"/><path d="M12 7v5l3 2"/>',
@@ -121,12 +127,13 @@ const P: Record<string, string> = {
   filter: '<path d="M3 5h18l-7 8v5l-4 2v-7z"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2.5-3 5m0 3h.01"/>',
   transform: '<path d="M7.5 5.5h9M18.5 7.5v9M16.5 18.5h-9M5.5 16.5v-9"/><rect x="3.5" y="3.5" width="4" height="4"/><rect x="16.5" y="3.5" width="4" height="4"/><rect x="3.5" y="16.5" width="4" height="4"/><rect x="16.5" y="16.5" width="4" height="4"/>',
-  brush: '<path d="M14 4l6 6-6.5 6.5-6-6z"/><path d="M7.5 10.5L5 13c-1.5 1.5-1 4-3 6 3 .5 5.5 0 7-1.5l2.5-2.5"/>',
+  brush: '<path d="M10 14L18 3a1.8 1.8 0 012.6 2.4L13 16M9 13l5 4"/><path d="M10 14c-4-1-5 2-5 4-1 1-2 1-3 1 3 3 9 3 10-2z"/>',
   eraser: '<path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 012.8 0l2.2 2.2a2 2 0 010 2.8L11 19H8z"/><path d="M9 11l5 5"/>',
   pen: '<path d="M12 3l5 9-5 9-5-9z"/><path d="M12 12v9"/><circle cx="12" cy="11" r="1.4"/>',
-  fill: '<path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11h14"/><path d="M20 15c0 1.5-1 2.5-1 3.5a1 1 0 002 0c0-1-1-2-1-3.5z"/>',
+  fill: '<path d="M4 10l7-7 8 8-7 7zM4 10h15M8 3l4 4M3 21h11"/><path d="M20 14c-1.2 1.7-2 2.8-2 4a2 2 0 004 0c0-1.2-.8-2.3-2-4z"/>',
   lineplane: '<path d="M3 16c3-8 5-8 7-3s4 5 6 0 3-6 5-5"/>',
   fillplane: '<path d="M12 3.5c3 4 6 7 6 10.5a6 6 0 01-12 0c0-3.5 3-6.5 6-10.5z"/>',
+  eyeoff: '<path d="M3 3l18 18M10 6c6-2 11 6 11 6s-2 4-6 6M6 7c-2 2-3 5-3 5s4 7 11 6"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/>',

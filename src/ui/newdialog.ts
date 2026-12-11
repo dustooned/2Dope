@@ -2,9 +2,11 @@ import { ASPECTS, clampFps, clampSeconds, MAX_CUSTOM_SECONDS, clampSide, framesF
 import type { NewProjectOptions } from './files';
 import { el } from './dom';
 import { starterArt } from './starterart';
-import { readTemplate } from '../core/templateguides';
+import { decorate } from './icons';
+import { readTemplate, templateGuides, templateOrientation } from '../core/templateguides';
 import { PURPOSES, STARTERS, readPurpose, type ProjectPurpose, type ProjectStarter, type StartWorkspace } from '../core/projectstarter';
 
+import { templateInterface, readProjectInterface, PROJECT_UI_DEFAULT, type ProjectInterface } from '../core/projectinterface';
 const KEY = '2dope.m2.new';
 const SETUP_KEY = '2dope.new.setup';
 const SAVED_KEY = '2dope.new.saved-setups';
@@ -55,6 +57,9 @@ function screenShape(): { w: number; h: number } {
 export class NewProjectUI {
   private readonly dialog = el('dialog', { class: 'newproject', 'aria-label': 'New project' });
   private s = load();
+  private uiChoice = 'template';
+  private customUI: ProjectInterface | undefined;
+  captureInterface?: () => ProjectInterface;
   private purpose: ProjectPurpose = 'draw';
   private starter = 'custom';
   private background: string | null = null;
@@ -87,6 +92,8 @@ export class NewProjectUI {
   open(folder: string | null = null): Promise<NewProjectOptions | null> {
     if (this.dialog.open) return Promise.resolve(null);
     this.s = load();
+    this.uiChoice = 'template'; this.customUI = undefined;
+    try { this.customUI = readProjectInterface(JSON.parse(localStorage.getItem(PROJECT_UI_DEFAULT) ?? 'null')); if (this.customUI) this.uiChoice = 'custom'; } catch { /* defaults */ }
     this.drafts.clear();
     this.saved = readSaved();
     this.selectedSaved = null;
@@ -147,11 +154,13 @@ export class NewProjectUI {
     this.drafts.set(this.purpose, this.setup());
     this.useSetup(this.drafts.get(purpose) ?? starterSetup(STARTERS.find(p => p.purpose === purpose)!));
     this.render();
+    this.dialog.scrollTop = 0;
     this.dialog.querySelector<HTMLButtonElement>(`[data-purpose="${purpose}"]`)?.focus();
   }
 
   private render(): void {
     const d = this.dialog;
+    const scrollTop = d.scrollTop;
     const s = this.s;
     const focused = d.contains(document.activeElement) ? document.activeElement?.getAttribute('aria-label') : null;
     d.replaceChildren();
@@ -161,6 +170,7 @@ export class NewProjectUI {
     const tabs = el('div', { class: 'new-tabs', role: 'tablist', 'aria-label': 'What are you making?' });
     for (const p of PURPOSES) {
       const b = el('button', { type: 'button', role: 'tab', id: `new-tab-${p.id}`, 'aria-controls': 'new-preset-panel', 'aria-selected': String(p.id === this.purpose), tabindex: p.id === this.purpose ? '0' : '-1', 'data-purpose': p.id }, p.label);
+      decorate(b, ({ draw: 'brush', game: 'gamepad', animation: 'flipbook', motion: 'motion', comic: 'letter', board: 'board' } as const)[p.id]);
       b.onclick = () => this.choosePurpose(p.id);
       b.onkeydown = e => {
         const i = PURPOSES.findIndex(p => p.id === this.purpose);
@@ -175,19 +185,46 @@ export class NewProjectUI {
     for (const p of STARTERS.filter(p => p.purpose === this.purpose)) {
       const b = el('button', { type: 'button', class: 'new-starter', 'aria-label': p.label, 'aria-pressed': String(this.starter === p.id), 'data-starter': p.id });
       b.append(starterArt(p.id, p.purpose), el('strong', {}, p.label), el('span', { class: 'new-card-description' }, p.hint), el('small', {}, `${p.width} × ${p.height} · ${p.fps} fps`));
-      b.onclick = () => { this.useSetup(starterSetup(p)); this.render(); };
+      b.onclick = () => { this.useSetup(starterSetup(p)); this.render(); if(innerWidth<=620)this.dialog.querySelector('.new-setup')?.scrollIntoView({block:'start'}); };
       cards.append(b);
     }
     const custom = el('button', { type: 'button', class: 'new-starter', 'aria-label': 'Custom setup', 'aria-pressed': String(this.starter === 'custom') });
     custom.append(starterArt('custom', this.purpose), el('strong', {}, 'Custom setup'), el('span', { class: 'new-card-description' }, 'Your dimensions. Your timing.'), el('small', {}, 'Start with your current settings'));
     custom.onclick = () => { this.starter = 'custom'; this.customized = true; this.render(); };
-    cards.append(custom); panel.append(cards, el('p', { class: 'new-example-note' }, readTemplate(this.starter) ? 'Opens with blank paint layers and a Guides layer. Use its eye in Layers to hide the guides; they stay out of exports. Unlock Guides and open the group to edit them.' : 'Illustrations show possibilities. Your project starts blank.'));
+    cards.append(custom); panel.append(cards, el('p', { class: 'new-example-note' }, readTemplate(this.starter) ? 'Example artwork is for preview only. Your paint layers start blank, with editable layout guides. Hide Guides in Layers, or include them in Share → Picture. Unlock the group to edit them.' : 'Illustrations show possibilities. Your project starts blank.'));
     const layout = el('div', { class: 'new-layout' });
     const setup = el('aside', { class: 'new-setup', 'aria-label': 'Your project setup' });
     setup.append(el('h3', { class: 'new-section-title' }, '02 / Make it yours'));
+    if(readTemplate(this.starter))setup.append(el('strong',{class:'new-template-name'},STARTERS.find(p=>p.id===this.starter)!.label));
     const preview = el('div', { class: 'new-preview', role: 'img', 'aria-label': 'Canvas size preview' });
     preview.append(el('div', { class: 'new-preview-page' }), el('span', { class: 'new-preview-size' }));
     setup.append(preview);
+    if(readTemplate(this.starter)){
+      const orientations=el('div',{class:'new-orientation',role:'group','aria-label':'Template orientation'}),sz=this.size(),current=templateOrientation(sz.width,sz.height);
+      for(const orientation of ['landscape','portrait','square'] as const){
+        const label=orientation[0]!.toUpperCase()+orientation.slice(1),button=el('button',{type:'button','aria-label':`${label} layout`,'aria-pressed':String(current===orientation)},label);
+        button.onclick=()=>{
+          const long=Math.max(sz.width,sz.height),short=current==='square'?Math.round(long*.75):Math.min(sz.width,sz.height),square=Math.round(Math.sqrt(sz.width*sz.height));
+          this.s.aspect='custom';this.s.custom=orientation==='square'?{width:square,height:square}:orientation==='portrait'?{width:short,height:long}:{width:long,height:short};this.render();
+        };orientations.append(button);
+      }
+      setup.append(orientations,el('p',{class:'hint'},'The layout follows your canvas. Customize dimensions below; every drawing tool stays available.'));
+    }
+    const uiSection = el('fieldset', {class:'new-interface'});
+    uiSection.append(el('legend', {}, 'Your creative space'));
+    const choice = el('select', {'aria-label':'Project interface'});
+    for (const [value,label] of [['template','Template UI · ready to create'],['current','My current profile'],['custom','Custom · this project only']] as const) choice.append(el('option',{value},label));
+    choice.value = this.uiChoice;
+    choice.onchange = () => { this.uiChoice = choice.value; if (choice.value === 'custom') this.customUI ??= this.captureInterface?.() ?? templateInterface(this.purpose); this.render(); };
+    uiSection.append(choice, el('p',{class:'hint'},'This project remembers its tools and layout. Pen and device preferences stay yours.'));
+    if (this.uiChoice === 'custom') {
+      const style = el('select', {'aria-label':'Custom interface style'});
+      for (const [value,label] of [['clean','Minimal · corner bubbles'],['studio','Studio · creative desk'],['simple','Simple · familiar tools'],['full','Classic · full controls']] as const) style.append(el('option',{value},label));
+      style.value = this.customUI!.level;
+      style.onchange = () => { this.customUI!.level = style.value as ProjectInterface['level']; };
+      uiSection.append(style, el('p',{class:'hint'},'After creation, open Space setup to choose tools, corner menus and workspace layouts.'));
+    }
+    setup.append(uiSection);
     layout.append(panel, setup); d.append(tabs, layout);
 
     const row = (label: string, ...kids: HTMLElement[]) => {
@@ -377,6 +414,7 @@ export class NewProjectUI {
     foot.append(cancel, el('span', { class: 'new-footer-note' }, 'One project. Every workspace. All export formats.'), create);
     d.append(foot);
     this.summary();
+    d.scrollTop = scrollTop;
     if (focused) [...d.querySelectorAll<HTMLElement>('[aria-label]')].find(e => e.getAttribute('aria-label') === focused)?.focus({ preventScroll: true });
   }
 
@@ -396,8 +434,18 @@ export class NewProjectUI {
       page.style.width = `${Math.max(2, sz.width * k)}px`; page.style.height = `${Math.max(2, sz.height * k)}px`;
       page.style.backgroundColor = this.background ?? '';
       page.classList.toggle('is-transparent', this.background === null);
-      preview.setAttribute('aria-label', `Canvas size preview: ${sz.width} by ${sz.height} pixels, ${this.background === null ? 'transparent' : this.background}`);
-      this.dialog.querySelector('.new-preview-size')!.textContent = `${sz.width} × ${sz.height} px`;
+      page.replaceChildren();
+      const template=readTemplate(this.starter);
+      if(template){
+        const layout=templateGuides(template,sz.width,sz.height),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox',`0 0 ${sz.width} ${sz.height}`);svg.setAttribute('aria-hidden','true');svg.style.cssText='display:block;width:100%;height:100%';
+        // Generated geometry and fixed template labels only; no user text enters SVG markup.
+        svg.innerHTML=layout.lines.map(([x,y,x2,y2])=>`<path d="M${x!*sz.width} ${y!*sz.height}L${x2!*sz.width} ${y2!*sz.height}" fill="none" stroke="#6c92b5" stroke-width="${Math.max(sz.width,sz.height)/350}"/>`).join('');
+        page.append(svg);
+        preview.setAttribute('aria-label',`${layout.orientation} template layout preview: ${sz.width} by ${sz.height} pixels`);
+      }
+      if(!template)preview.setAttribute('aria-label', `Canvas size preview: ${sz.width} by ${sz.height} pixels, ${this.background === null ? 'transparent' : this.background}`);
+      this.dialog.querySelector('.new-preview-size')!.textContent = `${sz.width} × ${sz.height} px${template ? ' · '+templateGuides(template,sz.width,sz.height).orientation : ''}`;
     }
     const len = LENGTHS.find((l) => l.id === this.s.length) ?? LENGTHS[0]!;
     const frames = framesFor(len, this.s.fps, this.s.customSeconds);
@@ -420,7 +468,7 @@ export class NewProjectUI {
     this.save();
     const sz = this.size();
     const len = LENGTHS.find((l) => l.id === s.length) ?? LENGTHS[0]!;
-    const opts: NewProjectOptions = { starter: this.starter, name: this.name, width: sz.width, height: sz.height, fps: s.fps, frames: framesFor(len, s.fps, s.customSeconds), folder: this.folder, purpose: this.purpose, background: this.background, workspace: this.workspace };
+    const opts: NewProjectOptions = { projectInterface: this.uiChoice === 'current' ? this.captureInterface?.() : this.uiChoice === 'custom' ? this.customUI : templateInterface(this.purpose), starter: this.starter, name: this.name, width: sz.width, height: sz.height, fps: s.fps, frames: framesFor(len, s.fps, s.customSeconds), folder: this.folder, purpose: this.purpose, background: this.background, workspace: this.workspace };
     const res = this.resolve;
     this.resolve = null;
     this.dialog.close();
