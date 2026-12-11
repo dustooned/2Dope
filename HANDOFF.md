@@ -1,5 +1,56 @@
 # 2Dope maintenance handoff
 
+## One-clip numbered frames for GDevelop (2026-12-10, local)
+
+Share → Sprite Sheet → Sprite output adds GDevelop · numbered PNG frames. Use the
+existing Animation name, whole/playback/explicit range, output size/sampling, loop and
+fixed pivot controls. Make animation frames creates frames/<safe-name>-00001.png onward,
+clip.json and README.txt. Holds are repeated PNGs, transparency and fixed cell size are
+preserved. This is a manual handoff, not a native GDevelop project or importer; no saved
+range library or multi-clip feature was introduced.
+
+`src/io/spritesheet.ts` now shares its per-tick compositor/residency/media preparation
+between sheet and frame writers. Frames encode into one output-cell surface, with retained
+PNG/ZIP budget checks and cancellation. Existing sheet writer preserves its public output.
+`src/ui/share.ts` exposes the choice and correct result/summary/Make text. Manual/UPDATES
+and `docs/animation-frames-format.md` document the version-1 package and editor pilot.
+
+Checks: 143 unit files passed (1194 tests, 1 skipped); build passed with existing
+import/chunk warnings. Outputsizing 10, sharekeyboard 6, motionfinish 22 browser checks
+passed. New checks inspect the real ZIP, selected endpoints/order, transparency, exact
+size, time-between-frames/FPS/loop/pivot, identical held-frame PNGs, unchanged filenames
+and metadata after pixel revisions, cancellation cleanup, and unchanged document/Undo.
+
+GDevelop editor pilot is still pending. No GDevelop installation was found in checked
+Program Files, local Programs/AppData locations, or the checked Experiment/Web projects.
+Official Sprite/Edit Points docs were consulted for the included manual import guide.
+Package/browser tests do not verify an actual GDevelop scene. Keep multi-clip work deferred
+until idle/walk/jump have been imported and revised in one scene. Physical iPad pending.
+Local, uncommitted and unpublished, alongside the tile preview below.
+
+## 3×3 tile repeat preview (2026-12-10, local)
+
+Sprite Sheet in Share adds Repeat tile 3×3 for square output cells. It repeats the current
+rendered frame, supports Fit/1×/2×/4× and checker/light/dark backgrounds, and hides the
+ground guide while repeating. Rectangular output cells disable and clear the repeat choice.
+Other export formats retain their single-image preview. This is not tileset export.
+
+`src/ui/share.ts` keeps the output-resolution source canvas and a separate repeated canvas.
+Repeat tiles are bounded at 512×512 each (1536×1536 total), with reduced-detail wording
+for large tiles; turn repeat off for exact output inspection. Integer destination cells
+avoid gaps. The repeat buffer is released on exit from repeat mode. Settings are session-only
+and do not change SpriteOptions, project data, output sizes, packing or frame counts.
+`src/style.css` explicitly hides inactive preview canvases. Manual and UPDATES refreshed.
+
+Checks: 143 unit files passed (1192 tests, 1 skipped); build passed with existing chunk/import
+warnings; outputsizing 9, sharekeyboard 6, motionfinish 22 browser checks passed. Extended
+outputsizing checks compare every repeated pixel against the single tile, scrub between
+different frames, inspect the downloaded ZIP/PNG, and verify bounded allocation, disabled
+rectangular cells, backgrounds, ground-guide hiding, clean single-tile recovery and unchanged
+document/Undo state. Physical iPad testing pending. Local, uncommitted and unpublished.
+
+Earlier reference/background work below shipped as `34a46e2` through successful Pages run 279.
+
 ## Background placement preview (2026-12-10, local)
 
 Project Assets adds Place background… alongside the ordinary Place action. It opens

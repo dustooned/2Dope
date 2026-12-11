@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { newComp } from '../core/comp';
 import type { Project } from '../core/project';
-import { planSpriteSheet, spriteManifest, type SpriteOptions } from './spritesheet';
+import { planSpriteSheet, spriteManifest, clipManifest, type SpriteOptions } from './spritesheet';
 const opts: SpriteOptions = { name: 'walk', range: 'all', start: 0, end: 8, columns: 4, pivot: 'bottom-center', loop: true };
 function project() {
   const comp = newComp('main', 'Walk', 64, 64, 12); comp.duration = 8;
   return { comp, comps: new Map([[comp.id, comp]]), main: comp.id, activeComp: comp.id, width: 64, height: 64, drawings: new Map() } as Project;
 }
 describe('sprite sheet planning', () => {
+  it('plans one named frame clip with stable filenames, inclusive range and engine timing',()=>{
+    const p=planSpriteSheet(project(),{...opts,delivery:'frames',range:'explicit',start:2,end:5,loop:false},false),m=clipManifest(p);
+    expect([p.width,p.height]).toEqual([64,64]);
+    expect(m).toMatchObject({clip:'walk',fps:12,timeBetweenFrames:1/12,loop:false,sourceRange:{start:3,end:5},pivot:{x:32,y:64}});
+    expect(m.frames.map(f=>f.file)).toEqual(['frames/walk-00001.png','frames/walk-00002.png','frames/walk-00003.png']);
+    expect(m.frames.map(f=>f.sourceFrame)).toEqual([3,4,5]);
+  });
+  it('does not require a sheet-sized surface for frames but caps retained PNGs',()=>{
+    const p=project();p.comp.duration=200;
+    expect(()=>planSpriteSheet(p,{...opts,columns:1},false)).toThrow();
+    expect(planSpriteSheet(p,{...opts,delivery:'frames'},false).frames).toBe(200);
+    expect(()=>planSpriteSheet(p,{...opts,delivery:'frames'},true,1024)).toThrow();
+  });
   it('keeps all eight ticks and a common bottom-center pivot at native size', () => {
     const p = planSpriteSheet(project(), opts, false), m = spriteManifest(p);
     expect([p.width, p.height, p.columns, p.rows]).toEqual([256, 128, 4, 2]);

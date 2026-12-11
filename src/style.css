@@ -1734,6 +1734,7 @@ dialog.newproject {
 .share-preview { position: relative; flex: none; }
 .background-placement-preview { display: block; width: 100%; max-width: 480px; height: auto; border: 1px solid var(--line); }
 .share-preview .share-canvas { display: block; }
+.share-preview .share-canvas[hidden] { display: none; }
 .sprite-ground-guide { position: absolute; left: 0; width: 100%; border-top: 2px solid #ff79a6; transform: translateY(-1px); pointer-events: none; filter: drop-shadow(0 1px 1px #000); }
 .sprite-ground-pivot { position: absolute; left: 50%; top: -5px; height: 8px; border-left: 2px solid #ff79a6; transform: translateX(-1px); }
 .share-stage.actual-pixels .share-transport { position: sticky; bottom: 0; flex: none; background: #15151a; padding: 8px; }
