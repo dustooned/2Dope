@@ -1,5 +1,42 @@
 # 2Dope maintenance handoff
 
+## Two-finger navigation handoff jump (2026-12-10, local)
+
+User reported awkward snapping when rotating and moving the canvas with two fingers.
+Reproduced a stale pan baseline: pinch updates touch x/y but not the one-finger px/py
+baseline, so after either finger lifts, the remaining finger replays pre-pinch travel.
+`src/app.ts` now rebases remaining touch pan positions on pointer-up/cancel before
+restarting navigation. Upright rotation snapping and gesture bindings are unchanged.
+
+`tests/canvasnavigation.html` / `src/ui/canvasnavigation.browser.ts` reproduce rotation,
+zoom and translation followed by one-finger panning, checking the pinch anchor,
+3×4-pixel first move, subsequent move, stable zoom/rotation, and unchanged artwork/history.
+All 8 scenarios failed before the fix and passed afterward (either finger lifted or
+cancelled, normal and mirrored view). Unit suite passed: 142 files, 1188 tests, 1 skipped.
+Production build passed with existing chunk/import warnings. Manual/UPDATES refreshed.
+Tests dispatch touch PointerEvents in desktop Chrome; physical-device confirmation pending.
+Uncommitted, unpublished; prior sprite-preview changes preserved in the working tree.
+
+## Sprite preview zoom and backgrounds (2026-12-10, local)
+
+`src/ui/share.ts` adds Sprite Sheet Preview zoom (Fit, 1×, 2×, 4×) and Preview
+background (Checkerboard, Light, Dark). Fixed zoom uses CSS pixel sizing with
+nearest-neighbor display of the output-resolution buffer and the existing scrollable
+preview layout. Backgrounds are CSS only. These session-only settings do not enter
+SpriteOptions, exported PNG pixels, cell dimensions, pivots or project data.
+Other image formats retain their Fit/100% controls.
+
+`src/ui/outputsizing.browser.ts` now checks all fixed zoom sizes, background colors,
+unchanged canvas pixels, downloaded sprite PNG/cell dimensions, large-preview scrolling,
+Fit recovery and isolation from Picture settings. Manual and UPDATES refreshed in
+`src/ui/manualtext.ts`. Verification: 142 unit files passed (1188 tests, 1 skipped),
+production build passed with existing import/chunk warnings, and isolated Chrome
+fixtures outputsizing (7) and sharekeyboard (6) passed. Physical iPad testing pending.
+Local only, not committed or published. Ground guide remains the next separate slice.
+
+Prior hand-in and keyboard changes below were committed as `6859331`, pushed to main,
+and deployed successfully through GitHub Pages run 276 before this slice began.
+
 ## Share keyboard navigation (2026-12-10, local)
 
 `src/ui/share.ts`: Share now handles its keys on the panel instead of capturing keys

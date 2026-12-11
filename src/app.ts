@@ -211,6 +211,9 @@ interface TouchInfo {
   y: number;
   sx: number;
   sy: number;
+  /** Last one-finger pan position; rebased when a multi-touch gesture ends. */
+  px?: number;
+  py?: number;
 }
 
 interface PinchState {
@@ -7744,6 +7747,9 @@ export class App {
     if (this.nav && e.pointerId === this.nav.pointerId) this.nav = null;
     if (this.touches.has(e.pointerId)) {
       this.touches.delete(e.pointerId);
+      // Pinching moves both fingers without updating their one-finger pan baselines.
+      // Resume from the surviving finger's current position, not its pre-pinch position.
+      for (const touch of this.touches.values()) { touch.px = touch.x; touch.py = touch.y; }
       this.pinch = null;
       this.startPinchIfNeeded();
       if (this.touches.size === 0) {
@@ -7881,12 +7887,11 @@ export class App {
     if (this.touches.size === 1 && (!this.fingerPaint || this.workspace === 'motion' || this.arrangingAssets) && !this.editor.dragging) {
       const t = this.touches.get(id)!;
       // One finger pans (the pen always draws, fingers navigate).
-      const prev = t as TouchInfo & { px?: number; py?: number };
-      const px = prev.px ?? t.sx;
-      const py = prev.py ?? t.sy;
+      const px = t.px ?? t.sx;
+      const py = t.py ?? t.sy;
       this.view.pan(p.x - px, p.y - py);
-      prev.px = p.x;
-      prev.py = p.y;
+      t.px = p.x;
+      t.py = p.y;
       this.requestRender();
     }
   }

@@ -56,4 +56,42 @@ await check('Invalid sizes block Make and recover; unlocked dimensions allow a d
   field('Output width', '99999'); await wait(); assert(document.querySelector<HTMLButtonElement>('.share-go')!.disabled, 'oversized output accepted');
   field('Output width', '31'); await wait(); assert(!document.querySelector<HTMLButtonElement>('.share-go')!.disabled, 'valid size did not recover'); share.close();
 });
+await check('Sprite zoom changes display size only; light/dark backgrounds preserve pixels and export transparency', async () => {
+  share.show('sprite'); await wait();
+  const cv = document.querySelector<HTMLCanvasElement>('.share-canvas')!;
+  const before = JSON.stringify([...p.comps]);
+  const original = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+  for (const zoom of ['1', '2', '4']) {
+    field('Preview zoom', zoom); await wait();
+    assert(cv.width === 64 && cv.height === 32, 'zoom resized rendering buffer');
+    assert(Math.abs(cv.getBoundingClientRect().width - 64 * Number(zoom)) < 1 && Math.abs(cv.getBoundingClientRect().height - 32 * Number(zoom)) < 1, 'incorrect displayed zoom');
+    assert(cv.style.imageRendering === 'pixelated', 'zoom blurs output pixels');
+  }
+  for (const [background, expected] of [['light', 'rgb(244, 244, 247)'], ['dark', 'rgb(32, 32, 36)'], ['checker', '']]) {
+    field('Preview background', background!); await wait();
+    if (background === 'checker') assert(cv.style.background.includes('gradient'), 'checkerboard missing');
+    else assert(getComputedStyle(cv).backgroundColor === expected, 'background not displayed');
+    const current = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+    assert(current.every((v, i) => v === original[i]), 'preview background changed artwork pixels');
+  }
+  field('Preview background', 'dark');
+  document.querySelector<HTMLButtonElement>('.share-go')!.click();
+  for (let i = 0; i < 100 && !document.querySelector('.share-save'); i++) await wait();
+  const save = document.querySelector<HTMLAnchorElement>('.share-save')!; assert(save, 'no sprite ZIP result');
+  const zip = await readZip(new Uint8Array(await (await fetch(save.href)).arrayBuffer()));
+  const image = await pixels([...zip].find(([name]) => name.endsWith('.png'))![1]);
+  const meta = JSON.parse(new TextDecoder().decode([...zip].find(([name]) => name.endsWith('.json'))![1]));
+  assert(meta.grid.cellWidth === 64 && meta.grid.cellHeight === 32, 'preview zoom changed exported cell size');
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) for (let ch = 0; ch < 4; ch++) assert(image.px[(y * image.w + x) * 4 + ch] === original[(y * 64 + x) * 4 + ch], 'export differs from preview artwork');
+  assert(JSON.stringify([...p.comps]) === before, 'preview changed document'); share.close();
+});
+await check('Large fixed-zoom sprites scroll; Fit and other formats retain their own preview controls', async () => {
+  share.show('sprite'); await wait(); field('Output width', '640'); field('Preview zoom', '4'); await wait();
+  const host = document.querySelector<HTMLElement>('.share-stage')!;
+  assert(host.scrollWidth > host.clientWidth && getComputedStyle(host).overflowX === 'auto', 'large sprite cannot scroll');
+  field('Preview zoom', 'fit'); await wait();
+  assert(!host.classList.contains('actual-pixels'), 'Fit still uses fixed sizing');
+  share.close(); share.show('picture'); await wait();
+  assert(!document.querySelector('[aria-label="Preview background"]') && !!document.querySelector('[aria-label="Preview"]'), 'sprite controls leaked to pictures'); share.close();
+});
 document.querySelector('#summary')!.textContent = `${passed} passed, ${failed} failed`;

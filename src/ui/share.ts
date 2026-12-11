@@ -132,6 +132,8 @@ export class ShareView {
   private target = 'all';
   private keepOutputRatio = true;
   private actualPixels = false;
+  private spriteZoom = 'fit';
+  private spriteBackground = 'checker';
   private previewKey = '';
   private previewProject: object | null = null;
   private targetProject: object | null = null;
@@ -320,17 +322,20 @@ export class ShareView {
     const host = this.canvas.parentElement!;
     const availW = Math.max(80, host.clientWidth - 24);
     const availH = Math.max(80, host.clientHeight - 80);
-    const k = image && this.actualPixels ? 1 : Math.min(availW / target.width, availH / target.height);
+    const fixedZoom = this.kind === 'sprite' ? (this.spriteZoom === 'fit' ? 0 : Number(this.spriteZoom)) : image && this.actualPixels ? 1 : 0;
+    const k = fixedZoom || Math.min(availW / target.width, availH / target.height);
     const cssW = Math.max(1, Math.round(target.width * k)), cssH = Math.max(1, Math.round(target.height * k));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = image ? target.width : Math.round(cssW * dpr), h = image ? target.height : Math.round(cssH * dpr);
-    host.classList.toggle('actual-pixels', image && this.actualPixels);
+    host.classList.toggle('actual-pixels', !!fixedZoom);
     const resized = this.canvas.width !== w || this.canvas.height !== h;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
-    this.canvas.style.background = image && this.seeThrough ? 'conic-gradient(#c6c7cf 25%, #e4e5eb 0 50%, #c6c7cf 0 75%, #e4e5eb 0) 0 0 / 16px 16px' : '';
-    this.canvas.style.imageRendering = this.rasterSettings.resampling === 'pixel' ? 'pixelated' : 'auto';
+    this.canvas.style.background = this.kind === 'sprite' && this.spriteBackground !== 'checker'
+      ? this.spriteBackground === 'light' ? '#f4f4f7' : '#202024'
+      : image && this.seeThrough ? 'conic-gradient(#c6c7cf 25%, #e4e5eb 0 50%, #c6c7cf 0 75%, #e4e5eb 0) 0 0 / 16px 16px' : '';
+    this.canvas.style.imageRendering = this.kind === 'sprite' && fixedZoom || this.rasterSettings.resampling === 'pixel' ? 'pixelated' : 'auto';
     if (image) {
       const frame = this.kind === 'sprite' ? this.spriteFrame : this.app.frame;
       const content = frameContent(this.app.project.comps, c.id, frame);
@@ -578,7 +583,11 @@ export class ShareView {
       native.onclick = () => { this.rasterSettings.output = undefined; if (this.kind === 'picture') this.picture.scale = 1; if (this.kind === 'frames') this.frames.scale = 1; if (this.kind === 'apng') this.apng.size = 0; remember(); this.renderSide(); this.draw(); };
       sizing.append(dims, lock, native); main.append(sizing);
       select(main, 'Scaling', current.resampling ?? 'smooth', [['smooth', 'Smooth artwork'], ['pixel', 'Crisp pixels']], v => { this.rasterSettings.resampling = v as RasterOutput['resampling']; remember(); });
-      select(main, 'Preview', this.actualPixels ? 'actual' : 'fit', [['fit', 'Fit to screen'], ['actual', '100% · actual output pixels']], v => { this.actualPixels = v === 'actual'; });
+      if (this.kind === 'sprite') {
+        select(main, 'Preview zoom', this.spriteZoom, [['fit', 'Fit to screen'], ['1', '1× · actual output pixels'], ['2', '2×'], ['4', '4×']], v => { this.spriteZoom = v; });
+        select(main, 'Preview background', this.spriteBackground, [['checker', 'Checkerboard'], ['light', 'Light'], ['dark', 'Dark']], v => { this.spriteBackground = v; });
+        main.append(el('p', { class: 'hint' }, 'Zoom and background affect only this preview. Exported sprites stay transparent.'));
+      } else select(main, 'Preview', this.actualPixels ? 'actual' : 'fit', [['fit', 'Fit to screen'], ['actual', '100% · actual output pixels']], v => { this.actualPixels = v === 'actual'; });
       main.append(el('p', { class: 'hint' }, 'Preview renders at output resolution. 100% shows one output pixel per screen CSS pixel; scroll to inspect. Fractional scaling can change pixel patterns.'));
     }
 
