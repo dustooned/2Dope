@@ -2,6 +2,7 @@ import { ASPECTS, clampFps, clampSeconds, MAX_CUSTOM_SECONDS, clampSide, framesF
 import type { NewProjectOptions } from './files';
 import { el } from './dom';
 import { starterArt } from './starterart';
+import { readTemplate } from '../core/templateguides';
 import { PURPOSES, STARTERS, readPurpose, type ProjectPurpose, type ProjectStarter, type StartWorkspace } from '../core/projectstarter';
 
 const KEY = '2dope.m2.new';
@@ -180,7 +181,7 @@ export class NewProjectUI {
     const custom = el('button', { type: 'button', class: 'new-starter', 'aria-label': 'Custom setup', 'aria-pressed': String(this.starter === 'custom') });
     custom.append(starterArt('custom', this.purpose), el('strong', {}, 'Custom setup'), el('span', { class: 'new-card-description' }, 'Your dimensions. Your timing.'), el('small', {}, 'Start with your current settings'));
     custom.onclick = () => { this.starter = 'custom'; this.customized = true; this.render(); };
-    cards.append(custom); panel.append(cards, el('p', { class: 'new-example-note' }, 'Illustrations show possibilities. Your project starts blank.'));
+    cards.append(custom); panel.append(cards, el('p', { class: 'new-example-note' }, readTemplate(this.starter) ? 'Opens with blank paint layers and a Guides layer. Use its eye in Layers to hide the guides; they stay out of exports. Unlock Guides and open the group to edit them.' : 'Illustrations show possibilities. Your project starts blank.'));
     const layout = el('div', { class: 'new-layout' });
     const setup = el('aside', { class: 'new-setup', 'aria-label': 'Your project setup' });
     setup.append(el('h3', { class: 'new-section-title' }, '02 / Make it yours'));
@@ -419,7 +420,7 @@ export class NewProjectUI {
     this.save();
     const sz = this.size();
     const len = LENGTHS.find((l) => l.id === s.length) ?? LENGTHS[0]!;
-    const opts: NewProjectOptions = { name: this.name, width: sz.width, height: sz.height, fps: s.fps, frames: framesFor(len, s.fps, s.customSeconds), folder: this.folder, purpose: this.purpose, background: this.background, workspace: this.workspace };
+    const opts: NewProjectOptions = { starter: this.starter, name: this.name, width: sz.width, height: sz.height, fps: s.fps, frames: framesFor(len, s.fps, s.customSeconds), folder: this.folder, purpose: this.purpose, background: this.background, workspace: this.workspace };
     const res = this.resolve;
     this.resolve = null;
     this.dialog.close();

@@ -9,6 +9,8 @@ import { captureProject, loadProjectFile } from '../io/projectio';
 import { parseProjectFile, stringifyProjectFile } from '../io/schema';
 import { exportSpriteSheet } from '../io/spritesheet';
 import { readZip } from '../io/zip';
+import { drawComp } from '../view/composite';
+import { boardOf } from '../io/animatic';
 
 const keys = ['2dope.m2.new', '2dope.new.setup', '2dope.new.saved-setups', '2dope.share.kind'];
 const old = keys.map(k => localStorage.getItem(k)); keys.forEach(k => localStorage.removeItem(k));
@@ -72,9 +74,43 @@ await check('Every starter creates its advertised size/timing/workspace without 
     assert(result.width === p.width && result.height === p.height && result.frames === (p.seconds ? p.seconds * p.fps : 1) && result.workspace === p.workspace, `bad ${p.id}`);
   }
 });
+await check('Turnaround and background templates create editable art with non-exporting guides and survive reopen', async () => {
+  for (const id of ['character-turnaround', 'animation-background']) {
+    const pending = ui.open(); click('[data-purpose="draw"]'); click(`[data-starter="${id}"]`);
+    input('Width', '640'); input('Height', '360');
+    const opts = await finish(pending);
+    assert(opts.starter === id, 'template selection lost during customization');
+    await files.newProject(opts);
+    const p = app.project, guide = p.comp.layers.find(l => l.guide)!;
+    assert(p.width === 640 && p.height === 360 && app.workspace === 'draw' && !p.layer.locked && !p.layer.guide, 'not ready to draw');
+    assert(guide?.kind === 'comp' && guide.locked && !guide.guideExport && !boardOf(p.comp), 'guides confused with Story or export art');
+    if (id === 'animation-background') assert(['Background','Midground','Foreground'].every(name => p.comp.layers.some(l => l.name === name)) && p.layer.name === 'Midground', 'paint layers/selection wrong');
+    else assert(p.layer.name === 'Character artwork', 'turnaround paint layer missing');
+    const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360;
+    const g = cv.getContext('2d')!;
+    drawComp(g, p, p.main, 0, { export: true, backgrounds: false });
+    assert(!g.getImageData(0,0,640,360).data.some(v => v), 'guide leaked into export');
+    drawComp(g, p, p.main, 0, { backgrounds: false });
+    assert(g.getImageData(0,0,640,360).data.some(v => v), 'template guides not visible');
+    const art = p.drawing(p.exposures[0]!.drawing); await app.residency.ensure(art);
+    art.line.getContext('2d')!.fillRect(10,10,10,10); art.rev++;
+    app.editor.edit('Hide template guides', c => { c.layers.find(l => l.id === guide.id)!.visible = false; });
+    app.undo(); await wait(); assert(p.comp.layers.find(l => l.id === guide.id)!.visible, 'guide visibility not undoable');
+    const { file, assets } = await captureProject(p).settle();
+    const loaded = loadProjectFile(parseProjectFile(stringifyProjectFile(file))).project;
+    assert(loaded.comp.layers.some(l => l.guide && l.kind === 'comp') && assets.size > 0, 'standalone roundtrip lost guides');
+    await files.autosaver.flush(); const pid = files.current!.id; await files.openProject(pid);
+    assert(!app.project.layer.guide && !app.project.layer.locked && app.project.comp.layers.some(l => l.guide), 'autosave reopen lost template or selected a guide');
+    const restoredArt = app.project.drawing(art.id); await app.residency.ensure(restoredArt);
+    assert(restoredArt.line.getContext('2d')!.getImageData(12,12,1,1).data[3] === 255, 'reopen lost student artwork');
+  }
+});
 await check('Lite custom sizes use the actual capped dimensions in summary and created project', async () => {
   const lite = new NewProjectUI({ maxShort: 720, maxPixels: 1280 * 720 }); const pending = lite.open(); click('[data-purpose="motion"]'); click('[data-starter="vertical"]');
   const result = await finish(pending); assert(result.width! * result.height! <= 1280 * 720 && result.width! < 1080, 'Lite cap bypassed');
+  const template = lite.open(); click('[data-purpose="draw"]'); click('[data-starter="animation-background"]');
+  const capped = await finish(template); await files.newProject(capped);
+  assert(app.project.width * app.project.height <= 1280 * 720 && app.project.comp.layers.length === 4 && !app.project.layer.guide, 'Lite template lost size cap or layer layout');
 });
 await check('Export destinations promote related outputs, keep all ten formats and never change the document', async () => {
   await files.newProject({ width: 64, height: 64, frames: 12, purpose: 'game', workspace: 'animate' });

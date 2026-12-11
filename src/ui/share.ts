@@ -98,6 +98,8 @@ export class ShareView {
   onBundle: ((comp: string) => void) | null = null;
   private readonly root = el('div', { class: 'share', role: 'dialog', 'aria-label': 'Share', hidden: '', 'data-own-keys': '' });
   private readonly canvas = el('canvas', { class: 'share-canvas', 'aria-label': 'Preview of the shot' });
+  private readonly preview = el('div', { class: 'share-preview' });
+  private readonly groundGuide = el('div', { class: 'sprite-ground-guide', 'aria-hidden': 'true', hidden: '' });
   private readonly side = el('div', { class: 'share-side' });
   private readonly scrub = el('input', { type: 'range', min: '0', max: '0', step: '1', 'aria-label': 'Preview position', class: 'share-scrub' });
   private readonly time = el('span', { class: 'share-time' });
@@ -134,6 +136,7 @@ export class ShareView {
   private actualPixels = false;
   private spriteZoom = 'fit';
   private spriteBackground = 'checker';
+  private spriteGroundGuide = false;
   private previewKey = '';
   private previewProject: object | null = null;
   private targetProject: object | null = null;
@@ -169,7 +172,9 @@ export class ShareView {
     first.addEventListener('click', () => { this.spriteClock = null; this.app.setFrame(Number(this.scrub.min)); });
     this.scrub.addEventListener('input', () => { this.spriteClock = null; if (this.app.playing) this.app.togglePlay(); this.app.setFrame(Number(this.scrub.value)); });
     transport.append(first, this.playBtn, this.scrub, this.time);
-    stage.append(this.canvas, transport);
+    this.groundGuide.append(el('span', { class: 'sprite-ground-pivot' }));
+    this.preview.append(this.canvas, this.groundGuide);
+    stage.append(this.preview, transport);
 
     const body = el('div', { class: 'share-body' });
     body.append(stage, this.side);
@@ -319,7 +324,7 @@ export class ShareView {
     const image = this.kind === 'sprite' || this.kind === 'picture' || this.kind === 'frames' || this.kind === 'apng';
     let target = { width: c.width, height: c.height };
     try { if (image) target = this.outputDimensions; } catch { return; }
-    const host = this.canvas.parentElement!;
+    const host = this.preview.parentElement!;
     const availW = Math.max(80, host.clientWidth - 24);
     const availH = Math.max(80, host.clientHeight - 80);
     const fixedZoom = this.kind === 'sprite' ? (this.spriteZoom === 'fit' ? 0 : Number(this.spriteZoom)) : image && this.actualPixels ? 1 : 0;
@@ -332,6 +337,9 @@ export class ShareView {
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
+    this.preview.style.width = `${cssW}px`; this.preview.style.height = `${cssH}px`;
+    this.groundGuide.hidden = this.kind !== 'sprite' || !this.spriteGroundGuide;
+    this.groundGuide.style.top = this.sprite.pivot === 'center' ? '50%' : '100%';
     this.canvas.style.background = this.kind === 'sprite' && this.spriteBackground !== 'checker'
       ? this.spriteBackground === 'light' ? '#f4f4f7' : '#202024'
       : image && this.seeThrough ? 'conic-gradient(#c6c7cf 25%, #e4e5eb 0 50%, #c6c7cf 0 75%, #e4e5eb 0) 0 0 / 16px 16px' : '';
@@ -586,6 +594,11 @@ export class ShareView {
       if (this.kind === 'sprite') {
         select(main, 'Preview zoom', this.spriteZoom, [['fit', 'Fit to screen'], ['1', '1× · actual output pixels'], ['2', '2×'], ['4', '4×']], v => { this.spriteZoom = v; });
         select(main, 'Preview background', this.spriteBackground, [['checker', 'Checkerboard'], ['light', 'Light'], ['dark', 'Dark']], v => { this.spriteBackground = v; });
+        const guideLabel = el('label', { class: 'share-row toggle' });
+        const guide = el('input', { type: 'checkbox', 'aria-label': 'Show ground guide' }); guide.checked = this.spriteGroundGuide;
+        guide.onchange = () => { this.spriteGroundGuide = guide.checked; this.draw(); };
+        guideLabel.append(guide, el('span', {}, 'Show ground guide')); main.append(guideLabel);
+        main.append(el('p', { class: 'hint' }, 'The ground guide follows the fixed pivot across every frame and stays out of exports.'));
         main.append(el('p', { class: 'hint' }, 'Zoom and background affect only this preview. Exported sprites stay transparent.'));
       } else select(main, 'Preview', this.actualPixels ? 'actual' : 'fit', [['fit', 'Fit to screen'], ['actual', '100% · actual output pixels']], v => { this.actualPixels = v === 'actual'; });
       main.append(el('p', { class: 'hint' }, 'Preview renders at output resolution. 100% shows one output pixel per screen CSS pixel; scroll to inspect. Fractional scaling can change pixel patterns.'));

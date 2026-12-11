@@ -15,6 +15,11 @@ export interface ManualSection {
 }
 
 export const MANUAL: ManualSection[] = [
+  { id: 'drawing-templates', title: 'Character and background templates', blocks: [
+    'Open New → Draw & Paint and choose Character Turnaround or Animation Background. Customize size, timing, background and workspace before Create. These are editable starting points; every drawing tool and export format remains available.',
+    'Character Turnaround opens with Front, Three-quarter, Side and Back labels and shared eye, shoulder, hip and ground lines. Character artwork is selected and ready to draw. Animation Background opens with a camera-frame outline, horizon and one-point perspective rays. Paint on Background, Midground or Foreground; Midground starts selected.',
+    'The locked Guides group prevents accidental paint on the layout. Use its eye in Layers to hide or show it. Unlock the group and open it to erase or redraw guides. Guides are excluded from ordinary picture and movie exports; to include a labeled sheet, select the Guides group in Motion and turn on Include in exports in its Inspector. The .2dope project always keeps the guides for reopening.',
+  ] },
   { id: 'ask', title: 'Ask: find a tool, effect or help page', blocks: [
     'Forgot what something is called? Open Menu → Help → Ask and type a word you remember, or say it your own way: wiggle, glow, erase, old tv, broken screen. Spelling does not have to be perfect, and a half-typed word works.',
     'Results show the tool, effect, command, gesture or manual page it could be, with a short description. Show me opens the effect on the layer you are drawing on, or puts a ring round a button or setting (opening its App settings page first) without pressing it. Use it switches to the tool, and Read opens the manual page. Other commands and gestures say where to find them or how to do them. Searching never changes your work. Press Enter to use the top result. The buttons under the box show only one kind.',
@@ -76,6 +81,7 @@ export const MANUAL: ManualSection[] = [
     'The Inspector offers the same palette and pulse settings. Saved older effects stay static with threshold 0, full pattern strength and pattern scale 1. Older app builds can discard these newer settings or substitute a built-in palette or method when saving; keep an original project when transferring to an old build.',
   ] },
   { id: 'sprite-sheet', title: 'Export a sprite sheet for a game', blocks: [
+    'Show ground guide adds a horizontal line and a small pivot mark to the sprite preview. It follows Fixed pivot: Bottom-center places it at the cell bottom, Center halfway down. Play or scrub to spot feet shifting between frames. The guide stays out of exported artwork.',
     'Preview zoom offers Fit to screen, 1×, 2× and 4×. Fixed zoom shows output pixels without smoothing; scroll to inspect larger sprites. Preview background offers Checkerboard, Light and Dark to check transparent edges. These preview choices do not change the exported transparent PNG, cell size or pivot.',
     'Open Share → More formats → Sprite Sheet. Name one animation, choose Whole composition, Motion playback range, or Explicit frame range. Start and End include both frame numbers, starting at 1. Cells use the composition’s native width and height. Set Columns and a Fixed pivot: Center or Bottom-center. The pivot stays at the same cell coordinates through every pose; it does not move or trim the artwork.',
     'The layout shows cell order and the pink pivot. Play or scrub the preview over transparency to check the chosen range, with Loop or Play once. Make Sprite Sheet renders each tick separately before packing it left to right, then down. Save downloads a ZIP containing a transparent PNG and version-1 JSON with the clip name, FPS, loop, source range, cell size, grid, pivot and cell-to-frame mapping. The last row can have empty cells: import only the frame count in the summary and JSON.',
@@ -699,6 +705,8 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-12-10', title: 'Character Turnaround and Animation Background templates', items: ['New → Draw & Paint adds a four-view character sheet with alignment guides and a background layout with framing, perspective and three paint layers.', 'Both open ready to draw at your chosen size. Hide or edit the Guides group; ordinary exports leave it out by default.'] },
+  { date: '2026-12-10', title: 'Sprite preview ground guide', items: ['Turn on Show ground guide in Sprite Sheet to compare foot placement across poses. The line follows the fixed pivot at every preview zoom and stays out of exported artwork.'] },
   { date: '2026-12-10', title: 'Keep the canvas steady after a two-finger gesture', items: ['After pinching, twisting or moving the canvas with two fingers, lifting one finger now lets the remaining finger pan from its current position without a sudden jump.'] },
   { date: '2026-12-10', title: 'Inspect sprites at 1×, 2× and 4×', items: ['Sprite Sheet preview adds fixed pixel zoom and checkerboard, light or dark backgrounds. Larger previews scroll; Fit to screen remains available.', 'These viewing choices leave exported artwork, transparency and cell dimensions unchanged.'] },
   { date: '2026-12-10', title: 'Share keyboard navigation', items: ['Tab and Shift+Tab wrap within Share. Arrow keys choose visible export formats and keep focus on the selection.', 'Space works on buttons and other controls without starting preview playback. Help dialogs handle Escape independently of Share.'] },

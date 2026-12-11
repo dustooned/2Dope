@@ -61,12 +61,25 @@ await check('Sprite zoom changes display size only; light/dark backgrounds prese
   const cv = document.querySelector<HTMLCanvasElement>('.share-canvas')!;
   const before = JSON.stringify([...p.comps]);
   const original = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+  const guide = document.querySelector<HTMLElement>('.sprite-ground-guide')!;
+  const toggle = document.querySelector<HTMLInputElement>('[aria-label="Show ground guide"]')!;
+  assert(guide.hidden && !toggle.checked, 'guide should start off');
+  toggle.click();
   for (const zoom of ['1', '2', '4']) {
     field('Preview zoom', zoom); await wait();
     assert(cv.width === 64 && cv.height === 32, 'zoom resized rendering buffer');
     assert(Math.abs(cv.getBoundingClientRect().width - 64 * Number(zoom)) < 1 && Math.abs(cv.getBoundingClientRect().height - 32 * Number(zoom)) < 1, 'incorrect displayed zoom');
     assert(cv.style.imageRendering === 'pixelated', 'zoom blurs output pixels');
+    const rect = cv.getBoundingClientRect(), line = guide.getBoundingClientRect();
+    assert(!guide.hidden && Math.abs(line.top + 1 - rect.bottom) < 1 && Math.abs(line.width - rect.width) < 1, 'bottom guide missed fixed pivot');
   }
+  field('Fixed pivot', 'center'); await wait();
+  assert(Math.abs(guide.getBoundingClientRect().top + 1 - (cv.getBoundingClientRect().top + cv.getBoundingClientRect().height / 2)) < 1, 'center guide missed pivot');
+  const scrub = document.querySelector<HTMLInputElement>('.share-scrub')!;
+  scrub.value = '1'; scrub.dispatchEvent(new Event('input')); await wait();
+  assert(guide.style.top === '50%' && !guide.hidden, 'scrubbing moved guide');
+  field('Fixed pivot', 'bottom-center');
+  toggle.click(); assert(guide.hidden, 'toggle did not hide guide'); toggle.click();
   for (const [background, expected] of [['light', 'rgb(244, 244, 247)'], ['dark', 'rgb(32, 32, 36)'], ['checker', '']]) {
     field('Preview background', background!); await wait();
     if (background === 'checker') assert(cv.style.background.includes('gradient'), 'checkerboard missing');
@@ -93,5 +106,6 @@ await check('Large fixed-zoom sprites scroll; Fit and other formats retain their
   assert(!host.classList.contains('actual-pixels'), 'Fit still uses fixed sizing');
   share.close(); share.show('picture'); await wait();
   assert(!document.querySelector('[aria-label="Preview background"]') && !!document.querySelector('[aria-label="Preview"]'), 'sprite controls leaked to pictures'); share.close();
+  assert(document.querySelector<HTMLElement>('.sprite-ground-guide')!.hidden, 'guide leaked to Picture');
 });
 document.querySelector('#summary')!.textContent = `${passed} passed, ${failed} failed`;

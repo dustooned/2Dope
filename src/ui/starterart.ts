@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { readTemplate, templateGuides } from '../core/templateguides';
 import type { ExportKind, ProjectPurpose } from '../core/projectstarter';
 
 // Small original vector studies: examples of the workflow, never inserted into a project.
@@ -14,6 +15,11 @@ function picture(body: string, background = '#282c43'): HTMLElement {
   wrap.append(svg); return wrap;
 }
 export function starterArt(id: string, purpose: ProjectPurpose): HTMLElement {
+  const template = readTemplate(id);
+  if (template) {
+    const { lines, labels } = templateGuides(template);
+    return picture(lines.map(([x1,y1,x2,y2]) => `<path d="M${x1! * 240} ${y1! * 130}L${x2! * 240} ${y2! * 130}" fill="none" stroke="#6c92b5"/>`).join('') + labels.map(l => `<text x="${l.x * 240}" y="${l.y * 130}" font-size="7" text-anchor="middle" fill="#486d90">${l.text}</text>`).join(''), '#f5f5ef');
+  }
   if (id === 'custom') return picture('<g fill="none" stroke="#aab3c7" stroke-width="2"><rect x="69" y="23" width="102" height="82" rx="3" stroke-dasharray="5 5"/><path d="M120 51v26m-13-13h26"/></g>', '#252a37');
   if (id.includes('background')) return picture(landscape, '#abb4c7');
   if (id === 'pixel-sprite') return picture('<path d="M85 35h14V21h42v14h14v56h-14v14h-14V91h-14v14H99V91H85Z" fill="#b6cba8"/><path d="M99 49h14v14H99zm28 0h14v14h-14z" fill="#263c41"/><path d="M42 108h156M42 22v86M198 22v86" stroke="#a6bcaa" opacity=".3" stroke-dasharray="3 5"/>', '#34494a');

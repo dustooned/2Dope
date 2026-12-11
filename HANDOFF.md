@@ -1,5 +1,50 @@
 # 2Dope maintenance handoff
 
+## Character Turnaround and Animation Background starters (2026-12-10, local)
+
+New → Draw & Paint has two editable templates, defaulting to 1920×1080, one frame,
+Draw workspace. Existing Illustration remains the default. Character Turnaround has
+four labeled columns (Front, Three-quarter, Side, Back) with shared eye/shoulder/hip/
+ground guides and an empty Character artwork layer. Animation Background has framing,
+a horizon and one-point perspective rays plus Background/Midground/Foreground paint
+layers; Midground starts selected. The frame is a visual guide, not an export crop.
+
+`core/templateguides.ts` shares normalized geometry with `ui/starterart.ts` thumbnails.
+`io/projecttemplates.ts` builds the layout on a fresh Project before App/residency/
+autosave loading. Guides live in a locked guide comp group, avoiding Story guide-layer
+semantics. Hide with the layer eye; unlock/open to edit; Inspector can opt into exports
+after unlocking. Ordinary exports exclude it. No new archive schema fields.
+`ui/newdialog.ts` carries the selected starter through customization and saved setups
+to `ui/files.ts`, which initializes templates and counts their drawings correctly.
+Manual and UPDATES refreshed. Selected workspace, background, size and timing remain editable.
+
+Checks: unit suite 142 files, 1188 passed/1 skipped; production build passed with existing
+chunk/import warnings. `projectstarters` 12, `projectstarters-responsive` 36 (375×812,
+768×1024, 812×375), and `outputsizing` 7 browser checks passed. Coverage includes customized
+dimensions, visible guides, export exclusion, Undo, standalone metadata/assets, autosave
+reopen with painted pixels, and Lite size caps. Reopen follows the normal first-paint-layer
+selection rather than preserving the last selected layer. Physical iPad/student pilot pending.
+Changes are local, uncommitted and unpublished, alongside the prior ground-guide slice below.
+
+## Sprite ground guide (2026-12-10, local)
+
+`src/ui/share.ts`: Sprite Sheet has a Show ground guide checkbox, off by default,
+with a horizontal pink line and center pivot mark. It follows Fixed pivot (cell bottom
+or halfway down) at Fit/1×/2×/4×, including while scrubbing. Session-only state;
+other formats hide the guide. `src/style.css` places it in a wrapper around the preview
+canvas, separate from rendered/exported pixels. The wrapper retains fixed-zoom scrolling.
+Manual and UPDATES in `src/ui/manualtext.ts` describe the toggle.
+
+`src/ui/outputsizing.browser.ts` checks off/on behavior, bottom/center alignment at
+fixed zooms, stable alignment while scrubbing, unchanged artwork pixels and downloaded
+PNG with the guide enabled, and isolation from Picture. Checks: unit suite 142 files,
+1188 passed / 1 skipped; production build passed with existing import/chunk warnings;
+browser fixtures outputsizing 7, sharekeyboard 6, motionfinish 22 all passed; diff check
+passed. Physical iPad testing remains pending. Not committed or published.
+
+Earlier touch-navigation and sprite zoom/background work below shipped in `8ed13cc`
+through successful GitHub Pages run 277 before this slice started.
+
 ## Two-finger navigation handoff jump (2026-12-10, local)
 
 User reported awkward snapping when rotating and moving the canvas with two fingers.

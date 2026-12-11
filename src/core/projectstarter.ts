@@ -17,6 +17,8 @@ export interface ProjectStarter {
 }
 export const STARTERS: ProjectStarter[] = [
   { id: 'illustration', purpose: 'draw', label: 'Illustration', hint: 'A square canvas for finished artwork.', width: 1080, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
+  { id: 'character-turnaround', purpose: 'draw', label: 'Character Turnaround', hint: 'Front, three-quarter, side and back with shared alignment guides.', width: 1920, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
+  { id: 'animation-background', purpose: 'draw', label: 'Animation Background', hint: 'Camera frame, perspective guides and three paint layers.', width: 1920, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
   { id: 'background', purpose: 'draw', label: 'Background', hint: 'A wide canvas for a scene or environment.', width: 1920, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
   { id: 'cutout', purpose: 'draw', label: 'Character or prop', hint: 'Transparent art to place in another project.', width: 1024, height: 1024, fps: 12, seconds: 0, workspace: 'draw', background: null },
   { id: 'sprite', purpose: 'game', label: 'Animated character', hint: 'A transparent 256 px canvas; painted or pixel art.', width: 256, height: 256, fps: 12, seconds: 1, workspace: 'animate', background: null },

@@ -1,6 +1,7 @@
 import type { App } from '../app';
 import { readPurpose, type ProjectPurpose, type StartWorkspace } from '../core/projectstarter';
 import { Project } from '../core/project';
+import { applyProjectTemplate } from '../io/projecttemplates';
 import { referencedKeys } from '../core/residency';
 import { Autosaver } from '../io/autosave';
 import { assetsOf, hasContent, metaFromFile, newId, requestPersistence, storageEstimate, type FolderRecord, type ProjectMeta, type Store, type VersionRecord } from '../io/persist';
@@ -71,6 +72,7 @@ function fileName(name: string, ext: string): string {
 
 /** Options for a new project (the New dialog fills these in; defaults match the app today). */
 export interface NewProjectOptions {
+  starter?: string;
   purpose?: ProjectPurpose;
   background?: string | null;
   workspace?: StartWorkspace;
@@ -322,6 +324,7 @@ export class FileUI {
     if (opts.background === null || typeof opts.background === 'string' && /^#[0-9a-f]{6}$/i.test(opts.background)) p.comp.background = opts.background;
     if (opts.fps) p.fps = opts.fps;
     if (opts.frames && opts.frames > 1) p.exposures = [{ drawing: p.exposures[0]!.drawing, length: opts.frames }];
+    applyProjectTemplate(p, opts.starter);
     const now = Date.now();
     const meta: ProjectMeta = {
       id: newId('p'),
@@ -331,7 +334,7 @@ export class FileUI {
       modified: now,
       opened: now,
       frames: opts.frames && opts.frames > 1 ? opts.frames : 1,
-      drawings: 1,
+      drawings: p.drawings.size,
       fps: p.fps,
       width: p.width,
       height: p.height,
