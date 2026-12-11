@@ -1,5 +1,72 @@
 # 2Dope maintenance handoff
 
+## Share keyboard navigation (2026-12-10, local)
+
+`src/ui/share.ts`: Share now handles its keys on the panel instead of capturing keys
+from every window control. Space retains native button/summary/input behavior; nested
+dialogs handle their own Escape. Tab/Shift+Tab wrap between visible enabled controls.
+Export format radios have one tab stop, arrow-key selection and Home/End navigation
+through visible formats; selection preserves focus after rerender. Assignment text
+fields allow Escape and Tab through while still isolating ordinary typing.
+
+New `tests/sharekeyboard.html` / `src/ui/sharekeyboard.browser.ts` cover six keyboard
+handler/focus cases. Manual and UPDATES in `src/ui/manualtext.ts` describe the behavior.
+Checks: 142 unit test files passed (1188 tests, 1 skipped); production build passed
+with existing import/chunk warnings; isolated Chrome browser fixtures passed:
+sharekeyboard 6, modalpanel 15, motionfinish 22, including real AAC bundle encoding.
+The keyboard fixture dispatches DOM key events and checks focus/default prevention;
+physical keyboard, screen-reader announcements and iPad checks remain pending.
+Changes remain uncommitted and unpublished alongside the hand-in choices below.
+
+## Hand-in output choices verified locally (2026-12-10)
+
+The existing local implementation was reviewed and verified after continuing from the
+"Parse Latest Version" conversation. Share → Hand-in bundle now offers separate MP4,
+transparent PNG poster, GIF, and editable `.2dope` checkboxes, all checked by default.
+Only selected outputs are planned, rendered, shown in progress, and counted as missing
+in partial ZIPs. MP4 support is checked only when selected; editable-only bundles skip
+media rendering. Changing choices discards the previous snapshot; retries retain completed files.
+
+Files: `src/io/bundle.ts`, `src/ui/bundle.ts`, their unit/browser coverage in
+`src/io/bundle.test.ts` and `src/ui/motionfinish.browser.ts`, `src/ui/manualtext.ts`
+(manual and UPDATES), and `docs/project-format.md` (bundle manifest).
+
+Checks in this continuation: `npm test` passed (142 files, 1188 tests, 1 skipped);
+`npm run build` passed with existing chunk/import warnings; `git diff --check` passed.
+`motionfinish` passed all 22 browser checks on isolated origin `127.0.0.1:5229`, including
+real MP4/AAC encoding, selected MP4 + editable ZIP membership/manifest, extraction and
+project reopening with restored pixels, retries, cancellation, and unsupported-MP4 recovery.
+The initial sandbox browser attempt could not launch Chrome; a second attempt could not
+reach the sandbox server. The successful run used an approved server and Chrome process.
+
+Local and uncommitted; not pushed or deployed. OneDrive/Canvas classroom handoff and
+physical iPad testing remain pending. The queued classroom roadmap below retains those pilots.
+
+## Queued work for classroom use and game art (2026-12-10)
+
+Baseline: `d7c33db`. The items below are planned work.
+
+1. **Protect projects open in two tabs.** Give each project one editing tab. A second tab can
+   view the project, make a copy, or request an explicit takeover. Verify that pending edits
+   survive a handoff and that closing or reloading a tab releases editing ownership safely.
+2. **Classroom hand-in and recovery.** Extend the existing Hand-in bundle to package the
+   editable `.2dope` project with the outputs the student selects. Pilot downloading the archive,
+   backing it up in OneDrive, extracting and reopening it from a fresh folder in lab Chrome,
+   and preparing the Canvas submission. Keep classroom publishing optional and off lab PCs.
+3. **Physical device and accessibility checks.** Run the [iPad and Apple Pencil checklist](docs/testing/ipad-checklist.md)
+   with a longer project. Check drawing, palm rejection, scrubbing, reopen, and export. Verify
+   Projects, Share, and playback by keyboard and with a screen reader in lab Chrome.
+4. **Game Art Preview and GDevelop handoff.** Preview sprites at 1×, 2×, and 4× with light and
+   dark backgrounds, a ground guide, and a fixed pivot. Add clean pixel, printed ink, and animated
+   effects presets using the existing Retro Pixels controls. Pilot a 64×64 sprite with idle, walk,
+   and jump in a single local GDevelop scene. Export numbered transparent PNGs by named range,
+   with timing, loop, and pivot information. Check that artwork revisions preserve registration
+   and timing when the exported files are replaced. Follow with a 3×3 tile preview and square
+   tileset export, checking both the artwork and dither at repeat boundaries.
+5. **Shared project palette.** Let drawings and Retro Pixels effects opt into a palette that
+   travels with the project. Verify a palette edit across a character, prop, and tile, including
+   Undo, save/reopen, and export. Preserve the appearance of effects with existing palette copies.
+
 ## Masks in Draw, SVG to mask, soft mask hit test (2026-12-07, pushed in 9ba2fa9)
 
 The user's "2, 4" from the next-steps list: edit masks from Draw; feather/grow in the hit test; SVG → mask.

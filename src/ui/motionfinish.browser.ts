@@ -8,12 +8,14 @@ import { LINEAR, staticProp } from '../core/anim';
 import { newEffect } from '../core/effects';
 import { BUILTIN_PRESETS, presetLayer } from '../core/presets';
 import { ArtworkAssets } from '../core/assets';
-import { captureProject } from '../io/projectio';
+import { captureProject, loadProjectFile } from '../io/projectio';
+import { parseProjectBytes } from '../io/projectzip';
+import { Residency } from '../core/residency';
+import { domPlaneOps } from '../view/planeops';
 import { validateProjectFile } from '../io/schema';
-import { BundleQueue, planBundle, prepareBundle, type BundleOptions, type BundleSession } from '../io/bundle';
+import { BUNDLE_STEPS, BundleQueue, planBundle, prepareBundle, type BundleOptions, type BundleSession } from '../io/bundle';
 import { readZip } from '../io/zip';
 import { decodeGif } from '../io/gifdecode';
-import { planVideo } from '../io/videoplan';
 import { videoSupport } from '../io/exportvideo';
 import { CameraMoveUI } from './cameramove';
 import { EffectsPanel } from './effectspanel';
@@ -89,13 +91,13 @@ await check('Source swap preserves custom name, transforms and timing, resets on
 await check('Make independent copies the editable graph and one Undo restores sharing', async () => {
   app.history.clear(); const count = app.project.comps.size; symbols.show(placementId); click('Make independent'); await until(() => (app.project.comp.layers.find(l => l.id === placementId) as CompLayer).comp !== oldSource); expect(app.project.comps.size > count && (app.project.comp.layers.find(l => l.id === 'peer') as CompLayer).comp === oldSource, 'independence changed peer'); symbols.close(); await undo(); expect(app.project.comps.size === count && (app.project.comp.layers.find(l => l.id === placementId) as CompLayer).comp === oldSource && !app.history.canUndo, 'independent undo lost graph sharing');
 });
-const bundleOptions: BundleOptions = { start: 12, end: 24, poster: 18, project: true, video: { format: 'mp4', size: '1080p', quality: 'high', background: 'white' } };
+const bundleOptions: BundleOptions = { start: 12, end: 24, poster: 18, outputs: BUNDLE_STEPS, video: { format: 'mp4', size: '1080p', quality: 'high', background: 'white' } };
 await check('Hand-in preview accurately labels range, GIF excerpt and poster without changing the document', async () => {
   const p = new Project(64, 64), red = p.newDrawing(); p.comp.duration = 24; paint(p.drawings.get('d1')!.line, '#0000ff80'); paint(red.line, '#ff000080'); p.layer.exposures = [{ drawing: 'd1', length: 12 }, { drawing: red.id, length: 12 }]; app.loadProject(p); app.setWorkspace('motion'); app.setFrame(18); app.history.clear(); const before = JSON.stringify([...p.comps]); bundle.show(); input('Bundle start frame', '13'); input('Bundle end frame', '24'); await until(() => !button('Make bundle').disabled || !document.querySelector('.bundle-dialog [role=status]')!.textContent!.includes('Checking'));
   expect(document.querySelector('.bundle-dialog')!.textContent!.includes('1.00 s') && JSON.stringify([...p.comps]) === before && !app.history.canUndo, 'bundle preview edited project or wrong duration'); bundle.close();
 });
 await check('Frozen export snapshot survives later artwork changes and produces all four files atomically', async () => {
-  const plan = planBundle(app.project, bundleOptions, false), support = await videoSupport(planVideo(app.project, plan.video, undefined, plan.frames)); expect(support.codec === 'avc', `Real MP4 encoder unavailable: ${support.message}`);
+  const plan = planBundle(app.project, bundleOptions, false), support = await videoSupport(plan.video!); expect(support.codec === 'avc', `Real MP4 encoder unavailable: ${support.message}`);
   const before = JSON.stringify([...app.project.comps]), frame = app.frame; session = await prepareBundle(app.project, bundleOptions, false, app.device.limits.budget, k => app.assets(k), new AbortController().signal);
   paint(app.drawing.line, '#00ff00'); app.drawing.rev++; const result = await session.queue.run(new AbortController().signal, () => {}); actualZip = await readZip(new Uint8Array(await result.arrayBuffer()));
   expect(actualZip.size === 5 && JSON.stringify([...app.project.comps]) === before && app.frame === frame && !app.history.canUndo, 'export edited project or missing members'); const manifest = JSON.parse(new TextDecoder().decode(actualZip.get('manifest.json'))); expect(manifest.complete && manifest.range.start === 13 && manifest.posterFrame === 19 && manifest.gif.seconds === 1, 'manifest range wrong');
@@ -117,17 +119,38 @@ await check('Bundle audio is muxed as AAC or explicitly refused without a silent
   for (let i = rate; i < samples; i++) view.setInt16(44 + i * 2, Math.round(Math.sin(i / rate * Math.PI * 440) * 12000), true);
   app.project.sounds.set('fixtureSound', { name: 'Cue.wav', path: `assets/${hashBytes(bytes)}.wav`, duration: 2, bytes }); app.project.comp.audio = [{ id: 'cue', asset: 'fixtureSound', name: 'Cue', start: 0, trimIn: 0, trimOut: 2, gain: 1, muted: false, link: null }];
   const { canEncodeAudio, Input, BlobSource, ALL_FORMATS } = await import('mediabunny'), supported = await canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: rate, bitrate: 128000 });
-  const audioSession = await prepareBundle(app.project, { ...bundleOptions, project: false }, false, app.device.limits.budget, k => app.assets(k), new AbortController().signal);
+  const audioSession = await prepareBundle(app.project, { ...bundleOptions, outputs: ['video'] }, false, app.device.limits.budget, k => app.assets(k), new AbortController().signal);
   try {
     if (supported) { const result = await audioSession.queue.run(new AbortController().signal, () => {}), files = await readZip(new Uint8Array(await result.arrayBuffer())), mp4 = files.get([...files.keys()].find(k => k.endsWith('.mp4'))!)!, input = new Input({ source: new BlobSource(new Blob([mp4 as BlobPart])), formats: ALL_FORMATS }); try { expect((await input.getAudioTracks()).length === 1, 'bundle dropped audio track'); } finally { input.dispose(); } }
     else { let refused = false; try { await audioSession.queue.run(new AbortController().signal, () => {}); } catch (e) { refused = String(e).includes('cannot encode audio'); } expect(refused && audioSession.queue.completed.size === 0, 'unsupported AAC produced a silent substitute'); }
     const li = document.createElement('li'); li.textContent = `Measured: real AAC bundle encoder ${supported ? 'passed' : 'unavailable; explicit refusal verified'}`; document.querySelector('#results')!.append(li);
   } finally { audioSession.dispose(); delete app.project.comp.audio; app.project.sounds.delete('fixtureSound'); }
 });
-await check('Bundle UI makes the real files but downloads only after an explicit Save', async () => {
-  bundle.show(); input('Bundle start frame', '13'); input('Bundle end frame', '24'); const include = field<HTMLInputElement>('Include editable project'); include.checked = true; include.dispatchEvent(new Event('change', { bubbles: true })); await until(() => !button('Make bundle').disabled);
-  let downloads = 0; const original = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = () => { downloads++; };
-  try { click('Make bundle'); await until(() => !!document.querySelector('.bundle-dialog [role=status]')?.textContent?.includes('All files are ready')); expect(downloads === 0 && !button('Save bundle ZIP').hidden, 'bundle downloaded before explicit Save'); click('Save bundle ZIP'); expect(Number(downloads) === 1, 'Save did not download ZIP'); } finally { HTMLAnchorElement.prototype.click = original; bundle.close(); }
+await check('Explicit Save packages only the selected MP4 and editable project, which reopens with pixels', async () => {
+  bundle.show(); input('Bundle start frame', '13'); input('Bundle end frame', '24');
+  expect(field('Include editable project').checked, 'editable project is not selected by default');
+  field('Transparent PNG poster').click(); field('Looping GIF excerpt').click();
+  await until(() => !button('Make bundle').disabled);
+  const downloads: string[] = [], original = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { if (this.download.endsWith('.zip')) downloads.push(this.href); };
+  try {
+    click('Make bundle'); await until(() => !button('Save bundle ZIP').hidden);
+    expect(downloads.length === 0, 'bundle downloaded before explicit Save');
+    expect([...document.querySelectorAll('.bundle-steps li')].map(row => (row as HTMLElement).dataset.step).join(',') === 'video,project', 'progress included unselected outputs');
+    click('Save bundle ZIP'); expect(downloads.length === 1, 'Save did not download ZIP');
+    const files = await readZip(new Uint8Array(await (await fetch(downloads[0]!)).arrayBuffer()));
+    const manifest = JSON.parse(new TextDecoder().decode(files.get('manifest.json')));
+    const video = manifest.files.find((name: string) => name.endsWith('.mp4'));
+    const editable = manifest.files.find((name: string) => name.endsWith('.2dope'));
+    expect(files.size === 3 && video && editable && manifest.complete && !manifest.missing.length && !manifest.gif && !('posterFrame' in manifest), 'bundle contains incorrect files or metadata');
+    expect(new TextDecoder().decode(files.get(video)!.slice(4, 8)) === 'ftyp', 'selected video is not an MP4');
+    const parsed = await parseProjectBytes(files.get(editable)!);
+    const { project: restored } = loadProjectFile(parsed.file);
+    const hold = new Residency(domPlaneOps, async key => parsed.assets.get(key) ?? null, app.device.limits.budget); hold.setProject(restored);
+    const drawing = restored.drawing(restored.layer.exposures[0]!.drawing); await hold.ensure(drawing);
+    const pixel = drawing.line.getContext('2d')!.getImageData(32, 32, 1, 1).data;
+    expect(restored.comp.duration === 24 && restored.layer.exposures.length === 2 && pixel[2] === 255 && pixel[3] === 128, 'editable project did not restore the full shot and artwork');
+  } finally { HTMLAnchorElement.prototype.click = original; bundle.close(); }
 });
 await check('Bundle UI cancellation produces no ready download or document edits', async () => {
   const before = JSON.stringify([...app.project.comps]); app.history.clear(); bundle.show(); await until(() => !button('Make bundle').disabled); click('Make bundle'); click('Cancel making'); await until(() => !!document.querySelector('.bundle-dialog [role=status]')?.textContent?.includes('Cancelled')); expect(button('Save bundle ZIP').hidden && !app.history.canUndo && JSON.stringify([...app.project.comps]) === before, 'cancel wrote a result or changed artwork'); bundle.close();
@@ -137,7 +160,17 @@ await check('Bundle recovery retains completed files, retries only the failed st
   const queue = new BundleQueue(p, async step => { calls.push(step); if (step === 'gif' && failure) throw new Error('Injected GIF failure'); return new Blob([step]); });
   const recovery = new BundleUI(app, () => {}, { prepare: async () => ({ queue, dispose() { queue.completed.clear(); } }), support: async () => ({ codec: 'avc', message: '' }) });
   recovery.show(); await until(() => !button('Make bundle').disabled); click('Make bundle'); await until(() => !!document.querySelector('.bundle-dialog [role=status]')?.textContent?.includes('Injected GIF failure')); expect(!button('Save completed files').hidden && button('Save bundle ZIP').hidden, 'failure exposed complete bundle'); failure = false; click('Retry failed step'); await until(() => !button('Save bundle ZIP').hidden); expect(calls.join(',') === 'video,poster,gif,gif,project', 'retry rerendered successful files'); recovery.close();
-  const unavailable = new BundleUI(app, () => { fallback = true; }, { support: async () => ({ codec: null, message: 'MP4 unavailable for this device.' }) }); unavailable.show(); await until(() => !!document.querySelector('.bundle-dialog [role=status]')?.textContent?.includes('MP4 unavailable')); expect(button('Make bundle').disabled, 'unsupported MP4 can be made'); click('Other Share formats'); expect(fallback && !document.querySelector('.bundle-dialog'), 'no ordinary Share recovery');
+  const unavailable = new BundleUI(app, () => { fallback = true; }, { support: async () => ({ codec: null, message: 'MP4 unavailable for this device.' }) });
+  try {
+    unavailable.show(); await until(() => !!document.querySelector('.bundle-dialog [role=status]')?.textContent?.includes('MP4 unavailable'));
+    expect(button('Make bundle').disabled, 'unsupported MP4 can be made');
+    field('MP4 video with sound').click(); field('Transparent PNG poster').click(); field('Looping GIF excerpt').click();
+    expect(!button('Make bundle').disabled && field('Bundle start frame').disabled && field<HTMLSelectElement>('Video and poster size').disabled, 'MP4 support or shot settings block the editable-only bundle');
+    field('Include editable project').click();
+    expect(button('Make bundle').disabled && !!document.querySelector('.bundle-dialog [role=status]')?.textContent?.includes('Choose at least one file'), 'bundle allowed an empty selection');
+    field('Include editable project').click(); click('Make bundle'); await until(() => !button('Save bundle ZIP').hidden);
+    click('Other Share formats'); expect(fallback && !document.querySelector('.bundle-dialog'), 'no ordinary Share recovery');
+  } finally { unavailable.close(); }
 });
 await check('Share hands the selected shot to Bundle even if the editor returns to another asset', async () => {
   const project = app.project, main = project.main, other = newComp('otherScope', 'Other asset', 64, 64, 12); other.asset = true; other.duration = 6; project.comps.set(other.id, other);

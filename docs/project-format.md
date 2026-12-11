@@ -232,12 +232,13 @@ There are no camera-generator fields or live dependencies. Keys use layer time, 
 inclusive range is converted from the UI’s one-based shot frames, and new-camera creation plus
 keys is one command. Other channels and keys outside the affected interval are preserved.
 
-Hand-in bundles are STORE ZIPs with `*-video.mp4`, `*-poster.png`, `*-gif.gif`, optional
-`*-project.2dope`, and `manifest.json`. The manifest is `{format:'2dope-hand-in',version:1,...}`
-with `complete`, one-based inclusive range, FPS/duration, poster frame, video dimensions, explicit
-GIF excerpt range/duration/dimensions/loop/audio flag, filenames and missing steps. Partial saves
-have `complete:false`, a missing-files list and an `incomplete` filename. They are never advertised
-as complete. The optional project is a full standalone archive captured with all referenced assets;
+Hand-in bundles are STORE ZIPs with any selected combination of `*-video.mp4`, `*-poster.png`,
+`*-gif.gif`, and `*-project.2dope`, plus `manifest.json`. The manifest is
+`{format:'2dope-hand-in',version:1,...}` with `complete`, filenames and missing steps. Media
+bundles include the one-based inclusive range and FPS/duration. Output-specific metadata (poster
+frame, video dimensions, GIF excerpt range/duration/dimensions/loop/audio flag) follows the
+selection. Partial saves have `complete:false`, list the missing selected steps, and include
+`incomplete` in the ZIP filename. The editable project is a standalone archive with all referenced assets;
 its original main-comp identity is retained even when an asset is the chosen export shot.
 
 One immutable archive capture supplies every member. Video timestamps start at zero while its

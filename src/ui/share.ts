@@ -174,11 +174,17 @@ export class ShareView {
     this.root.append(head, body);
     document.body.append(this.root);
 
-    window.addEventListener('keydown', (e) => {
+    this.root.addEventListener('keydown', (e) => {
       if (this.root.hidden) return;
+      if (e.key === 'Tab') {
+        const controls = [...this.root.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary, [tabindex]')]
+          .filter(n => n.tabIndex >= 0 && !n.matches(':disabled') && n.getClientRects().length > 0);
+        const edge = e.shiftKey ? controls[0] : controls.at(-1);
+        if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? controls.at(-1) : controls[0])?.focus(); }
+      }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (this.abort) this.abort.abort(); else this.close(); }
-      else if (e.key === ' ' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)) { e.preventDefault(); e.stopPropagation(); this.togglePlay(); }
-    }, true);
+      else if (e.key === ' ' && e.target instanceof Element && !e.target.closest('button, a, input, select, textarea, summary, [contenteditable]')) { e.preventDefault(); e.stopPropagation(); this.togglePlay(); }
+    });
     window.addEventListener('resize', () => { if (!this.root.hidden) this.draw(); });
   }
 
@@ -492,6 +498,15 @@ export class ShareView {
     const buttons = new Map<Kind, HTMLButtonElement>();
     for (const k of KINDS) {
       const b = el('button', { type: 'button', role: 'radio', 'aria-label': k.label, 'aria-checked': String(this.kind === k.id), 'data-share-kind': k.id, title: k.hint });
+      b.tabIndex = this.kind === k.id ? 0 : -1;
+      b.addEventListener('keydown', e => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+        e.preventDefault(); e.stopPropagation();
+        const visible = [...formats.querySelectorAll<HTMLButtonElement>('[role="radio"]')].filter(n => n.getClientRects().length > 0);
+        const i = visible.indexOf(b), delta = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? visible.length - 1 : (i + delta + visible.length) % visible.length;
+        visible[next]?.click();
+      });
       b.append(exportArt(k.id));
       b.append(el('strong', {}, k.label), el('span', {}, k.hint));
       b.addEventListener('click', () => {
@@ -721,7 +736,7 @@ export class ShareView {
         const input = el('input', { type: 'text', maxlength: '50', placeholder: hint, 'aria-label': label });
         input.value = this.stamp[key];
         input.addEventListener('input', () => { this.stamp = { ...this.stamp, [key]: input.value }; save(STAMP_KEY, this.stamp); this.draw(); });
-        input.addEventListener('keydown', (k) => k.stopPropagation());
+        input.addEventListener('keydown', k => { if (k.key !== 'Escape' && k.key !== 'Tab') k.stopPropagation(); });
         row.append(el('span', {}, label), input);
         return row;
       };
