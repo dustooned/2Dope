@@ -4,9 +4,10 @@
  * What comes across is each brush's name, its tip and grain pictures, plus the settings whose
  * meaning is clear: size, opacity, spacing, scatter, pressure and speed dynamics with their response
  * curves, tapers, StreamLine and stabilisation, jitter, and the grain's depth, blend (multiply and
- * height), movement, scale and rotation. The rest of Procreate's and Photoshop's engines (dual
- * brushes, wet mixing, tilt dynamics, material maps) does not exist in 2Dope, so imported brushes are
- * close, not identical; each Procreate brush carries a `report` of what was mapped and what was not.
+ * height), movement, scale and rotation. The rest of Procreate's and Photoshop's engines (advanced
+ * wet rendering and material maps) is not fully reproduced. Tilt and combined brushes are mapped
+ * below, and wet pull is a colour-pickup approximation; imported brushes are close, not identical.
+ * Each Procreate brush carries a `report` of what was mapped and what was not.
  * Everything is parsed locally; malformed or oversized files are refused with a message.
  *
  * Formats, as published and implemented elsewhere:

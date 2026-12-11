@@ -70,7 +70,7 @@ function clipReadme(p: SpritePlan): string {
 
 /** Every tick is rendered on its own native-size page before integer packing. Never dither a sheet. */
 async function exportSprites(project: Project, opts: SpriteOptions, lite: boolean, signal: AbortSignal,
-  hold: { pin(d: Drawing): Promise<void>; unpin(d: Drawing): void }, progress: (done: number, total: number) => void, budget?: number) {
+  hold: { pin(d: Drawing): Promise<void>; unpin(d: Drawing): void }, progress: (done: number, total: number) => void, budget?: number, rawFrames = false) {
   const p = planSpriteSheet(project, opts, lite, budget), cacheBudget = effectCacheBudget;
   const files: ZipFile[] = []; let packedBytes = 0;
   const check = () => { if (signal.aborted) throw new DOMException('Sprite sheet cancelled', 'AbortError'); };
@@ -124,7 +124,7 @@ async function exportSprites(project: Project, opts: SpriteOptions, lite: boolea
       const manifest = clipManifest(p), json = new TextEncoder().encode(JSON.stringify(manifest,null,2)), readme = new TextEncoder().encode(clipReadme(p));
       if (packedBytes + json.byteLength + readme.byteLength > p.packedLimit) throw new Error(tooLarge);
       files.push({ name: 'clip.json', data: json }, { name: 'README.txt', data: readme }); check();
-      const zip = writeZip(files); check(); return { kind: 'frames' as const, blob: new Blob([zip as BlobPart], { type: 'application/zip' }), manifest };
+      const zip = rawFrames ? new Uint8Array() : writeZip(files); check(); return { kind: 'frames' as const, blob: new Blob([zip as BlobPart], { type: 'application/zip' }), manifest, files };
     }
     check(); const png = await encodePng(sheet); check();
     if (png.byteLength > p.packedLimit) throw new Error(tooLarge);
@@ -141,4 +141,9 @@ export async function exportSpriteSheet(...args: Parameters<typeof exportSprites
 export async function exportSpriteFrames(...args: Parameters<typeof exportSprites>) {
   args[1] = { ...args[1], delivery: 'frames' }; const result = await exportSprites(...args);
   if (result.kind !== 'frames') throw new Error('Invalid sprite output.'); return result;
+}
+/** Unpacked entries for a batch; avoids retaining a ZIP and decoding it per clip. */
+export async function exportSpriteFrameFiles(...args: Parameters<typeof exportSprites>) {
+  args[1] = { ...args[1], delivery: 'frames' }; args[7] = true;
+  const result = await exportSprites(...args); if (result.kind !== 'frames') throw new Error('Invalid sprite output.'); return result;
 }

@@ -1,5 +1,18 @@
 # One-clip animation frames, version 1
 
+## Multi-clip wrapper, version 1
+
+With saved-clip checkboxes selected, the ZIP contains one safe, unique folder per clip.
+Each folder contains the single-clip package below. `animations.json` at the root uses
+`{format:'2dope-animation-batch',version:1,clips:[{id,name,folder,settings}]}`; settings is
+the relative path to that clip.json. A root README describes separate animation imports.
+Ranges and loops come from saved metadata; output dimensions, resampling and pivot are
+shared batch settings. Folder collisions after filename sanitization get numeric suffixes.
+All selected intervals are validated before rendering. Retained PNGs are budgeted across
+clips, and the writer avoids per-clip ZIP copies. Errors/cancellation return no batch ZIP.
+
+## Single clip
+
 Share → Sprite Sheet → Sprite output → GDevelop · numbered PNG frames creates a
 ZIP with `frames/<safe-name>-00001.png` onward, `clip.json`, and `README.txt`.
 Every source tick in the selected range gets an image, including holds. Images are

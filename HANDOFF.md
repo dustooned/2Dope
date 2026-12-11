@@ -1,5 +1,71 @@
 # 2Dope maintenance handoff
 
+## Model sheets, concept boards and studio tags (2026-12-11, local)
+
+New → Draw & Paint adds Character Model Sheet (main pose, expressions, details,
+palette, notes) and Concept Art Board (chosen concept, silhouettes, colour studies,
+reference credit, materials/notes). Shared normalized guide geometry drives both
+thumbnails and editable guide artwork, at custom/device-capped dimensions. These
+use the existing locked guide-group workflow and ordinary active paint layer.
+
+Share → Picture adds Studio / reference tag: Off, footer below artwork, or inside
+bottom-right corner. Optional studio name/title and a user PNG/JPEG/WebP logo;
+the logo is rasterized to at most 192 px and preserves its aspect/transparency.
+Small/Medium/Large scales proportionally to the output's shorter edge. Footer
+height is additional to requested artwork dimensions, counted against Lite/full
+output limits before allocation. Preview and actual PNG use the same painter.
+Preferences/logo live in localStorage on this device, separate from the document
+and backups. Other export formats do not receive this tag. Existing Hand in
+name/class/date remains separately controlled. Tag fields hide when Off.
+
+Picture also exposes Include template guides, an undoable guideExport layer edit;
+as a document setting it affects other exports too. Hidden guides stay hidden.
+New helper `io/studiotag.ts`, Share UI, starter geometry, manual/UPDATES, fixtures
+and tests changed. Prior local multi-clip work is preserved, uncommitted.
+
+Wet brush investigation: see `docs/WET-BRUSH-STUDY-2026-12-11.md`. REA inspected
+Procreate 5.4.4 and extracted three wet presets into an external research folder.
+Normal tests pass, but opt-in real-preset diagnostic fails its no-unknown-keys
+assertion (40 unknown keys each). Live wet response was not implemented; no native
+runtime or physical iPad comparison was performed. Importer comment corrected.
+
+Verification: normal unit suite 146 files / 1201 passed, 1 skipped; build passed
+with existing chunk/import warnings. Browser: projectstarters 12, responsive 36,
+outputsizing 10, sharekeyboard 6; studio tag desktop 4 and responsive 12 passed.
+Checks include actual PNG/preview pixel equality for footer/corner/clean and
+half-size output, rectangular logo proportions, document invariance, guide Undo,
+preference reopening and no control overflow. New layout checks caught and fixed
+fieldset/file-input overflow. Final build and affected fixtures passed after the
+last layout/text changes; focused tag unit tests also passed. Footer tests verify
+every artwork pixel is unchanged above the new band. Physical iPad remains untested.
+Local, uncommitted and unpublished.
+
+## Multi-clip numbered-frame export (2026-12-11, local)
+
+Sprite Sheet → GDevelop numbered PNG frames adds saved-clip checkboxes. Check any clips
+to Make selected animations; leave all unchecked for the existing single-clip export.
+Each selected range supplies its saved name/endpoints/loop, while output dimensions,
+resampling and pivot use the shared current controls. The ZIP has a safe unique folder
+per clip, its frames/clip.json/README, plus root animations.json and README.txt.
+Sanitized folder collisions receive numeric suffixes. Imports remain manual in GDevelop.
+
+`io/multiclip.ts` preflights every selected interval, aggregate memory and ZIP entry count.
+`io/spritesheet.ts` exposes raw frame entries for batches, avoiding per-clip ZIP copies.
+Remaining memory is reduced as clip PNGs accumulate. Cancellation/errors return no batch
+ZIP, and project comp changes during rendering invalidate the batch. No document schema
+change. `ui/share.ts` scopes checkbox selection to the current composition, disables it
+during export, and resets single/batch Make text. Manual/UPDATES and frame-format docs updated.
+
+Verification: production build passed with existing import/chunk warnings; 145 unit
+files passed (1198 tests, 1 skipped); animationranges 6,
+animationranges-responsive 18 (phone/tablet/landscape), outputsizing 10, sharekeyboard 6
+browser checks passed. Tests inspect the actual batch ZIP and per-clip metadata/files,
+source/history invariance and cancellation pin cleanup; unit tests cover selections,
+safe folder collisions and memory refusal. GDevelop editor and physical iPad pilots remain
+pending. Changes are local, uncommitted and unpublished.
+
+Saved-range work below shipped as `902e480` through successful Pages run 281 before this slice.
+
 ## Saved named animation ranges (2026-12-10, local)
 
 Share → Sprite Sheet has Saved animation, Save/Update animation range, and Delete animation

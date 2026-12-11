@@ -4822,6 +4822,10 @@ body.flipmode:not(.ui-full) .sidebar, body.flipmode.ui-full.bar-collapsed .sideb
 .share-stamp { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 6px 10px 8px; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .share-stamp legend { font-size: 12px; font-weight: 700; padding: 0 4px; }
 .share-stamp [hidden] { display: none !important; }
+.share-studio { min-width: 0; }
+.share-studio .share-row > span { min-width: 0; overflow-wrap: anywhere; }
+.share-studio .share-row :is(input, select) { min-width: 0; }
+.share-studio input[type="file"] { width: 60%; max-width: 60%; }
 /* flipbook track tags: a colour stripe, and marks for a clipped or masked track */
 .flip-track .flip-eye, .flip-track .flip-eye[aria-pressed] { border-left: 4px solid var(--tag, transparent) !important; }
 .flip-track.clip .flip-eye::after { content: '\21b3'; position: absolute; left: 3px; top: 2px; font-size: var(--text-xs); color: var(--muted); }

@@ -74,8 +74,8 @@ await check('Every starter creates its advertised size/timing/workspace without 
     assert(result.width === p.width && result.height === p.height && result.frames === (p.seconds ? p.seconds * p.fps : 1) && result.workspace === p.workspace, `bad ${p.id}`);
   }
 });
-await check('Turnaround and background templates create editable art with non-exporting guides and survive reopen', async () => {
-  for (const id of ['character-turnaround', 'animation-background']) {
+await check('Drawing templates create editable art with non-exporting guides and survive reopen', async () => {
+  for (const id of ['character-turnaround', 'animation-background', 'character-model-sheet', 'concept-art-board']) {
     const pending = ui.open(); click('[data-purpose="draw"]'); click(`[data-starter="${id}"]`);
     input('Width', '640'); input('Height', '360');
     const opts = await finish(pending);
@@ -85,7 +85,7 @@ await check('Turnaround and background templates create editable art with non-ex
     assert(p.width === 640 && p.height === 360 && app.workspace === 'draw' && !p.layer.locked && !p.layer.guide, 'not ready to draw');
     assert(guide?.kind === 'comp' && guide.locked && !guide.guideExport && !boardOf(p.comp), 'guides confused with Story or export art');
     if (id === 'animation-background') assert(['Background','Midground','Foreground'].every(name => p.comp.layers.some(l => l.name === name)) && p.layer.name === 'Midground', 'paint layers/selection wrong');
-    else assert(p.layer.name === 'Character artwork', 'turnaround paint layer missing');
+    else assert(p.layer.name === (id === 'concept-art-board' ? 'Concept artwork' : 'Character artwork'), 'paint layer missing');
     const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360;
     const g = cv.getContext('2d')!;
     drawComp(g, p, p.main, 0, { export: true, backgrounds: false });

@@ -7,6 +7,7 @@ import { captureProject, loadProjectFile } from '../io/projectio';
 import { parseProjectFile, stringifyProjectFile } from '../io/schema';
 import { planSpriteSheet } from '../io/spritesheet';
 import { readZip } from '../io/zip';
+import { exportMultiClip } from '../io/multiclip';
 const app=new App(document.querySelector<HTMLCanvasElement>('#canvas')!,document.querySelector<HTMLElement>('#stage')!);
 const files=new FileUI(app,new MemoryStore(),false);await files.newProject({width:64,height:64,frames:24,fps:12,workspace:'animate'});
 const share=new ShareView(app,{sounds:new SoundBank(()=>false),backup(){},onOpenChange(){}});
@@ -44,6 +45,17 @@ await check('Selected saved range drives a downloaded frame package after reopen
  document.querySelector<HTMLButtonElement>('.share-go')!.click();for(let i=0;i<100&&!document.querySelector('.share-save');i++)await wait();
  const save=document.querySelector<HTMLAnchorElement>('.share-save')!;expect(save,'no saved-range export');const zip=await readZip(new Uint8Array(await(await fetch(save.href)).arrayBuffer()));
  const meta=JSON.parse(new TextDecoder().decode(zip.get('clip.json')));expect(meta.clip==='Jump'&&meta.sourceRange.start===13&&meta.sourceRange.end===24&&!meta.loop&&meta.frames.length===12,'export ignored saved range');share.close();
+});
+await check('Multi-clip selection packages every saved range with independent settings and cancels atomically',async()=>{
+ share.show('sprite');field('Sprite output','frames');await wait();const before=JSON.stringify([...app.project.comps]),history=app.history.peekUndo();
+ const ranges=app.project.comp.animationRanges!;
+ for(const r of ranges)document.querySelector<HTMLInputElement>(`[aria-label="Export clip ${r.name}"]`)!.click();
+ await wait();document.querySelector<HTMLButtonElement>('.share-go')!.click();for(let i=0;i<100&&!document.querySelector('.share-save');i++)await wait();
+ const save=document.querySelector<HTMLAnchorElement>('.share-save')!;expect(save,'no batch ZIP');const zip=await readZip(new Uint8Array(await(await fetch(save.href)).arrayBuffer()));
+ const index=JSON.parse(new TextDecoder().decode(zip.get('animations.json')));expect(index.clips.length===3&&zip.has('README.txt'),'missing batch index');
+ for(const r of ranges){const entry=index.clips.find((c:{id:string})=>c.id===r.id),meta=JSON.parse(new TextDecoder().decode(zip.get(entry.settings)));expect(meta.clip===r.name&&meta.loop===r.loop&&meta.sourceRange.start===r.start+1&&meta.sourceRange.end===r.end&&meta.frames.length===r.end-r.start,'wrong per-clip metadata');expect(meta.frames.every((f:{file:string})=>zip.has(`${entry.folder}/${f.file}`)),'missing frames');}
+ expect(before===JSON.stringify([...app.project.comps])&&app.history.peekUndo()===history,'batch edited document');share.close();
+ const abort=new AbortController();let pins=0,cancelled=false;try{await exportMultiClip(app.project,ranges.map(r=>r.id),{name:'batch',range:'all',start:0,end:24,columns:4,pivot:'bottom-center',loop:true},false,abort.signal,{pin:async d=>{pins++;await app.residency.pin(d);},unpin:d=>{pins--;app.residency.unpin(d);}},()=>abort.abort());}catch(e){cancelled=(e as Error).name==='AbortError';}expect(cancelled&&pins===0,'cancel returned a batch or leaked pins');
 });
 await check('Shortening a shot retains saved endpoints and refuses invalid export until repaired',async()=>{
  const jump=app.project.comp.animationRanges!.find(r=>r.name==='Jump')!;app.project.comp.duration=8;app.project.exposures=[{drawing:app.project.exposures[0]!.drawing,length:8}];
