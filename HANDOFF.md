@@ -1,5 +1,29 @@
 # 2Dope maintenance handoff
 
+## Short-screen touch clearance for Studio, Classic and Minimal (2026-12-11, local)
+
+On screens 600 px tall or less (phone landscape), Studio folds its tool bar and brush
+rail. The desk header gains "Toggle Studio tools" and "Toggle Studio brush controls";
+the rail opens as a panel with a Brush controls header, a close button and a choose-brush
+button. Outside tap or Esc dismisses; state resets on style/project/workspace change.
+Layout now clears the Studio header height (Bubbles; tool bar id `studio-tools`). Classic
+folds Customize tools, Show timeline and dock arrangement into a "Workspace options"
+details, closed on short screens. Minimal corner popups have a header with Close menu so
+it cannot scroll out of reach. No project data, schema or artwork History changes.
+
+Changed: ui/studio.ts, ui/bubbles.ts, ui/classic.ts, ui/corners.ts, scoped CSS; new
+ui/touchspaces.browser.ts with tests/touchspaces.html and touchspaces-responsive.html.
+The fixture's Studio rail check waits until the Flipbook sets --flip-h before measuring;
+without it the 1024×768 iframe run measured too early and reported an overlap. At rest the
+rail cap clears the timeline. Short-screen behavior is covered by the 844×390 run.
+
+Verification: npm test 150 files / 1213 passed, 1 skipped; tsc --noEmit and npm run build
+passed (existing chunk warnings); git diff --check passed. Browser: touchspaces 6 and
+responsive 24 (390×844, 844×390, 768×1024, 1024×768), studio 5 / 15, classic 5 / 15,
+fliptracks 15, workspacelayout 22 / responsive 88, projectinterface-responsive 15 passed.
+No UPDATES/manual text was added for this pass, and no screenshots were inspected.
+Physical iPad/phone touch feel remains unverified. Committed locally, unpublished.
+
 ## Screen-only character proportion studies (2026-12-11, local)
 
 Menu → Drawing → Character guides opens neutral procedural silhouette guides.

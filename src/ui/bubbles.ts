@@ -89,7 +89,7 @@ type ToolKey = 'assets' | 'more' | 'transform' | 'brush' | 'pen' | 'eraser' | 'f
  */
 export class Bubbles {
   private readonly modes = el('div', { class: 'bub-modes', role: 'toolbar', 'aria-label': 'Mode' });
-  private readonly tools = el('div', { class: 'bub-tools', role: 'toolbar', 'aria-label': 'Tools' });
+  private readonly tools = el('div', { class: 'bub-tools', id:'studio-tools', role: 'toolbar', 'aria-label': 'Tools' });
   private readonly ctx = el('div', { class: 'bub-ctx', role: 'toolbar', 'aria-label': 'Options' });
   private readonly extraTools = el('section', { class: 'bub-tool-drawer', 'aria-label': 'More tools', hidden: '' });
   private readonly levelBtn = el('button', { type: 'button', class: 'bub bub-level' });
@@ -225,7 +225,8 @@ export class Bubbles {
     const mw = this.modes.offsetParent ? this.modes.offsetWidth : 0, tw = this.tools.offsetParent && !this.tools.hidden ? this.tools.offsetWidth : 0;
     const stack = !painting && !narrow && mw > 0 && tw > 0 && mw + tw + 60 + 60 + 12 > s.width;
     if (stack !== this.stage.classList.contains('bub-stack')) this.stage.classList.toggle('bub-stack', stack);
-    const tools = Math.max(bottomOf(this.modes), this.app.workspaceLayouts[this.app.workspace].toolDock === 'top' ? bottomOf(this.tools) : 0);
+    const studioHead=bottomOf(this.stage.querySelector<HTMLElement>('.studio-head'));
+    const tools = Math.max(studioHead,bottomOf(this.modes), this.app.workspaceLayouts[this.app.workspace].toolDock === 'top' ? bottomOf(this.tools) : 0);
     if (!tools) {
       // Full level with its top bar: only the options row floats over the stage
       const ctx = bottomOf(this.ctx);
@@ -239,7 +240,7 @@ export class Bubbles {
     }
     // on a phone the context row sits under the tools, and the layer label under that; elsewhere
     // the page is kept clear of the context row too (Timing's and Fill's rows reach the middle)
-    const clear = Math.round(painting ? Math.max(bottomOf(this.modes), bottomOf(this.stage.querySelector<HTMLElement>('.painting-header')!),
+    const clear = Math.round(painting ? Math.max(studioHead,bottomOf(this.modes), bottomOf(this.stage.querySelector<HTMLElement>('.painting-header')!),
       this.app.workspaceLayouts[this.app.workspace].toolDock === 'top' ? bottomOf(this.tools) : 0) + 8
       : Math.max(tools + 8, bottomOf(this.ctx) + 6));
     const label = 0; // the layer label is kept clear by the fit itself

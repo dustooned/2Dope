@@ -15,6 +15,12 @@ export class StudioUI {
   private opacity: HTMLInputElement;
   private sizeValue = el('output');
   private opacityValue = el('output');
+  private compact=matchMedia('(max-height:600px)');
+  private toolsOpen=false;
+  private railOpen=false;
+  private toolsToggle:HTMLButtonElement;
+  private railToggle:HTMLButtonElement;
+  private wasActive=false;
   private previousProject: App['project'];
   private previousWorkspace: App['workspace'];
   constructor(private app: App, stage: HTMLElement, private hooks: StudioHooks) {
@@ -29,7 +35,12 @@ export class StudioUI {
     const colour=this.button('Studio colour','palette',()=>hooks.colour(colour));
     const settings=this.button('Customize Studio','layout',()=>hooks.settings(settings));
     const share=this.button('Studio share','export',()=>hooks.share());
-    this.head.append(this.title,this.workspace,this.brush,layers,colour,settings,share,this.style);
+    this.toolsToggle=this.button('Toggle Studio tools','more',()=>{hooks.beforeOpen();this.toolsOpen=!this.toolsOpen;this.railOpen=false;this.refreshCompact();});
+    this.railToggle=this.button('Toggle Studio brush controls','panel',()=>{hooks.beforeOpen();this.railOpen=!this.railOpen;this.toolsOpen=false;this.refreshCompact();});
+    this.head.append(this.title,this.workspace,this.brush,layers,colour,settings,share,this.toolsToggle,this.railToggle,this.style);
+    const railHead=el('header',{class:'studio-rail-head'}),railClose=this.button('Close brush controls','close',()=>{this.railOpen=false;this.refreshCompact();});
+    railHead.append(el('h3',{},'Brush controls'),railClose);
+    const chooseBrush=this.button('Studio choose brush','brushes',()=>{this.railOpen=false;this.refreshCompact();hooks.brushes(this.railToggle);});chooseBrush.classList.add('studio-rail-brush');this.rail.append(railHead,chooseBrush);
     const range=(name:string,min:number,max:number,step:number,output:HTMLOutputElement)=>{
       const label=el('label',{},name),input=el('input',{type:'range',min:String(min),max:String(max),step:String(step),'aria-label':`Studio ${name.toLowerCase()}`});
       label.append(output,input);this.rail.append(label);return input;
@@ -47,8 +58,12 @@ export class StudioUI {
     const ws=app.onWorkspaceChange;app.onWorkspaceChange=()=>{ws();this.update();};
     const project=app.onProjectLoaded;app.onProjectLoaded=()=>{project();this.update();};
     const stroke=app.onStrokeState;app.onStrokeState=active=>{stroke(active);this.update();};
+    this.compact.addEventListener('change',()=>{this.toolsOpen=this.railOpen=false;this.refreshCompact();});
+    document.addEventListener('pointerdown',e=>{if(!this.compact.matches||(!this.toolsOpen&&!this.railOpen)||this.head.contains(e.target as Node)||this.rail.contains(e.target as Node)||stage.querySelector('.bub-tools')?.contains(e.target as Node))return;this.toolsOpen=this.railOpen=false;this.refreshCompact();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&app.interfaceLevel==='studio'&&this.compact.matches&&(this.toolsOpen||this.railOpen)){e.stopPropagation();this.toolsOpen=this.railOpen=false;this.refreshCompact();}},true);
     this.update();
   }
+  private refreshCompact():void{this.update();this.app.onToolChange();this.app.refit();}
   private blocked(): boolean {return this.app.strokeActive || !!this.app.adjusting || !!this.app.gradEditing || !!document.querySelector('dialog[open]');}
   private button(name:string,icon:string,run:()=>void):HTMLButtonElement {
     const b=el('button',{type:'button','aria-label':name,title:name},name.replace('Studio ',''));decorate(b,icon);
@@ -56,9 +71,14 @@ export class StudioUI {
   }
   update(): void {
     const active=this.app.interfaceLevel==='studio';
-    document.body.classList.toggle('studio-space',active);this.head.hidden=!active;
+    if(!active||!this.wasActive){this.toolsOpen=this.railOpen=false;}this.wasActive=active;
+    document.body.classList.toggle('studio-space',active);document.body.classList.toggle('studio-short',active&&this.compact.matches);
+    document.body.classList.toggle('studio-tools-open',active&&this.toolsOpen);document.body.classList.toggle('studio-rail-open',active&&this.railOpen);
+    this.toolsToggle.hidden=this.railToggle.hidden=!this.compact.matches;
+    this.toolsToggle.setAttribute('aria-controls','studio-tools');this.toolsToggle.setAttribute('aria-expanded',String(this.toolsOpen));this.rail.id='studio-brush-controls';this.railToggle.setAttribute('aria-controls',this.rail.id);this.railToggle.setAttribute('aria-expanded',String(this.railOpen));
+    this.head.hidden=!active;
     const painting=this.app.workspace==='draw'||this.app.workspace==='animate'||this.app.workspace==='board';
-    this.rail.hidden=!active||!painting;this.brush.hidden=!painting;
+    this.rail.hidden=!active||!painting||(this.compact.matches&&!this.railOpen);this.brush.hidden=!painting;
     if(!active)return;
     if(this.previousProject!==this.app.project||this.previousWorkspace!==this.app.workspace){this.hooks.beforeOpen();this.previousProject=this.app.project;this.previousWorkspace=this.app.workspace;}
     this.workspace.value=this.app.workspace;this.style.value='studio';

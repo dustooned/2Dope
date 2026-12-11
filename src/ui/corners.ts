@@ -55,7 +55,9 @@ export class CornerBubbles {
     p.addEventListener('keydown', e => e.stopPropagation()); p.addEventListener('keyup', e => e.stopPropagation());
     this.popup = p; this.root.append(p);
     const group = this.app.project.projectInterface!.bubbles[corner];
-    p.append(el('h3',{},group === 'setup' ? 'Make this space yours' : group.charAt(0).toUpperCase()+group.slice(1)));
+    const header=el('header',{class:'corner-popup-head'});
+    header.append(el('h3',{},group === 'setup' ? 'Make this space yours' : group.charAt(0).toUpperCase()+group.slice(1)),this.button('Close menu','close',()=>this.close(true)));
+    p.append(header);
     const action = (label:string, icon:string, run:()=>void) => p.append(this.button(label,icon,()=>{this.close();run();}));
     if(group === 'tools') {
       for(const [tool,label] of [['brush','Brush'],['eraser','Eraser'],['fill','Bucket fill'],['pen','Vector']] as const) {
@@ -101,7 +103,7 @@ export class CornerBubbles {
     const reset=this.button('Restore template UI','reset',()=>{const setup=templateInterface(this.app.project.purpose??'draw');this.app.project.projectInterface=setup;this.app.studentUI=setup.ui;this.app.workspaceLayouts=setup.workspaces;this.app.setInterfaceLevel(setup.level);this.app.onToolChange();});
     details.append(settings,save,reset);
     const modes=el('select',{'aria-label':'Workspace'});for(const [value,label] of Object.entries(WORKSPACE_NAMES))modes.append(el('option',{value},label));modes.value=this.app.workspace;modes.onchange=()=>this.app.setWorkspace(modes.value as App['workspace']);details.append(modes);
-    p.append(this.button('Close menu','close',()=>this.close(true)));
+
     p.querySelector<HTMLElement>('button,select')?.focus();
   }
 }

@@ -16,6 +16,8 @@ export class ClassicUI {
   private active=false;
   private project:App['project'];
   private syncing=false;
+  private compact=matchMedia('(max-height:600px)');
+  private options=el('details',{class:'classic-options'});
   constructor(private app:App,panel:HTMLElement,stage:HTMLElement,private hooks:Hooks){
     this.project=app.project;
     try{this.personal=readClassicLayout(JSON.parse(localStorage.getItem('2dope.classic.layout')??'null'));}catch{/* defaults */}
@@ -33,7 +35,10 @@ export class ClassicUI {
     const tools=this.button('Customize tools','layout',()=>hooks.settings(tools));
     const timeline=this.button('Show timeline','time',()=>hooks.timeline());
     const close=this.button('Close panels','close',()=>{hooks.panel(false);this.update();});
-    this.controls.append(close,el('h3',{},'Classic workspace'),styles,tools,timeline,arrangement);
+    const optionsTitle=el('summary',{},'Workspace options');decorate(optionsTitle,'panel');
+    this.options.open=!this.compact.matches;this.options.append(optionsTitle,tools,timeline,arrangement);
+    this.controls.append(close,el('h3',{},'Classic workspace'),styles,this.options);
+    this.compact.addEventListener('change',()=>{this.options.open=!this.compact.matches;});
     panel.prepend(this.controls);stage.append(this.launch);
     for(const root of [this.controls]){root.addEventListener('keydown',e=>e.stopPropagation());root.addEventListener('keyup',e=>e.stopPropagation());}
     const level=app.onInterfaceLevelChange;app.onInterfaceLevelChange=()=>{level();this.update();};
