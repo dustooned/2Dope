@@ -2,7 +2,7 @@ import type { App } from '../app';
 import { WORKSPACE_NAMES } from '../core/workspacelayout';
 import { decorate } from './icons';
 import { el } from './dom';
-interface StudioHooks { beforeOpen(): void; brushes(a: HTMLElement): void; layers(a: HTMLElement): void; colour(a: HTMLElement): void; settings(a: HTMLElement): void; share(): void }
+interface StudioHooks { beforeOpen(): void; brushes(a: HTMLElement): void; layers(a: HTMLElement): void; colour(a: HTMLElement): void; settings(a: HTMLElement): void; share(): void; assignment?: HTMLButtonElement }
 /** A persistent creative desk. Painting, panels and history remain the existing app's. */
 export class StudioUI {
   private head = el('nav', {class:'studio-head', 'aria-label':'Studio desk'});
@@ -37,7 +37,7 @@ export class StudioUI {
     const share=this.button('Studio share','export',()=>hooks.share());
     this.toolsToggle=this.button('Toggle Studio tools','more',()=>{hooks.beforeOpen();this.toolsOpen=!this.toolsOpen;this.railOpen=false;this.refreshCompact();});
     this.railToggle=this.button('Toggle Studio brush controls','panel',()=>{hooks.beforeOpen();this.railOpen=!this.railOpen;this.toolsOpen=false;this.refreshCompact();});
-    this.head.append(this.title,this.workspace,this.brush,layers,colour,settings,share,this.toolsToggle,this.railToggle,this.style);
+    this.head.append(this.title,this.workspace,this.brush,layers,colour,...(hooks.assignment?[hooks.assignment]:[]),settings,share,this.toolsToggle,this.railToggle,this.style);
     const railHead=el('header',{class:'studio-rail-head'}),railClose=this.button('Close brush controls','close',()=>{this.railOpen=false;this.refreshCompact();});
     railHead.append(el('h3',{},'Brush controls'),railClose);
     const chooseBrush=this.button('Studio choose brush','brushes',()=>{this.railOpen=false;this.refreshCompact();hooks.brushes(this.railToggle);});chooseBrush.classList.add('studio-rail-brush');this.rail.append(railHead,chooseBrush);

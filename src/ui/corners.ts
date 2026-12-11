@@ -3,7 +3,7 @@ import { CORNERS, BUBBLE_GROUPS, PROJECT_UI_DEFAULT, templateInterface, type Cor
 import { WORKSPACE_NAMES } from '../core/workspacelayout';
 import { decorate } from './icons';
 import { el } from './dom';
-interface Hooks { brushes(a: HTMLElement): void; layers(a: HTMLElement): void; colour(a: HTMLElement): void; settings(a: HTMLElement): void; flip(on: boolean): void; story(): void; beforeOpen(): void }
+interface Hooks { brushes(a: HTMLElement): void; layers(a: HTMLElement): void; colour(a: HTMLElement): void; settings(a: HTMLElement): void; flip(on: boolean): void; story(): void; beforeOpen(): void; assignment?: HTMLButtonElement }
 const icons = {tools:'brush', brushes:'brushes', layers:'layers', colour:'palette', playback:'play', setup:'layout'};
 /** Four anchored menus over the same canvas, using the existing editing commands. */
 export class CornerBubbles {
@@ -41,6 +41,8 @@ export class CornerBubbles {
       b.className = 'corner-bubble'; b.dataset.corner = corner; b.setAttribute('aria-expanded','false'); b.setAttribute('aria-haspopup','dialog');
       this.root.append(b);
     }
+    // The assignment sits at the top edge, between the corners, only while the project has one.
+    if (this.hooks.assignment) { this.hooks.assignment.dataset.corner = 'top-center'; this.root.append(this.hooks.assignment); }
   }
   private button(label: string, icon: string, run: () => void): HTMLButtonElement {
     const b = el('button',{type:'button','aria-label':label},label); decorate(b,icon);

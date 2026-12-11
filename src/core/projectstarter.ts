@@ -18,7 +18,7 @@ export interface ProjectStarter {
 export const STARTERS: ProjectStarter[] = [
   { id: 'illustration', purpose: 'draw', label: 'Illustration', hint: 'A square canvas for finished artwork.', width: 1080, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
   { id: 'empty', purpose: 'draw', label: 'Empty', hint: 'A blank canvas. No guides or assignment content.', width: 1080, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
-  { id: 'character-model-sheet', purpose: 'draw', label: 'Character Model Sheet', hint: 'Main pose, expressions, details, colour palette and character notes.', width: 1920, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
+  { id: 'character-model-sheet', purpose: 'draw', label: 'Character Model Sheet', hint: 'Main pose, expressions, details, colour palette and character notes. Includes a sample assignment checklist.', width: 1920, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
   { id: 'concept-art-board', purpose: 'draw', label: 'Concept Art Board', hint: 'Chosen concept, silhouettes, colour studies, references and material notes.', width: 1920, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
   { id: 'character-turnaround', purpose: 'draw', label: 'Character Turnaround', hint: 'Front, three-quarter, side and back with shared alignment guides.', width: 1920, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
   { id: 'animation-background', purpose: 'draw', label: 'Animation Background', hint: 'Camera frame, perspective guides and three paint layers.', width: 1920, height: 1080, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
@@ -32,6 +32,7 @@ export const STARTERS: ProjectStarter[] = [
   { id: 'flipbook', purpose: 'animation', label: 'Flipbook', hint: 'Start with one drawing and grow the timing as you draw.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
   { id: 'scene', purpose: 'animation', label: 'Animated scene', hint: 'A five-second shot with room for sound and layers.', width: 1920, height: 1080, fps: 24, seconds: 5, workspace: 'animate', background: '#ffffff' },
   { id: 'loop', purpose: 'animation', label: 'Square loop', hint: 'A two-second square animation.', width: 1080, height: 1080, fps: 12, seconds: 2, workspace: 'animate', background: null },
+  { id: 'bouncing-ball', purpose: 'animation', label: 'Bouncing Ball assignment', hint: 'Sample assignment: a brief, a first step and a checklist for a 12-drawing bounce.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
   { id: 'title', purpose: 'motion', label: 'Title or moving illustration', hint: 'A wide shot ready for layers and keyframes.', width: 1920, height: 1080, fps: 24, seconds: 5, workspace: 'motion', background: '#ffffff' },
   { id: 'overlay', purpose: 'motion', label: 'Transparent overlay', hint: 'Motion graphics to composite over another video.', width: 1920, height: 1080, fps: 30, seconds: 5, workspace: 'motion', background: null },
   { id: 'vertical', purpose: 'motion', label: 'Vertical clip', hint: 'Portrait framing for a phone screen.', width: 1080, height: 1920, fps: 30, seconds: 5, workspace: 'motion', background: '#ffffff' },
@@ -39,6 +40,7 @@ export const STARTERS: ProjectStarter[] = [
   { id: 'comic-scene', purpose: 'comic', label: 'Narrated scene', hint: 'A wide shot for camera moves, dialogue and sound.', width: 1920, height: 1080, fps: 24, seconds: 10, workspace: 'motion', background: '#ffffff' },
   { id: 'comic-portrait', purpose: 'comic', label: 'Portrait panel', hint: 'A tall animated panel for phone viewing.', width: 1080, height: 1920, fps: 12, seconds: 5, workspace: 'motion', background: '#ffffff' },
   { id: 'storyboard', purpose: 'board', label: 'Wide storyboard', hint: 'Start in Story and add your first panel.', width: 1280, height: 720, fps: 24, seconds: 0, workspace: 'board', background: '#ffffff' },
+  { id: 'six-panel-board', purpose: 'board', label: 'Six-Panel Story assignment', hint: 'Sample assignment: tell a short moment in six panels, with a checklist.', width: 1280, height: 720, fps: 24, seconds: 0, workspace: 'board', background: '#ffffff' },
   { id: 'portrait-board', purpose: 'board', label: 'Portrait storyboard', hint: 'Plan shots for a vertical animation.', width: 720, height: 1280, fps: 24, seconds: 0, workspace: 'board', background: '#ffffff' },
 ];
 export function readPurpose(value: unknown): ProjectPurpose | undefined {

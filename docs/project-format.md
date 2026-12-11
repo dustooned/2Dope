@@ -11,6 +11,16 @@ Older readers may drop it on resave. It contains no artwork pixels or export fla
 Only App's screen-overlay painter reads it; compositors/exporters never paint it.
 Visibility and open controls are session view state, not stored document changes.
 
+## Assignment (optional metadata, 2026-12-11)
+
+`assignment` is optional version-1 metadata: `id` (1–64 of `[A-Za-z0-9_-]`), `title`
+(1–80 chars, required), `brief` (≤1200), `firstAction` (≤140), `checklist` (≤12 items of
+`{id, text ≤140, done}`, unique ids, empty text dropped) and `started` (the first-open
+card was dismissed). Invalid or unknown versions are ignored. Ticks and `started` are
+metadata outside artwork History and do not raise the schema minimum; older readers
+may drop the field on resave. A ticked item makes an otherwise blank project count as
+content. It never restricts tools or exports.
+
 ## Project interface (optional metadata, 2026-12-11)
 
 `projectInterface` is a validated version-1 snapshot: `level` (clean/studio/simple/full),

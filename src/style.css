@@ -6809,3 +6809,47 @@ body.studio-short .studio-rail>button:not(.studio-rail-brush) {display:inline-gr
 
 body.studio-space.studio-short #stage[data-tool-dock]>.bub-tools {display:none!important;}
 body.studio-space.studio-short.studio-tools-open #stage[data-tool-dock]>.bub-tools {display:flex!important;}
+/* Assignment: brief, first step and checklist, reached from every interface style. */
+.assignment-entry[hidden] {display:none!important;}
+.assignment-entry .assignment-count {font-variant-numeric:tabular-nums;font-size:11px;font-weight:600;padding:1px 6px;border-radius:9px;background:color-mix(in srgb,var(--accent) 30%,transparent);}
+.assignment-entry.assignment-complete .assignment-count {background:var(--accent);color:var(--accent-ink,#111);}
+.corner-space .assignment-bubble[data-corner=top-center] {top:64px;left:50%;translate:-50% 0;}
+@media(max-width:480px) {.corner-space .assignment-bubble[data-corner=top-center] {top:58px;}.corner-space .assignment-bubble .lbl {display:none;}}
+.studio-head .studio-assignment {font-size:0;}
+.studio-head[data-labels=true] .studio-assignment {font-size:11px;}
+.studio-head .studio-assignment .assignment-count {font-size:11px;}
+@media(max-width:700px) {
+ .studio-head:has(.studio-assignment:not([hidden])) [aria-label="Studio interface style"] {grid-column:3;}
+ .studio-head .studio-assignment {grid-column:4;grid-row:1;}
+}
+.classic-controls .classic-assignment {display:flex;align-items:center;gap:8px;min-height:44px;margin:4px 0;width:100%;justify-content:flex-start;}
+.assignment-panel {position:absolute;z-index:45;top:120px;left:50%;translate:-50% 0;width:min(380px,calc(100% - 24px));max-height:max(280px,calc(100% - 132px - var(--flip-h,0px)));overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--panel,#222735);color:var(--text,inherit);box-shadow:0 14px 40px #0006;animation:assignment-in 280ms cubic-bezier(.2,.8,.2,1) both;}
+.assignment-panel.assignment-intro {top:50%;translate:-50% -50%;max-height:calc(100% - 32px);padding:22px;}
+.assignment-head {display:flex;align-items:flex-start;gap:8px;position:sticky;top:-16px;z-index:1;margin:-16px -16px 0;padding:14px 16px 6px;background:var(--panel,#222735);}
+.assignment-intro .assignment-head {margin:-22px -22px 0;padding:18px 22px 6px;top:-22px;}
+.assignment-titles {flex:1;min-width:0;}
+.assignment-eyebrow {display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;}
+.assignment-panel h3 {margin:2px 0 0;font-size:18px;line-height:1.25;}
+.assignment-close {flex:0 0 44px;min-width:44px;min-height:44px;border-radius:50%;display:grid;place-items:center;font-size:0;padding:0;}
+.assignment-first {margin:0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 16%,transparent);font-size:14px;}
+.assignment-brief {margin:0;font-size:13px;line-height:1.5;opacity:.9;white-space:pre-line;}
+.assignment-brief-box summary {cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:13px;}
+.assignment-actions {display:flex;flex-wrap:wrap;gap:8px;}
+.assignment-actions button,.assignment-handin {min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:8px 14px;flex:1 1 140px;}
+.assignment-start,.assignment-all-done .assignment-handin {background:var(--accent);color:var(--accent-ink,#111);}
+.assignment-progress {display:flex;flex-direction:column;gap:4px;font-size:12px;}
+.assignment-bar {height:8px;border-radius:4px;background:color-mix(in srgb,var(--text,#fff) 14%,transparent);overflow:hidden;}
+.assignment-bar span {display:block;height:100%;border-radius:4px;background:var(--accent);transition:width 320ms cubic-bezier(.2,.8,.2,1);}
+.assignment-list {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.assignment-list label {display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border-radius:12px;cursor:pointer;font-size:14px;}
+.assignment-list label:hover {background:color-mix(in srgb,var(--text,#fff) 7%,transparent);}
+.assignment-list input {width:22px;height:22px;flex-shrink:0;accent-color:var(--accent);}
+.assignment-list li.done span {opacity:.6;text-decoration:line-through;}
+.assignment-list li.done label {animation:assignment-tick 260ms ease-out;}
+.assignment-all-done .assignment-progress-text {font-weight:600;}
+@media(max-height:600px) {.assignment-panel,.assignment-panel.assignment-intro {top:8px;translate:-50% 0;max-height:calc(100% - 16px);}}
+@keyframes assignment-in {from{opacity:0;scale:.96}to{opacity:1;scale:1}}
+@keyframes assignment-tick {40%{scale:1.03}}
+@media(prefers-reduced-motion:reduce) {.assignment-panel,.assignment-list label,.assignment-bar span {animation:none!important;transition:none!important;}}
+.reduce-motion :is(.assignment-panel,.assignment-list label,.assignment-bar span) {animation:none!important;transition:none!important;}
+body.ui-hidden .assignment-entry,body.presenting .assignment-entry,body.gallery-open .assignment-panel,body.share-open .assignment-panel {display:none!important;}

@@ -461,6 +461,7 @@ export function assetsOf(p: ProjectFile): Set<string> {
 /** Does a saved project have anything worth keeping? */
 export function hasContent(file: ProjectFile): boolean {
   if(file.characterGuides)return true;
+  if(file.assignment?.checklist.some(i=>i.done))return true;
   if (Object.keys(file.sounds ?? {}).length || Object.keys(file.videos ?? {}).length) return true;
   const comps = Object.values(file.comps);
   if (comps.length > 1 || comps.some((c) => c.layers.length > 1)) return true;

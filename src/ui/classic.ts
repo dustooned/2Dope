@@ -3,7 +3,7 @@ import { readClassicLayout, type ClassicLayout } from '../core/projectinterface'
 import { WORKSPACE_NAMES } from '../core/workspacelayout';
 import { decorate } from './icons';
 import { el } from './dom';
-interface Hooks { showTab(tab:ClassicLayout['tab']):void; tab():ClassicLayout['tab']; dockLayers(on:boolean):void; panel(open:boolean):void; panelOpen():boolean; settings(anchor:HTMLElement):void; timeline():void }
+interface Hooks { showTab(tab:ClassicLayout['tab']):void; tab():ClassicLayout['tab']; dockLayers(on:boolean):void; panel(open:boolean):void; panelOpen():boolean; settings(anchor:HTMLElement):void; timeline():void; assignment?:HTMLButtonElement }
 /** The traditional dock hosts the existing Brush, X-sheet and Layers editors. */
 export class ClassicUI {
   private controls=el('section',{class:'classic-controls','aria-label':'Classic dock settings'});
@@ -37,8 +37,9 @@ export class ClassicUI {
     const close=this.button('Close panels','close',()=>{hooks.panel(false);this.update();});
     const optionsTitle=el('summary',{},'Workspace options');decorate(optionsTitle,'panel');
     this.options.open=!this.compact.matches;this.options.append(optionsTitle,tools,timeline,arrangement);
-    this.controls.append(close,el('h3',{},'Classic workspace'),styles,this.options);
+    this.controls.append(close,el('h3',{},'Classic workspace'),styles,...(hooks.assignment?[hooks.assignment]:[]),this.options);
     this.compact.addEventListener('change',()=>{this.options.open=!this.compact.matches;});
+    hooks.assignment?.addEventListener('click',()=>{if(innerWidth<1000&&hooks.panelOpen()){hooks.panel(false);this.update();}});
     panel.prepend(this.controls);stage.append(this.launch);
     for(const root of [this.controls]){root.addEventListener('keydown',e=>e.stopPropagation());root.addEventListener('keyup',e=>e.stopPropagation());}
     const level=app.onInterfaceLevelChange;app.onInterfaceLevelChange=()=>{level();this.update();};

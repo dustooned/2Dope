@@ -1,6 +1,8 @@
 import { ClassicUI } from './ui/classic';
 import { StudioUI } from './ui/studio';
 import { CornerBubbles } from './ui/corners';
+import { AssignmentUI } from './ui/assignment';
+import { exportComp as handInComp } from './core/comp';
 import { installKeymap } from './ui/keymap';
 import { switchRow } from './ui/controls';
 import { modeButtons, slidePill } from './ui/modebar';
@@ -965,15 +967,26 @@ const quickMenu = new QuickMenu(app, $('#stage'), $<HTMLCanvasElement>('#canvas'
   layers: anchor => openLayerCards(anchor),
   assets: () => artworkUI.library.show(),
 });
-new CornerBubbles(app, $('#stage'), {
-  beforeOpen: () => {closeForQuickMenu(); quickMenu.close(false);},
+let corners: CornerBubbles | undefined;
+const assignmentUI = new AssignmentUI(app, $('#stage'), {
+  beforeOpen: () => { closeForQuickMenu(); quickMenu.close(false); corners?.close(); },
+  handIn: () => { const comp = (handInComp(app.project) ?? app.project.comp).id; void loadBundle().then(b => b.show(comp), loadFailed); },
+});
+{
+  const item = document.querySelector<HTMLButtonElement>('[data-assignment]');
+  if (item) { assignmentUI.register(item); item.addEventListener('click', () => { setMenu(false); assignmentUI.show(); }); }
+}
+corners = new CornerBubbles(app, $('#stage'), {
+  assignment: assignmentUI.entry('corner-bubble assignment-bubble'),
+  beforeOpen: () => {closeForQuickMenu(); quickMenu.close(false); assignmentUI.close();},
   brushes: a => brushLib.toggle(a), layers: a => openLayerCards(a), colour: a => colorPanel.toggle(a),
   settings: a => quickMenu.settings.show(a, 'workspaces'),
   flip: on => { if(app.workspace !== 'draw' && app.workspace !== 'animate') app.setWorkspace('animate'); flipMode.set(on); },
   story: () => {board.setView('panels');},
 });
 new StudioUI(app, $('#stage'), {
-  beforeOpen: () => {closeForQuickMenu();quickMenu.close(false);},
+  assignment: assignmentUI.entry('studio-assignment'),
+  beforeOpen: () => {closeForQuickMenu();quickMenu.close(false);assignmentUI.close();},
   brushes:a=>{layerCards.close();colorPanel.close();brushLib.toggle(a);},
   layers:a=>{brushLib.close();colorPanel.close();openLayerCards(a);},
   colour:a=>{brushLib.close();layerCards.close();colorPanel.toggle(a);},
@@ -981,6 +994,7 @@ new StudioUI(app, $('#stage'), {
   share:()=>{closeForQuickMenu();share.show();},
 });
 const classicUI=new ClassicUI(app,$('#panel'),$('#stage'),{
+  assignment:assignmentUI.entry('classic-assignment'),
   showTab,tab:()=>selectedPanelTab,dockLayers:on=>dockLayers?.(on),panel:setPanel,panelOpen:()=>document.body.classList.contains('panel-open'),
   settings:anchor=>{closeForQuickMenu();quickMenu.settings.show(anchor,'workspaces');},
   timeline:()=>{document.body.classList.remove('timeline-folded','painting-editor-folded');if(app.workspace==='draw'||app.workspace==='animate')flipMode.set(true);else app.onWorkspaceChange();},

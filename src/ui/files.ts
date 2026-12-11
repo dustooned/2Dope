@@ -2,6 +2,7 @@ import type { App } from '../app';
 import { readPurpose, type ProjectPurpose, type StartWorkspace } from '../core/projectstarter';
 import { Project } from '../core/project';
 import { applyProjectTemplate } from '../io/projecttemplates';
+import { sampleAssignment } from '../core/assignment';
 import { resizeArtwork, resizeBlocked } from '../io/artwork';
 import { referencedKeys } from '../core/residency';
 import { Autosaver } from '../io/autosave';
@@ -352,6 +353,7 @@ export class FileUI {
     if (opts.fps) p.fps = opts.fps;
     if (opts.frames && opts.frames > 1) p.exposures = [{ drawing: p.exposures[0]!.drawing, length: opts.frames }];
     applyProjectTemplate(p, opts.starter);
+    p.assignment = sampleAssignment(opts.starter);
     const now = Date.now();
     const meta: ProjectMeta = {
       id: newId('p'),

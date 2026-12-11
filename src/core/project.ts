@@ -99,6 +99,8 @@ function blankDrawing(id: string, num: number): Omit<Drawing, 'line'> {
  * `exposures`, `fps` and `length` are shortcuts to them, so those views did not have to change.
  */
 export class Project {
+  /** Optional assignment brief and checklist (metadata, outside History). */
+  assignment?: import('./assignment').Assignment;
   characterGuides?: import('./characterguides').CharacterGuides;
   name = 'Untitled';
   /** Starting category for export suggestions only; never limits editing. */

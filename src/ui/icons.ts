@@ -37,6 +37,7 @@ const P: Record<string, string> = {
   thinner: '<path d="M3 8h18" stroke-width="1.2"/><path d="M8 16h8"/>',
   thicker: '<path d="M3 8h18" stroke-width="4"/><path d="M8 16h8M12 12v8"/>',
   check: '<path d="M4.5 12.5l5 5 10-11"/>',
+  task: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 3h6v3H9z"/><path d="M8.5 11l1.5 1.5 3-3M8.5 16.5l1.5 1.5 3-3M15 11.5h1M15 17h1"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   key: '<path d="M12 3.5l8.5 8.5-8.5 8.5L3.5 12z"/>',
   adjust: '<path d="M4 20L15 9"/><path d="M14 4v3M19 9h-3M17.5 5.5l-2 2M12 2.5v0M21.5 12v0"/><path d="M18 13l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',

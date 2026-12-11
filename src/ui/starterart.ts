@@ -32,6 +32,7 @@ export function starterArt(id: string, purpose: ProjectPurpose): HTMLElement {
     }
     return picture(guides + art, '#f5f5ef');
   }
+  if (id === 'bouncing-ball') return picture(`<path d="M28 112h184" stroke="#8e83b5" stroke-width="2"/>${[[40,24,1,1],[62,52,1,1.05],[78,96,1.25,.8],[96,60,1,1.05],[118,46,1,1],[140,64,1,1.05],[156,98,1.18,.85],[176,82,1,1],[198,100,1.1,.9]].map(([x,y,sx,sy],i)=>`<ellipse cx="${x}" cy="${y}" rx="${9*sx!}" ry="${9*sy!}" fill="#ffb38a" opacity="${.35+i*.07}"/>`).join('')}`, '#393451');
   if (id === 'custom') return picture('<g fill="none" stroke="#aab3c7" stroke-width="2"><rect x="69" y="23" width="102" height="82" rx="3" stroke-dasharray="5 5"/><path d="M120 51v26m-13-13h26"/></g>', '#252a37');
   if (id.includes('background')) return picture(landscape, '#abb4c7');
   if (id === 'pixel-sprite') return picture('<path d="M85 35h14V21h42v14h14v56h-14v14h-14V91h-14v14H99V91H85Z" fill="#b6cba8"/><path d="M99 49h14v14H99zm28 0h14v14h-14z" fill="#263c41"/><path d="M42 108h156M42 22v86M198 22v86" stroke="#a6bcaa" opacity=".3" stroke-dasharray="3 5"/>', '#34494a');

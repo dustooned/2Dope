@@ -1,6 +1,7 @@
 import { readVideo, VIDEO_MAX_SECONDS, VIDEO_PATH, type VideoSpec } from '../core/video';
 import { readProjectInterface, type ProjectInterface } from '../core/projectinterface';
 import { readCharacterGuides } from '../core/characterguides';
+import { readAssignment } from '../core/assignment';
 import { readPurpose, type ProjectPurpose } from '../core/projectstarter';
 import { migrateStoryComp } from '../core/story';
 import { MAX_MARKERS, markerName } from '../core/markers';
@@ -241,6 +242,7 @@ export function minimumDrawingSchema(drawings: Record<string, DrawingFile>, comp
 }
 
 export interface ProjectFile {
+  assignment?: import('../core/assignment').Assignment;
   characterGuides?: import('../core/characterguides').CharacterGuides;
   /** Optional starting category; older readers may omit these export suggestions. */
   projectInterface?: ProjectInterface;
@@ -867,6 +869,7 @@ export function validateProjectFile(rawIn: unknown): ProjectFile {
     ...(readProjectInterface(raw.projectInterface) ? { projectInterface: readProjectInterface(raw.projectInterface) } : {}),
     ...(readPurpose(raw.purpose) ? { purpose: readPurpose(raw.purpose) } : {}),
     ...(readCharacterGuides(raw.characterGuides) ? { characterGuides: readCharacterGuides(raw.characterGuides) } : {}),
+    ...(readAssignment(raw.assignment) ? { assignment: readAssignment(raw.assignment) } : {}),
     created: typeof raw.created === 'string' ? raw.created.slice(0, 40) : new Date(0).toISOString(),
     modified: typeof raw.modified === 'string' ? raw.modified.slice(0, 40) : new Date(0).toISOString(),
     canvas: { width, height },

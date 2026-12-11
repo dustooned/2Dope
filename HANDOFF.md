@@ -1,5 +1,41 @@
 # 2Dope maintenance handoff
 
+## Assignment card and checklist, Phase A (2026-12-11, pushed)
+
+Phase A of [docs/ASSIGNMENT-TEMPLATES-PLAN-2026-12-11.md](docs/ASSIGNMENT-TEMPLATES-PLAN-2026-12-11.md),
+built with the plan's proposed answers. Phases B (hand-in preset), D (teacher authoring),
+C (template presets) and E (class packs) are not started; decisions 1–5 remain open.
+
+- `core/assignment.ts`: optional version-1 `Project.assignment` (id, title, brief,
+  firstAction, ≤12 checklist items, started), a bounded reader and three samples keyed by
+  starter id. Saved through projectio/schema like `projectInterface`; no schema minimum bump.
+  A ticked item makes an otherwise blank project count as content (`persist.hasContent`).
+- Starters: Character Model Sheet now carries a sample assignment; new Bouncing Ball
+  assignment (Animation, listed after Flipbook/Scene/Loop so it is never the default) and
+  Six-Panel Story assignment (Storyboard). New starter art for the ball.
+- `ui/assignment.ts`: first-open card (Start / See the checklist), then a checklist panel
+  with progress, collapsible brief and Hand in… (opens Share → Hand-in bundle through the
+  existing lazy loader). Ticks call `onDocChanged` only, never History. Closes on Escape,
+  Close, outside tap and stroke start.
+- Entries: Minimal fifth bubble at the top edge between the corners (decision 3 settled
+  this way for now), Studio desk button (row 1 beside the style on phones), Classic button in
+  the dock/drawer (closes a narrow drawer first), and Menu → Assignment… in every style. Each
+  badge shows ticked/total. Plan said a Classic dock tab; a dock button was used instead.
+- New `task` icon, scoped CSS with reduced-motion rules, manual section and UPDATES entry,
+  project-format notes.
+
+Checks: npm test 151 files / 1216 passed, 1 skipped (new assignment.test.ts 3); npm run build
+passed (existing chunk warnings); git diff --check passed. New browser fixture assignment 11
+and assignment-responsive 44 (390×844, 844×390, 768×1024, 1024×768) cover first-open card,
+Start without Undo, no card after native reopen, Minimal/Studio/Classic entries reachable and
+not overlapping, ticks outside History and artwork, badges, native roundtrip, content rule,
+Hand in hook, Escape/outside close. Regression: touchspaces-responsive 24, studio 5/15,
+classic 5/15, projectinterface 5/15, projectstarters 12/36, studentprofiles 28,
+workspacelayout-responsive 88, fliptracks 15, characterguides 8, motionfinish 22 passed.
+The New dialog → Bouncing Ball → Create path was clicked through in the dev app and the
+card, bubble and checklist measured at 375 px. Screenshots from this pane showed only a
+2× crop, so layout was verified by measurement, not by eye. Physical iPad untested.
+
 ## Short-screen touch clearance for Studio, Classic and Minimal (2026-12-11, local)
 
 On screens 600 px tall or less (phone landscape), Studio folds its tool bar and brush
@@ -22,7 +58,7 @@ passed (existing chunk warnings); git diff --check passed. Browser: touchspaces 
 responsive 24 (390×844, 844×390, 768×1024, 1024×768), studio 5 / 15, classic 5 / 15,
 fliptracks 15, workspacelayout 22 / responsive 88, projectinterface-responsive 15 passed.
 No UPDATES/manual text was added for this pass, and no screenshots were inspected.
-Physical iPad/phone touch feel remains unverified. Committed locally, unpublished.
+Physical iPad/phone touch feel remains unverified. Pushed with the assignment Phase A commit.
 
 ## Screen-only character proportion studies (2026-12-11, local)
 
