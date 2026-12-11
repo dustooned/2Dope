@@ -66,6 +66,10 @@ export interface BrushSettings {
   strokeColor?: boolean;
   /** Wet mix pull: how much of the colour already on the canvas the brush picks up, 0..1. */
   wetPull?: number;
+  /** Opt-in carried pigment. Missing preserves the original wet-pull renderer. */
+  wetLive?: boolean;
+  wetWater?: number;
+  wetLoad?: number;
   /** Diameter in document pixels. */
   size: number;
   /** Edge hardness 0 (soft) .. 1 (hard). */
@@ -441,6 +445,7 @@ export const PRESETS: BrushSettings[] = [
     smoothing: 0.3,
     tiltShade: NO_TILT_SHADE,
   },
+  { ...base, name: 'Watercolor', size: 48, hardness: .2, spacing: .12, opacity: .75, flow: .22, grain: .25, smoothing: .15, wetLive: true, wetPull: .7, wetWater: .5, wetLoad: .7, tiltShade: NO_TILT_SHADE },
 ];
 
 // Vector presets use original procedural tips. Selecting one switches to the Vector pen.
@@ -473,6 +478,10 @@ export function readCurvePoints(v: unknown): [number, number][] | null {
 
 /** Drop or clamp the optional imported-brush fields of a brush read from a file or storage (in place). */
 export function sanitizeBrushExtras(b: BrushSettings): BrushSettings {
+  if (b.wetLive !== undefined && typeof b.wetLive !== 'boolean') delete b.wetLive;
+  for (const key of ['wetWater','wetLoad'] as const) {
+    const v=b[key]; if(v!==undefined) { if(typeof v!=='number'||!Number.isFinite(v))delete b[key];else b[key]=clamp01(v); }
+  }
   for (const k of ['sizeDyn', 'opacityDyn', 'flowDyn'] as const) {
     const d = b[k];
     if (d && d.points !== undefined) {

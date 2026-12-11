@@ -1,5 +1,11 @@
 # Wet brush fidelity study, 2026-12-11
 
+Follow-up: an opt-in carried-pigment implementation now exists; see the current
+HANDOFF section. It preserves legacy strokes, samples bounded source tiles and
+adds Water / Paint load / Mixing controls. It does not implement the native
+wet/render modes investigated below or resolve the corpus's 40 unknown keys.
+The remainder of this document records the earlier static study.
+
 The user reports weak response from imported watercolor / reactive wet brushes.
 No brush-rendering behavior was changed in this slice. Templates and studio tags
 are separate implementation work.

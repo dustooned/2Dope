@@ -1,5 +1,15 @@
 # The .2dope project format (schemas 3–20)
 
+## Optional watercolor brush settings (2026-12-11)
+
+Raster stroke brush bags may contain `wetLive` (boolean), `wetWater` and `wetLoad`
+(finite 0..1), alongside existing `wetPull` (Mixing). Only `wetLive === true`
+enables carried pigment. Missing preserves legacy strokes; no migration enables it.
+Optional numeric settings are clamped on read, invalid values discarded. Settings
+survive native project and personal brush JSON saves. This follows the additive
+field policy without a schema bump; older readers may ignore the new rendering
+settings and produce the old wet-pull appearance. No wet state/cache is serialized.
+
 ## Saved animation ranges (optional metadata)
 
 `CompFile.animationRanges` stores up to 64 `{id,name,start,end,loop}` entries.

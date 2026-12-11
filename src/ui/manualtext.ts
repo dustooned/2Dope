@@ -15,6 +15,11 @@ export interface ManualSection {
 }
 
 export const MANUAL: ManualSection[] = [
+  { id: 'watercolor', title: 'Watercolor and carried paint', blocks: [
+    'Choose the Watercolor brush, or tune an imported raster brush in Brush settings → Watercolor. Carry wet paint along the stroke enables the new pigment response. Mixing controls colour pickup, Water makes the deposit lighter, and Paint load controls how much paint the stroke starts with and how long it lasts. Flow and Opacity still control buildup and the stroke ceiling.',
+    'The brush carries picked-up colour onto empty paper, sampling nearby paint on the active paint plane. Paint on other layers or the other Line/Fill plane is not picked up. The source stays fixed during each stroke; picked-up pigment travels in the brush, without simulating continuing water spread or drying. Each new stroke starts with a fresh load.',
+    'For an imported watercolor brush, enable Carry wet paint and try Mixing 0.70, Water 0.50 and Paint load 0.70, then adjust by eye. This is a 2Dope approximation, not Procreate wet-rendering compatibility. Missing tip or grain resources still need a self-contained brush export. Existing strokes and brushes keep their original behavior unless this option is enabled for new strokes.',
+  ] },
   { id: 'background-placement', title: 'Place a background in the shot', blocks: [
     'Open Assets, find artwork in this project and choose Place background…. The preview shows it behind your existing layers through the current camera. Fit to camera fills the camera frame without stretching; edges may crop. Keep original size centers the source at 100% document scale. Both align to the current camera direction.',
     'Choose Place background to add one linked placement, or Cancel to leave the shot unchanged. Undo removes the placement and Redo restores it. Edit the source to update linked placements, or use the usual asset tools to make an independent copy. The source artwork itself is not resized or cropped by this action.',
@@ -725,6 +730,7 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-12-11', title: 'First watercolor pigment pass', items: ['A customizable Watercolor brush carries picked-up colour along the stroke. Brush settings add Water, Paint load and an opt-in Carry wet paint switch; Mixing adjusts pickup.', 'New wet strokes sample bounded source tiles instead of copying the whole canvas at pen-down. Existing wet-pull strokes retain their appearance. Procreate wet-rendering parity and physical iPad feel remain unverified.'] },
   { date: '2026-12-11', title: 'Model sheets, concept boards and studio tags', items: ['New → Draw & Paint adds editable Character Model Sheet and Concept Art Board layouts.', 'Picture export can include template guides and an optional studio icon/name/title as a proportional footer or corner tag. Clean image omits the tag. Studio tag choices are remembered on this device.'] },
   { date: '2026-12-11', title: 'Export several saved clips in one ZIP', items: ['Select saved animations in numbered-frame export to package Idle, Walk and Jump together. Each folder retains its own range and loop setting, with shared output size and pivot.', 'Batch exports handle safe folder names, memory limits and cancellation. GDevelop import remains manual.'] },
   { date: '2026-12-10', title: 'Save named animation ranges', items: ['Sprite Sheet can save, update, rename and delete ranges with their loop settings. Choose Idle, Walk or Jump once instead of retyping endpoints for each preview or export.', 'Ranges survive Undo, autosave and reopening. They use fixed frame numbers; shortening a timeline never silently clamps an exported range.'] },

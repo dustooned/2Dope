@@ -325,7 +325,7 @@ export class BrushLibrary {
     this.cat = lastSet ?? 'mine';
     this.render();
     const bits = [round ? `${round} with the round tip` : '', grained ? `${grained} with their grain` : '', failed ? `${failed} tip or grain image${failed === 1 ? '' : 's'} could not be read` : '', full ? 'My brushes is full' : ''].filter(Boolean);
-    this.app.onNotice?.(`${added} brush${added === 1 ? '' : 'es'} added to My brushes${bits.length ? ` (${bits.join(', ')})` : ''}. Close to the originals, not identical: wet mixing and dual brushes are not carried over.`);
+    this.app.onNotice?.(`${added} brush${added === 1 ? '' : 'es'} added to My brushes${bits.length ? ` (${bits.join(', ')})` : ''}. Imported settings are approximate; Procreate wet rendering is not reproduced. Try Watercolor → Carry wet paint for reactive colour pickup. Combined brushes use Normal layering.`);
   }
 
   private add(b: BrushSettings, into: BrushCategory = this.sets.sets.some((s) => s.id === this.cat) ? this.cat : 'mine'): void {

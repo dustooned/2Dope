@@ -1,4 +1,5 @@
 import { anySelected, maskCanvas } from './clip';
+import { WetReservoir, WetSource } from './wet';
 import { symmetryCopies } from '../core/adjust';
 import type { StrokeRecord } from '../core/stroke';
 import { dualSettings, type BrushSettings } from '../core/brush';
@@ -407,6 +408,8 @@ export class RasterEngine {
   private dabIndex = 0;
   /** Wet mix: the canvas as the stroke began (the colour the brush picks up). */
   private pullFrom: Uint8ClampedArray | null = null;
+  private wetSource: WetSource | null = null;
+  private wetPaths = new Map<number, { reservoir: WetReservoir; x: number; y: number }>();
   private paper: CanvasPattern | null = null;
   private shadePaper: CanvasPattern | null = null;
   /** The brush grain: strength, strength at the firmest press, and how much it rolls with the stroke. */
@@ -553,8 +556,11 @@ export class RasterEngine {
     this.strokeColour = color;
     this.dabIndex = 0;
     const pull = record.tool === 'eraser' ? 0 : (b.wetPull ?? 0);
-    this.dabColour = (varies && !b.strokeColor) || pull > 0;
-    this.pullFrom = pull > 0 ? ctx2d(this.target).getImageData(0, 0, this.width, this.height).data : null;
+    const live = record.tool !== 'eraser' && b.wetLive === true;
+    this.dabColour = (varies && !b.strokeColor) || pull > 0 || live;
+    this.pullFrom = pull > 0 && !live ? ctx2d(this.target).getImageData(0, 0, this.width, this.height).data : null;
+    this.wetSource = live ? new WetSource(ctx2d(this.target), this.width, this.height, this.clipMask) : null;
+    this.wetPaths.clear();
     const scratch = ctx2d(this.scratch);
     const height = b.grainMode === 'height' ? b.grain : undefined;
     // a boiling grain moves with the frame the stroke is painted on (fixed: no shift)
@@ -618,7 +624,10 @@ export class RasterEngine {
     if (!this.tip || !this.shadeTip) return;
     const rec = this.record!;
     const b = rec.brush;
-    for (const d of mirrored(dabs, this.record)) {
+    const copies = rec.sym && rec.sym.mode !== 'off' ? symmetryCopies(rec.sym.mode,rec.sym.cx,rec.sym.cy,0,0,0).length : 1;
+    let copyIndex=0;
+    for (let d of mirrored(dabs, this.record)) {
+      const pathIndex=copyIndex++ % copies;
       let tip = this.tip;
       if (this.dabColour) {
         const i = ++this.dabIndex;
@@ -630,6 +639,16 @@ export class RasterEngine {
           const k = (y * this.width + x) * 4;
           const a = src[k + 3]! / 255;
           if (a > 0) c = mixColor(c, [src[k]!, src[k + 1]!, src[k + 2]!], (b.wetPull ?? 0) * a);
+        }
+        if (this.wetSource) {
+          const old=this.wetPaths.get(pathIndex);
+          const reservoir=old?.reservoir ?? new WetReservoir(this.strokeColour,b.wetLoad ?? 1,b.wetWater ?? 0,b.wetPull ?? 0);
+          const travel=old ? Math.hypot(d.x-old.x,d.y-old.y)/Math.max(1,d.size) : .15;
+          const sample=this.wetSource.sample(d.x,d.y,Math.min(32,d.size*.2));
+          const wet=reservoir.step(sample.rgb,sample.alpha,travel);
+          this.wetPaths.set(pathIndex,{reservoir,x:d.x,y:d.y});
+          c=b.strokeColor ? wet.color : jitterColor(wet.color,{hue:b.hueJitter ?? 0,sat:b.satJitter ?? 0,bright:b.brightJitter ?? 0},hash01(rec.seed,i,81),hash01(rec.seed,i,82),hash01(rec.seed,i,83));
+          d={...d,alpha:d.alpha*wet.alpha};
         }
         tip = this.tipIn(c);
       }
@@ -934,6 +953,8 @@ export class RasterEngine {
     this.hasDual = false;
     this.paper = this.shadePaper = null;
     this.pullFrom = null;
+    this.wetSource = null;
+    this.wetPaths.clear();
     this.bctx.clearRect(0, 0, this.width, this.height);
     this.sctx.clearRect(0, 0, this.width, this.height);
   }

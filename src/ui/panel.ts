@@ -27,7 +27,7 @@ interface SliderDef {
 const SECTIONS: {
   title: string;
   sliders: SliderDef[];
-  toggles?: { key: 'followDirection' | 'pulledString' | 'antiAlias' | 'strokeColor'; label: string }[];
+  toggles?: { key: 'followDirection' | 'pulledString' | 'antiAlias' | 'strokeColor' | 'wetLive'; label: string }[];
   dyn?: DynKey[];
   tilt?: boolean;
 }[] = [
@@ -58,9 +58,17 @@ const SECTIONS: {
       { key: 'hueJitter', label: 'Hue jitter', min: 0, max: 1, step: 0.01 },
       { key: 'satJitter', label: 'Saturation jitter', min: 0, max: 1, step: 0.01 },
       { key: 'brightJitter', label: 'Brightness jitter', min: 0, max: 1, step: 0.01 },
-      { key: 'wetPull', label: 'Wet mix: pull', min: 0, max: 1, step: 0.01 },
     ],
     toggles: [{ key: 'strokeColor', label: 'Vary once per stroke (not every dab)' }],
+  },
+  {
+    title: 'Watercolor',
+    sliders: [
+      { key: 'wetPull', label: 'Mixing', min: 0, max: 1, step: .01 },
+      { key: 'wetWater', label: 'Water', min: 0, max: 1, step: .01 },
+      { key: 'wetLoad', label: 'Paint load', min: 0, max: 1, step: .01 },
+    ],
+    toggles: [{ key: 'wetLive', label: 'Carry wet paint along the stroke' }],
   },
   {
     title: 'Tilt shading',
@@ -165,8 +173,8 @@ export function buildPanel(app: App, root: HTMLElement): void {
         if(def.key==='spacing')input.max=app.tool==='pen' && app.brush.vectorStyle?.mode==='stamp'?'4':String(def.max);
         // pixel brushes scatter further (up to 8 dab sizes); styled vector stamps stop at 2
         if(def.key==='scatter')input.max=app.brush.vectorStyle?'2':'8';
-        input.value = String(app.brush[def.key] ?? 0);
-        out.textContent = fmt(app.brush[def.key] ?? 0, def.step, def.unit);
+        input.value = String(app.brush[def.key] ?? (def.key === 'wetLoad' ? 1 : 0));
+        out.textContent = fmt(app.brush[def.key] ?? (def.key === 'wetLoad' ? 1 : 0), def.step, def.unit);
       };
       input.addEventListener('input', () => {
         (app.brush[def.key] as number) = Number(input.value);

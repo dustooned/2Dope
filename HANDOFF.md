@@ -1,5 +1,48 @@
 # 2Dope maintenance handoff
 
+## First carried-watercolor pass (2026-12-11, release checkpoint)
+
+Checkpoint `b734647` commits the sheets, studio tags, multi-clip export and static
+wet-brush study below. The user authorized committing and pushing all pending
+work; the next release includes that checkpoint and this wet-brush pass. Confirm
+the resulting Pages run before reporting it live.
+
+New customizable Watercolor preset and Brush settings → Watercolor controls:
+Mixing (existing wetPull), Water, Paint load, Carry wet paint along the stroke.
+`wetLive === true` opts future raster strokes into a small pigment reservoir;
+legacy brushes/strokes retain the original wet-pull path. Water reduces deposit,
+load sets starting pigment and depletion distance; pickup carries colour off a
+painted patch into empty areas. Symmetry copies have separate reservoirs; jitter
+remains seeded. Eraser ignores these settings. Source sampling respects selection.
+
+`brush/wet.ts` holds the deterministic reservoir and source sampler. The source
+is the active paint plane as the stroke began (unchanged until commit), NOT the
+combined document or newly laid dabs. Source tiles are fetched lazily, 64×64 px,
+at most 64 tiles / 1 MiB retained. Nine footprint samples per dab; radius capped
+at 32 px. No full-page read at pen-down in the opt-in path. The stroke still uses
+existing raster buffers and commit/Undo snapshots. This models carried pigment,
+not spreading water, drying, native Procreate accumulation, or full wet simulation.
+
+Brush extras are bounded/sanitized for native/project and personal brush saves;
+optional additive fields, no migration or schema bump. Older readers ignore the
+new fields and may render the old appearance. Existing imported presets are NOT
+silently reinterpreted. Users may enable the new response and tune by eye. The
+import notice now accurately describes approximate wet modes and Normal dual
+layering. The 40 unknown corpus keys/missing bundled images remain unresolved.
+
+Changed: `brush/raster.ts`, new `brush/wet.ts` and unit/browser fixtures,
+`core/brush.ts`, `ui/panel.ts`, `ui/brushlib.ts`, manual/UPDATES and format docs.
+Checks: normal unit suite 147 files / 1205 passed, 1 skipped; browser wetbrush 8,
+brushperformance 18, brushfeel 24, brushcontrols 26, brushprefs-responsive 21.
+Wet checks cover pigment transport vs legacy, batch independence, mirrored paths,
+selection pickup/deposition, eraser invariance, commit snapshot restoration,
+native roundtrip, panel editing and bounded reads. Short 1080p stroke measured
+3–6 ms on desktop, three tile reads (16 KiB each), zero pen-down reads; this is
+not a physical iPad performance result. Final production build passed after
+the last source change, with existing chunk/import warnings. Physical Pencil feel and same-brush Procreate comparison
+remain pending. This section records the verified work included in the release;
+commit/push and Pages completion are reported separately in the publishing chat.
+
 ## Model sheets, concept boards and studio tags (2026-12-11, local)
 
 New → Draw & Paint adds Character Model Sheet (main pose, expressions, details,
