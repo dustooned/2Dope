@@ -41,6 +41,16 @@ describe('atomic hand-in bundles', () => {
     await expect(queue.archive(false, new AbortController().signal)).rejects.toThrow('incomplete'); fail = false; const zip = await queue.run(new AbortController().signal, () => {});
     expect(calls).toEqual(['video', 'poster', 'gif', 'gif', 'project']); const files = await readZip(new Uint8Array(await zip.arrayBuffer())); expect(files.size).toBe(5); const manifest = JSON.parse(new TextDecoder().decode(files.get('manifest.json'))); expect(manifest.complete).toBe(true); expect(manifest.gif.seconds).toBe(6); expect(manifest.range).toEqual({ start: 25, end: 240 });
   });
+  it('names files from a hand-in preset and records assignment progress in the manifest', async () => {
+    const assignment = { id: 'sample-bouncing-ball', title: 'Bouncing ball', done: 1, total: 2, open: ['Play it back'] };
+    const p = planBundle(project, { ...options, outputs: ['project'], name: 'Mika-Bouncing-ball', assignment }, false);
+    expect(p.name).toBe('Mika-Bouncing-ball');
+    const files = await readZip(new Uint8Array(await (await new BundleQueue(p, async step => new Blob([step])).run(new AbortController().signal, () => {})).arrayBuffer()));
+    const manifest = JSON.parse(new TextDecoder().decode(files.get('manifest.json')));
+    expect(manifest).toMatchObject({ files: ['Mika-Bouncing-ball-project.2dope'], assignment });
+    expect(planBundle(project, { ...options, name: '   ' }, false).name).toBe('Student-shot');
+    expect(plan()).not.toHaveProperty('assignment');
+  });
   it('tracks only selected files in partial saves and retries', async () => {
     const calls: BundleStep[] = [], signal = new AbortController().signal;
     let fail = true;

@@ -1,6 +1,6 @@
 # Assignment templates and teacher authoring: plan (2026-12-11)
 
-Status: **Phase A built** (2026-12-11, see HANDOFF). Phases B–E are proposed and not approved.
+Status: **Phases A and B built** (2026-12-11, see HANDOFF). Phases C–E are proposed and not approved.
 
 ## Goal
 

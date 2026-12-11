@@ -4,6 +4,15 @@ import { BUNDLE_STEPS, planBundle, prepareBundle, type BundleOptions, type Bundl
 import { videoSupport } from '../io/exportvideo';
 import { elText as el } from './dom';
 import { openModal } from './modal';
+import { assignmentProgress, handInName } from '../core/assignment';
+
+/** Shared with Share's hand-in corner stamp: the student's name and class stay on this device. */
+const STAMP_KEY = '2dope.share.stamp';
+function readStamp(): { on: boolean; name: string; klass: string } {
+  try { const v = JSON.parse(localStorage.getItem(STAMP_KEY) ?? 'null') as Record<string, unknown> | null; return { on: v?.on === true, name: typeof v?.name === 'string' ? v.name.slice(0, 50) : '', klass: typeof v?.klass === 'string' ? v.klass.slice(0, 50) : '' }; }
+  catch { return { on: false, name: '', klass: '' }; }
+}
+function writeStamp(patch: Partial<{ name: string; klass: string }>): void { try { localStorage.setItem(STAMP_KEY, JSON.stringify({ ...readStamp(), ...patch })); } catch { /* the name still applies to this bundle */ } }
 
 const labels: Record<BundleStep | 'zip', string> = { video: 'MP4 video with sound', poster: 'Transparent PNG poster', gif: 'Looping GIF excerpt', project: 'Editable .2dope project', zip: 'Package ZIP' };
 export class BundleUI {
@@ -19,11 +28,32 @@ export class BundleUI {
     const start = el('input'), end = el('input'); for (const n of [start, end]) { n.type = 'number'; n.min = '1'; n.max = String(compLength(comp, project.comps)); }
     start.value = String((comp.playbackRange?.start ?? 0) + 1); end.value = String(comp.playbackRange?.end ?? compLength(comp, project.comps)); field('Bundle start frame', start); field('Bundle end frame', end);
     const quality = el('select'); quality.append(new Option('Fit 1080p · High', 'high'), new Option('Fit 720p · Standard', 'small')); field('Video and poster size', quality);
+    const assignment = project.assignment, preset = assignment?.handIn;
+    // An assignment's hand-in preset chooses the files and names them; every choice stays editable.
+    const ready = el('section'); ready.className = 'bundle-assignment'; ready.hidden = !assignment;
+    const student = el('input'), klass = el('input'), stamp = readStamp(), fileName = el('p');
+    fileName.className = 'hint bundle-file-name';
+    if (assignment) {
+      const { done, total } = assignmentProgress(assignment), open = assignment.checklist.filter(i => !i.done);
+      const heading = el('h3', `Assignment: ${assignment.title}`);
+      const state = el('p', total === 0 ? 'This assignment has no checklist.' : open.length ? `Ready to hand in? ${done} of ${total} steps are ticked. You can still hand in now.` : `Every step is ticked (${done} of ${total}).`);
+      state.className = 'bundle-ready'; state.setAttribute('role', 'status'); ready.append(heading, state);
+      if (open.length) { const list = el('ul'); list.className = 'bundle-open-steps'; list.setAttribute('aria-label', 'Steps not ticked yet'); for (const i of open) list.append(el('li', i.text)); ready.append(list); }
+      for (const [n, value, max, hint] of [[student, stamp.name, '50', 'Your name'], [klass, stamp.klass, '50', 'Class (optional)']] as const) { n.type = 'text'; n.maxLength = Number(max); n.placeholder = hint; n.value = value; n.autocomplete = 'off'; }
+    }
     const checks = new Map(BUNDLE_STEPS.map(step => {
-      const checkbox = el('input'); checkbox.type = 'checkbox'; checkbox.checked = true;
+      const checkbox = el('input'); checkbox.type = 'checkbox'; checkbox.checked = preset ? preset.outputs.includes(step) : true;
       field(step === 'project' ? 'Include editable project' : labels[step], checkbox).className = 'creation-check';
       return [step, checkbox] as const;
     }));
+    if (assignment) {
+      field('Your name', student); if (preset?.name.includes('{class}')) field('Class', klass);
+      form.append(fileName);
+    }
+    const baseName = () => assignment ? handInName(preset?.name ?? '{student}-{title}', { student: student.value, klass: klass.value, title: assignment.title, project: project.name }) : undefined;
+    const showName = () => { const n = baseName(); fileName.textContent = n ? `Files are named ${n}-…  (ZIP: ${n}-hand-in.zip)` : ''; };
+    student.addEventListener('input', () => writeStamp({ name: student.value })); klass.addEventListener('input', () => writeStamp({ klass: klass.value }));
+    showName();
     const summary = el('p'); summary.className = 'hint';
     const steps = el('ol'); steps.className = 'bundle-steps'; steps.hidden = true; steps.setAttribute('aria-label', 'Bundle file progress');
     const progress = el('progress'); progress.max = 1; progress.value = 0; progress.hidden = true; progress.setAttribute('aria-label', 'Making bundle');
@@ -32,22 +62,24 @@ export class BundleUI {
     // make, partial and download keep their own handlers below; returning false stops them closing the dialog.
     const keep = () => false;
     const modal = openModal<'close' | 'partial' | 'make' | 'download' | 'closed'>({
-      title: 'Hand-in bundle', ariaLabel: 'Hand-in bundle', className: 'creation-dialog bundle-dialog', bodyClass: null, content: [form, summary, steps, progress, status, formats], footer: 'footer', cancelId: 'close', ownKeys: true,
+      title: 'Hand-in bundle', ariaLabel: 'Hand-in bundle', className: 'creation-dialog bundle-dialog', bodyClass: null, content: [ready, form, summary, steps, progress, status, formats], footer: 'footer', cancelId: 'close', ownKeys: true,
       actions: [{ id: 'close', label: 'Close' }, { id: 'partial', label: 'Save completed files', run: keep }, { id: 'make', label: 'Make bundle', primary: true, run: keep }, { id: 'download', label: 'Save bundle ZIP', primary: true, run: keep }],
-      onClose: () => { closed = true; serial++; controller?.abort(); if (!busy) session?.dispose(); ready = null; this.cleanup = null; if (opener?.isConnected) opener.focus(); },
+      onClose: () => { closed = true; serial++; controller?.abort(); if (!busy) session?.dispose(); zip = null; this.cleanup = null; if (opener?.isConnected) opener.focus(); },
     });
     const { make, partial, download } = modal.buttons; partial.hidden = download.hidden = true;
-    let session: BundleSession | null = null, controller: AbortController | null = null, busy = false, closed = false, serial = 0, ready: Blob | null = null;
+    let session: BundleSession | null = null, controller: AbortController | null = null, busy = false, closed = false, serial = 0, zip: Blob | null = null;
     const outputs = () => BUNDLE_STEPS.filter(step => checks.get(step)?.checked);
-    const options = (): BundleOptions => ({ comp: comp.id, start: Number(start.value) - 1, end: Number(end.value), poster, outputs: outputs(), video: { format: 'mp4', size: quality.value === 'small' ? '720p' : '1080p', quality: quality.value === 'small' ? 'standard' : 'high', background: 'white' } });
+    const options = (): BundleOptions => ({ comp: comp.id, start: Number(start.value) - 1, end: Number(end.value), poster, outputs: outputs(), video: { format: 'mp4', size: quality.value === 'small' ? '720p' : '1080p', quality: quality.value === 'small' ? 'standard' : 'high', background: 'white' },
+      ...(assignment ? { name: baseName(), assignment: { id: assignment.id, title: assignment.title, ...assignmentProgress(assignment), open: assignment.checklist.filter(i => !i.done).map(i => i.text) } } : {}) });
     const syncControls = () => {
       const selected = outputs();
       for (const checkbox of checks.values()) checkbox.disabled = busy;
+      student.disabled = klass.disabled = busy;
       start.disabled = end.disabled = busy || !selected.some(step => step !== 'project');
       quality.disabled = busy || (!selected.includes('video') && !selected.includes('poster'));
       formats.disabled = busy;
     };
-    const reset = () => { session?.dispose(); session = null; ready = null; partial.hidden = download.hidden = steps.hidden = true; make.hidden = false; };
+    const reset = () => { session?.dispose(); session = null; zip = null; partial.hidden = download.hidden = steps.hidden = true; make.hidden = false; };
     const showSteps = (active?: string) => {
       steps.replaceChildren(); steps.hidden = false;
       for (const step of session?.queue.plan.steps ?? outputs()) {
@@ -76,13 +108,13 @@ export class BundleUI {
     };
     const save = (blob: Blob, incomplete = false) => { const url = URL.createObjectURL(blob), a = el('a'); a.href = url; a.download = `${session?.queue.plan.name ?? '2Dope'}-${incomplete ? 'incomplete-' : ''}hand-in.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); };
     make.onclick = () => void (async () => {
-      if (busy) { controller?.abort(); return; } busy = true; serial++; controller = new AbortController(); const signal = controller.signal; syncControls(); make.textContent = 'Cancel making'; make.disabled = false; partial.hidden = true; progress.value = 0; progress.hidden = false; ready = null; showSteps();
+      if (busy) { controller?.abort(); return; } busy = true; serial++; controller = new AbortController(); const signal = controller.signal; syncControls(); make.textContent = 'Cancel making'; make.disabled = false; partial.hidden = true; progress.value = 0; progress.hidden = false; zip = null; showSteps();
       try {
         if (app.project !== project) throw new Error('The project changed. Reopen Hand-in bundle.');
         status.textContent = 'Freezing the project…'; session ??= await (this.deps.prepare ?? prepareBundle)(project, options(), app.device.lite, app.device.limits.budget, k => app.assets(k), signal);
         if (closed) return;
         signal.throwIfAborted();
-        ready = await session.queue.run(signal, p => { if (closed) return; progress.value = p.total ? p.done / p.total : 0; status.textContent = `${labels[p.step]} · ${p.done} / ${p.total}`; showSteps(p.step); });
+        zip = await session.queue.run(signal, p => { if (closed) return; progress.value = p.total ? p.done / p.total : 0; status.textContent = `${labels[p.step]} · ${p.done} / ${p.total}`; showSteps(p.step); });
         if (closed) return;
         signal.throwIfAborted(); status.textContent = 'All files are ready. Save the complete bundle ZIP.'; make.hidden = true; download.hidden = false; showSteps();
       } catch (e) {
@@ -98,8 +130,8 @@ export class BundleUI {
       catch (e) { if (!closed) status.textContent = signal.aborted ? 'Cancelled. Nothing downloaded.' : (e as Error).message; }
       finally { busy = false; controller = null; if (closed) session?.dispose(); else { syncControls(); partial.disabled = false; make.textContent = 'Retry failed step'; } }
     })();
-    download.onclick = () => { if (ready) save(ready); }; formats.onclick = () => { if (!busy) { this.close(); this.otherFormats(); } };
-    form.oninput = () => { if (!busy) { reset(); void inspect(); } };
+    download.onclick = () => { if (zip) save(zip); }; formats.onclick = () => { if (!busy) { this.close(); this.otherFormats(); } };
+    form.oninput = () => { if (!busy) { showName(); reset(); void inspect(); } };
     this.cleanup = () => modal.close('closed');
     void inspect();
   }

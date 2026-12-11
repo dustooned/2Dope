@@ -6853,3 +6853,9 @@ body.studio-space.studio-short.studio-tools-open #stage[data-tool-dock]>.bub-too
 @media(prefers-reduced-motion:reduce) {.assignment-panel,.assignment-list label,.assignment-bar span {animation:none!important;transition:none!important;}}
 .reduce-motion :is(.assignment-panel,.assignment-list label,.assignment-bar span) {animation:none!important;transition:none!important;}
 body.ui-hidden .assignment-entry,body.presenting .assignment-entry,body.gallery-open .assignment-panel,body.share-open .assignment-panel {display:none!important;}
+.bundle-assignment {display:flex;flex-direction:column;gap:6px;padding:12px 14px;margin-bottom:10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 12%,transparent);}
+.bundle-assignment[hidden] {display:none;}
+.bundle-assignment h3 {margin:0;font-size:15px;}
+.bundle-assignment .bundle-ready {margin:0;font-size:13px;}
+.bundle-open-steps {margin:0;padding-left:20px;font-size:13px;opacity:.85;}
+.bundle-file-name {grid-column:1/-1;margin:0;overflow-wrap:anywhere;}

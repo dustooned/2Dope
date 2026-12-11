@@ -15,8 +15,11 @@ Visibility and open controls are session view state, not stored document changes
 
 `assignment` is optional version-1 metadata: `id` (1–64 of `[A-Za-z0-9_-]`), `title`
 (1–80 chars, required), `brief` (≤1200), `firstAction` (≤140), `checklist` (≤12 items of
-`{id, text ≤140, done}`, unique ids, empty text dropped) and `started` (the first-open
-card was dismissed). Invalid or unknown versions are ignored. Ticks and `started` are
+`{id, text ≤140, done}`, unique ids, empty text dropped), `started` (the first-open
+card was dismissed) and optional `handIn` `{outputs, name}`: outputs are a non-empty subset
+of video/poster/gif/project kept in that order; `name` (≤80) is a file-name pattern using
+`{student}`, `{class}`, `{title}`, `{project}` and `{date}` (default `{student}-{title}`).
+The student's name and class are not stored in the project; they stay on the device. Invalid or unknown versions are ignored. Ticks and `started` are
 metadata outside artwork History and do not raise the schema minimum; older readers
 may drop the field on resave. A ticked item makes an otherwise blank project count as
 content. It never restricts tools or exports.
@@ -296,6 +299,9 @@ frame, video dimensions, GIF excerpt range/duration/dimensions/loop/audio flag) 
 selection. Partial saves have `complete:false`, list the missing selected steps, and include
 `incomplete` in the ZIP filename. The editable project is a standalone archive with all referenced assets;
 its original main-comp identity is retained even when an asset is the chosen export shot.
+When the project has an assignment, the file prefix comes from its hand-in name pattern and an
+`assignment` object `{id,title,done,total,open}` records checklist progress (open = unticked step
+texts). Unticked steps never block a bundle.
 
 One immutable archive capture supplies every member. Video timestamps start at zero while its
 picture and sound use the selected absolute comp range; GIF samples the same original clock.

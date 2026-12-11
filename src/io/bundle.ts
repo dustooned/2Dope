@@ -21,9 +21,13 @@ import { writeZip } from './zip';
 
 export type BundleStep = 'video' | 'poster' | 'gif' | 'project';
 export const BUNDLE_STEPS: readonly BundleStep[] = ['video', 'poster', 'gif', 'project'];
-export interface BundleOptions { comp?: string; start: number; end: number; poster: number; outputs: readonly BundleStep[]; video: VideoOptions }
+/** What the manifest records about the project's assignment when one is handed in. */
+export interface BundleAssignment { id: string; title: string; done: number; total: number; open: string[] }
+export interface BundleOptions { comp?: string; start: number; end: number; poster: number; outputs: readonly BundleStep[]; video: VideoOptions;
+  /** Base name for the ZIP and every file in it; defaults to the project name. */
+  name?: string; assignment?: BundleAssignment }
 export interface BundlePlan {
-  name: string; comp: string; start: number; end: number; fps: number; frames: number; duration: number; cap: number;
+  name: string; comp: string; start: number; end: number; fps: number; frames: number; duration: number; cap: number; assignment?: BundleAssignment;
   steps: readonly BundleStep[];
   video: VideoPlan | null;
   poster: { frame: number; width: number; height: number } | null;
@@ -51,7 +55,7 @@ export function planBundle(project: Project, options: BundleOptions, lite: boole
   }
   const gifEnd = Math.min(end, start + Math.max(1, Math.floor(comp.fps * 6)));
   const gif = steps.includes('gif') ? planGif(scope, lite, { start, end: gifEnd }) : null;
-  return { name: sanitizeName(project.name), comp: comp.id, start, end, fps: comp.fps, frames: end - start,
+  return { name: sanitizeName(options.name?.trim() ? options.name : project.name), ...(options.assignment ? { assignment: structuredClone(options.assignment) } : {}), comp: comp.id, start, end, fps: comp.fps, frames: end - start,
     duration: (end - start) / comp.fps, cap: (lite ? 64 : 256) * 1024 * 1024, steps, video, poster, gif };
 }
 export type BundleWriter = (step: BundleStep, signal: AbortSignal, progress: (done: number, total: number) => void) => Promise<Blob>;
@@ -86,7 +90,7 @@ export class BundleQueue {
   }
   async archive(incomplete: boolean, signal: AbortSignal): Promise<Blob> {
     check(signal); if (incomplete && this.running) throw new Error('Finish or cancel the current bundle step before saving completed files.');
-    const { steps, video, poster, gif, fps, start, end, duration } = this.plan;
+    const { steps, video, poster, gif, fps, start, end, duration, assignment } = this.plan;
     const missing = steps.filter(step => !this.completed.has(step));
     if (!this.completed.size || !incomplete && missing.length) throw new Error('The bundle is incomplete. Retry the failed step or explicitly save completed files.');
     this.requireSpace([...this.completed.values()].reduce((n, b) => n + b.size, 0));
@@ -98,6 +102,7 @@ export class BundleQueue {
       ...(poster && { posterFrame: poster.frame + 1 }),
       ...(video && { video: { width: video.width, height: video.height } }),
       ...(gif && { gif: { start: gif.start + 1, end: gif.start + gif.frames, seconds: gif.duration, width: gif.width, height: gif.height, loop: 'forever', audio: false } }),
+      ...(assignment && { assignment }),
       files: files.map(f => f.name), missing,
     };
     files.push({ name: 'manifest.json', data: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) }); check(signal);

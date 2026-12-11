@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSIGNMENT_LIMITS, assignmentProgress, readAssignment, sampleAssignment } from './assignment';
+import { ASSIGNMENT_LIMITS, assignmentProgress, handInName, readAssignment, readHandIn, sampleAssignment } from './assignment';
 
 describe('assignment', () => {
   it('rejects missing, wrong-version and untitled data', () => {
@@ -31,5 +31,23 @@ describe('assignment', () => {
     expect(sampleAssignment('bouncing-ball')!.checklist[0]!.done).toBe(false);
     expect(sampleAssignment('empty')).toBeUndefined();
     expect(sampleAssignment('toString')).toBeUndefined();
+  });
+  it('reads a hand-in preset in bundle order and drops unknown or empty outputs', () => {
+    expect(readHandIn({ outputs: ['project', 'nope', 'video', 'video'], name: '' })).toEqual({ outputs: ['video', 'project'], name: '{student}-{title}' });
+    expect(readHandIn({ outputs: ['zip'] })).toBeUndefined();
+    expect(readHandIn('video')).toBeUndefined();
+    const a = readAssignment({ version: 1, id: 'a', title: 'T', handIn: { outputs: [] } })!;
+    expect(a).not.toHaveProperty('handIn');
+    for (const id of ['character-model-sheet', 'bouncing-ball', 'six-panel-board']) expect(sampleAssignment(id)!.handIn!.outputs.length).toBeGreaterThan(0);
+  });
+  it('builds safe hand-in names and drops missing parts with their separators', () => {
+    const date = new Date(2026, 11, 11);
+    expect(handInName('{student}-{title}', { student: 'Mika Ō\'Neil', title: 'Bouncing ball!', date })).toBe('Mika-ONeil-Bouncing-ball');
+    expect(handInName('{student}-{title}', { student: '  ', title: 'Bouncing ball' })).toBe('Bouncing-ball');
+    expect(handInName('{class}_{student}_{date}', { student: 'Ana', date })).toBe('Ana_2026-12-11');
+    expect(handInName('../{student}/..', { student: 'A/B', project: 'P' })).toBe('AB');
+    expect(handInName('{student}', { student: '', project: 'My project' })).toBe('My-project');
+    expect(handInName('{student}', {})).toBe('hand-in');
+    expect(handInName('{title}', { title: 'x'.repeat(100) })).toHaveLength(60);
   });
 });

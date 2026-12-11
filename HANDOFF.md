@@ -1,10 +1,41 @@
 # 2Dope maintenance handoff
 
+## Assignment hand-in preset, Phase B (2026-12-11, pushed)
+
+Phase B of the assignment plan. Decision 1 taken as proposed: the student's name is per
+device, reusing Share's existing corner-stamp storage (`2dope.share.stamp`, name/class).
+Phases D (teacher authoring), C (template presets) and E (class packs) are not started.
+
+- `core/assignment.ts`: optional `handIn {outputs, name}` (outputs a non-empty subset of
+  video/poster/gif/project in bundle order; name pattern with {student} {class} {title}
+  {project} {date}, default `{student}-{title}`), `readHandIn`, `handInName` (accents folded,
+  unsafe characters removed, missing parts drop out with their separators, ≤60 chars,
+  falls back to the project name, then `hand-in`). Samples: model sheet poster+project,
+  bouncing ball video+gif+project, six-panel video (animatic)+project.
+- `io/bundle.ts`: `BundleOptions.name` and `.assignment`; plan name uses the name when given;
+  manifest gains `assignment {id,title,done,total,open}`.
+- `ui/bundle.ts`: for an assignment project, an "Assignment: …" block lists unticked steps
+  ("You can still hand in now"), outputs are preselected from the preset, a Your name field
+  (and Class when the pattern uses it) writes the shared stamp storage without touching its
+  other settings, and a live preview shows the file and ZIP names. Projects without an
+  assignment keep the previous dialog unchanged.
+- Changed sample checklist wording: Six-Panel Story now asks for the animatic MP4, because
+  the storyboard PDF is not a Hand-in bundle output. Adding a PDF step is a possible follow-up.
+- Manual paragraph, UPDATES entry, project-format notes (handIn field and manifest).
+
+Checks: unit tests for preset reading, name edge cases (accents, slashes, empty student,
+length) and bundle naming/manifest; npm test 151 files / 1219 passed, 1 skipped; npm run build
+passed (existing chunk warnings); git diff --check passed. Browser: assignment 13, assignment-responsive 52 (adds
+Hand-in preset/name/readiness and the no-assignment default), motionfinish 22 (real AAC
+bundle encoder), studio 5, classic 5, projectinterface 5, projectstarters 12 and
+touchspaces 6 passed. The dialog layout on a phone was checked only through the fixture,
+not by eye; a full ZIP was not made from an assignment project in a browser.
+
 ## Assignment card and checklist, Phase A (2026-12-11, pushed)
 
 Phase A of [docs/ASSIGNMENT-TEMPLATES-PLAN-2026-12-11.md](docs/ASSIGNMENT-TEMPLATES-PLAN-2026-12-11.md),
 built with the plan's proposed answers. Phases B (hand-in preset), D (teacher authoring),
-C (template presets) and E (class packs) are not started; decisions 1–5 remain open.
+C (template presets) and E (class packs) were not started at that point.
 
 - `core/assignment.ts`: optional version-1 `Project.assignment` (id, title, brief,
   firstAction, ≤12 checklist items, started), a bounded reader and three samples keyed by
