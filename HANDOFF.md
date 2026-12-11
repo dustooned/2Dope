@@ -1,5 +1,33 @@
 # 2Dope maintenance handoff
 
+## Saved named animation ranges (2026-12-10, local)
+
+Share → Sprite Sheet has Saved animation, Save/Update animation range, and Delete animation
+range. Each composition stores up to 64 uniquely named `{id,name,start,end,loop}` entries.
+Select a saved entry to load its name, fixed interval and loop into the existing explicit
+range controls for preview, sheet export or numbered frames. Editing fields changes the
+draft; Update writes it. Custom / unsaved allows a new entry. Saved ids survive renaming.
+Save/update/delete use App History commands and onDocChanged for autosave; export disables
+these editing buttons, and stale project/composition handlers refuse to write.
+
+`core/animationranges.ts` validates bounded lists/ids/names/endpoints. `core/comp.ts` adds
+optional per-comp metadata; `io/schema.ts` validates and copies it on save/load without a
+schema bump, following the additive-field policy. Older readers may discard it on resave.
+Timeline edits do not ripple endpoints: out-of-duration entries remain repairable and
+the existing explicit export planner refuses them, rather than silently clamping.
+Shared artwork graph copies use structured clones and retain the metadata.
+
+Changed: `app.ts`, `core/comp.ts`, new `core/animationranges.ts` and unit tests,
+`io/schema.ts`, `ui/share.ts`, manual/UPDATES and the format docs. Added animationranges
+browser fixture and responsive wrapper. Checks: 144 unit files passed (1196 tests,
+1 skipped), production build passed with existing chunk/import warnings, animationranges
+5, animationranges-responsive 15, outputsizing 10, outputsizing-responsive 30, sharekeyboard
+6 browser checks passed. Tests cover save/select, update/rename/delete, Undo/Redo, duplicate
+refusal, malformed/legacy archives, autosave reopen, selected-range ZIP contents, invalid
+trimmed intervals and phone/tablet/landscape widths. Physical iPad and GDevelop pilot pending.
+Uncommitted/unpublished. Previous numbered-frame and tile-preview work shipped as `5fd678f`
+through successful Pages run 280 before this slice began.
+
 ## One-clip numbered frames for GDevelop (2026-12-10, local)
 
 Share → Sprite Sheet → Sprite output adds GDevelop · numbered PNG frames. Use the

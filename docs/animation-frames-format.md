@@ -20,7 +20,8 @@ on every frame from the pivot. Center is a separate rotation point. See official
 Frames and sheet share rendering, resizing, residency, media readiness and cancellation.
 Frame export allocates one output cell rather than a whole sheet. Preflight bounds
 retained PNGs plus copies/ZIP against device limits; failure or cancellation returns no ZIP.
-No project format changes or saved named-range library are introduced.
+Saved named ranges are optional composition metadata; selecting one loads the interval,
+name and loop setting. The package still contains only one selected clip, not multiple clips.
 
 ## Editor pilot still required
 

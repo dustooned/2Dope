@@ -109,6 +109,7 @@ import type { ScriptPanel } from './core/script';
 import { renumberScenes } from './core/scenes';
 import { copyStoryPanels, identifyPanels, migrateStoryComp, storyId, storyShots } from './core/story';
 import { snapRotation, Viewport } from './view/viewport';
+import { saveAnimationRange as updatedAnimationRange, type AnimationRange } from './core/animationranges';
 
 const BRUSH_KEY = '2dope.m0.brush';
 const COLOR_KEY = '2dope.m0.color';
@@ -4159,6 +4160,27 @@ export class App {
     };
     this.history.push({ label: range ? 'Playback range' : 'Whole animation', do: () => apply(after), undo: () => apply(before) }, false);
     return true;
+  }
+
+  saveAnimationRange(compId: string, range: AnimationRange): boolean {
+    const comp = this.project.comps.get(compId); if (!comp || this.strokeActive || this.playing) return false;
+    try { return this.writeAnimationRanges(compId, updatedAnimationRange(comp.animationRanges ?? [], range, compLength(comp,this.project.comps)), 'Save animation range'); }
+    catch(e) { this.onNotice?.((e as Error).message); return false; }
+  }
+  deleteAnimationRange(compId: string, id: string): boolean {
+    const comp = this.project.comps.get(compId); if (!comp || this.strokeActive || this.playing) return false;
+    return this.writeAnimationRanges(compId,(comp.animationRanges ?? []).filter(r=>r.id!==id),'Delete animation range');
+  }
+  private writeAnimationRanges(compId: string, ranges: AnimationRange[], label: string): boolean {
+    const p = this.project, c = p.comps.get(compId)!;
+    const before = structuredClone(c.animationRanges ?? []), after = structuredClone(ranges);
+    if (JSON.stringify(before) === JSON.stringify(after)) return true;
+    const apply = (value: AnimationRange[]) => {
+      const target = p.comps.get(compId); if (!target) return;
+      if (value.length) target.animationRanges = structuredClone(value); else delete target.animationRanges;
+      this.onDocChanged(); this.onFrameChange();
+    };
+    this.history.push({ label, do:()=>apply(after), undo:()=>apply(before) },false); return true;
   }
 
   /** Name, rename or (name null) remove the marker on a comp frame: one Undo step. */

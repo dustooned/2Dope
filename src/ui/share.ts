@@ -139,6 +139,7 @@ export class ShareView {
   private spriteBackground = 'checker';
   private spriteGroundGuide = false;
   private tileRepeat = false;
+  private savedAnimation: { project: object; comp: string; id: string } | null = null;
   private previewKey = '';
   private previewProject: object | null = null;
   private targetProject: object | null = null;
@@ -671,6 +672,13 @@ export class ShareView {
         input.addEventListener('input', () => { this.spriteClock = null; change(input.value); void this.summary(); });
         row.append(el('span', {}, label), input); main.append(row); return input;
       };
+      const owner = this.app.project, comp = this.comp, ranges = comp.animationRanges ?? [];
+      if (this.savedAnimation?.project !== this.app.project || this.savedAnimation.comp !== comp.id || !ranges.some(r=>r.id===this.savedAnimation?.id)) this.savedAnimation = null;
+      select(main,'Saved animation',this.savedAnimation?.id ?? '',[['','Custom / unsaved'],...ranges.map(r=>[r.id,`${r.name} · ${r.start+1}–${r.end}`] as [string,string])],id=>{
+        const range = ranges.find(r=>r.id===id); this.savedAnimation = range ? { project:this.app.project,comp:comp.id,id } : null;
+        if (range) { this.sprite.name=range.name;this.sprite.start=range.start;this.sprite.end=range.end;this.sprite.loop=range.loop;this.sprite.range='explicit'; }
+        this.spriteClock=null;this.renderSide();this.side.querySelector<HTMLSelectElement>('[aria-label="Saved animation"]')?.focus();
+      });
       field('Animation name', this.sprite.name, 'text', v => { this.sprite.name = v; });
       select(main, 'Sprite output', this.sprite.delivery ?? 'sheet', [['sheet','Sprite sheet PNG + JSON'],['frames','GDevelop · numbered PNG frames']], v => { this.sprite.delivery = v as SpriteOptions['delivery']; this.spriteClock = null; this.renderSide(); this.side.querySelector<HTMLSelectElement>('[aria-label="Sprite output"]')?.focus(); });
       select(main, 'Frame range', this.sprite.range, [['all', 'Whole composition'], ['playback', 'Motion playback range'], ['explicit', 'Explicit frame range']], v => { if (v === 'explicit' && this.sprite.range !== 'explicit') { const c = this.comp, length = compLength(c, this.app.project.comps); const r = this.sprite.range === 'playback' ? playbackBounds(c.playbackRange, length) : { start: 0, end: length }; this.sprite.start = r.start; this.sprite.end = r.end; } this.sprite.range = v as SpriteOptions['range']; this.spriteClock = null; this.renderSide(); });
@@ -681,6 +689,20 @@ export class ShareView {
       if (this.sprite.delivery !== 'frames') field('Columns', String(this.sprite.columns), 'number', v => { this.sprite.columns = Number(v); }, '1', '256');
       select(main, 'Fixed pivot', this.sprite.pivot, [['center', 'Center'], ['bottom-center', 'Bottom-center']], v => { this.sprite.pivot = v as SpriteOptions['pivot']; });
       select(main, 'Loop', String(this.sprite.loop), [['true', 'Loop'], ['false', 'Play once']], v => { this.sprite.loop = v === 'true'; });
+      const rangeStatus = el('p'); rangeStatus.setAttribute('role','status');
+      const saveRange = el('button', {type:'button'}, this.savedAnimation ? 'Update animation range' : 'Save animation range');
+      saveRange.className='sprite-range-action';
+      saveRange.onclick=()=>{
+        if(this.app.project!==owner||this.comp.id!==comp.id){rangeStatus.textContent='Project changed. Reopen Share.';return;}
+        const length=compLength(comp,this.app.project.comps), interval=this.sprite.range==='all'?{start:0,end:length}:this.sprite.range==='playback'?playbackBounds(comp.playbackRange,length):this.sprite;
+        const id=this.savedAnimation?.id ?? crypto.randomUUID();
+        if (this.app.saveAnimationRange(comp.id,{id,name:this.sprite.name,start:interval.start,end:interval.end,loop:this.sprite.loop})) { this.savedAnimation={project:this.app.project,comp:comp.id,id};this.sprite.name=comp.animationRanges!.find(r=>r.id===id)!.name;this.sprite.range='explicit';this.sprite.start=interval.start;this.sprite.end=interval.end;this.spriteClock=null;this.renderSide();this.side.querySelector<HTMLSelectElement>('[aria-label="Saved animation"]')?.focus(); }
+        else rangeStatus.textContent='Could not save. Use a unique name and a valid range inside this composition.';
+      };
+      const removeRange=el('button',{type:'button'},'Delete animation range'); removeRange.disabled=!this.savedAnimation;
+      removeRange.className='sprite-range-action';
+      removeRange.onclick=()=>{if(this.app.project===owner&&this.comp.id===comp.id&&this.savedAnimation&&this.app.deleteAnimationRange(comp.id,this.savedAnimation.id)){this.savedAnimation=null;this.spriteClock=null;this.renderSide();this.side.querySelector<HTMLSelectElement>('[aria-label="Saved animation"]')?.focus();}};
+      main.append(saveRange,removeRange,rangeStatus,el('p',{class:'hint'},'Saved ranges keep fixed frame numbers and loop settings in this composition. Select one to load it; edit the fields and Update to save changes. Timeline edits do not move these endpoints.'));
       if (this.sprite.delivery !== 'frames') main.append(el('p', { class: 'hint' }, 'Transparent cells, left to right, then down. Each cell is resized separately from its original render. Every timeline tick gets a cell, including holds. Preview the selected range with Play. Save the ZIP for its PNG and JSON.'));
       if (this.sprite.delivery === 'frames') main.append(el('p', { class: 'hint' }, 'One named clip per ZIP: transparent numbered PNGs, clip.json and GDevelop import instructions. Set frame time, loop and Origin in GDevelop from those settings. This is not a native GDevelop project.'));
       main.append(el('canvas', { class: 'sprite-grid checker', width: '280', height: '160', 'aria-label': 'Sprite grid layout and fixed pivot' }));
@@ -938,7 +960,7 @@ export class ShareView {
     const go = s.querySelector<HTMLButtonElement>('.share-go')!;
     const controller = new AbortController();
     this.abort = controller;
-    s.querySelectorAll<HTMLButtonElement | HTMLSelectElement | HTMLInputElement>('.share-kinds button, select, input').forEach((e) => (e.disabled = true));
+    s.querySelectorAll<HTMLButtonElement | HTMLSelectElement | HTMLInputElement>('.share-kinds button, .sprite-range-action, select, input').forEach((e) => (e.disabled = true));
     go.textContent = 'Cancel';
     go.disabled = false;
     go.onclick = () => controller.abort();

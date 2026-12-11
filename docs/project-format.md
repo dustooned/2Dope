@@ -1,5 +1,14 @@
 # The .2dope project format (schemas 3–20)
 
+## Saved animation ranges (optional metadata)
+
+`CompFile.animationRanges` stores up to 64 `{id,name,start,end,loop}` entries.
+IDs and normalized, case-insensitive names are unique within one composition; names are
+1–60 characters. Start is zero-based, end-exclusive, with `0 <= start < end <= 1000000`.
+Ranges keep fixed frame positions through timeline edits; out-of-duration metadata is
+retained so the user can repair it, and export validation refuses it. This additive
+metadata does not raise the archive version; older readers may drop it on resave.
+
 ## Story panels and shots (schema 20, 2026-12-02)
 
 Board guide exposures have a stable `panelId` (allowed ID characters, at most 64 characters),

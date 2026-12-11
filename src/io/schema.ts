@@ -2,6 +2,7 @@ import { readVideo, VIDEO_MAX_SECONDS, VIDEO_PATH, type VideoSpec } from '../cor
 import { readPurpose, type ProjectPurpose } from '../core/projectstarter';
 import { migrateStoryComp } from '../core/story';
 import { MAX_MARKERS, markerName } from '../core/markers';
+import { readAnimationRanges, type AnimationRange } from '../core/animationranges';
 import { FORMAT10_EFFECTS, FORMAT12_EFFECTS, FORMAT14_EFFECTS, FORMAT15_EFFECTS, FORMAT16_EFFECTS, isPaperFinish, readEffectStyleOrigin, temporalEffect, type EffectStyleOrigin } from '../core/effects';
 import { readTitle, type TitleSpec } from '../core/title';
 import { readCaption, type CaptionSpec } from '../lettering/spec';
@@ -180,6 +181,7 @@ export interface LayerFile {
 }
 
 export interface CompFile {
+  animationRanges?: AnimationRange[];
   /** Optional preview loop, 0-based [start, end). */
   playbackRange?: { start: number; end: number };
   /** Named frames, in order (added without a schema bump). */
@@ -777,6 +779,11 @@ export function validateProjectFile(rawIn: unknown): ProjectFile {
     });
     for (const ly of layers) if (ly.parent && (!layerIds.has(ly.parent) || ly.parent === ly.id)) ly.parent = null;
     const bg = c.background;
+    let animationRanges: AnimationRange[] | undefined;
+    if (c.animationRanges !== undefined) {
+      try { animationRanges = readAnimationRanges(c.animationRanges); }
+      catch (e) { throw new SchemaError(`comp ${id}: ${(e as Error).message}`); }
+    }
     let playbackRange: CompFile['playbackRange'];
     if (c.playbackRange !== undefined) {
       if (!isObj(c.playbackRange)) throw new SchemaError(`comp ${id} playback range must be an interval`);
@@ -799,6 +806,7 @@ export function validateProjectFile(rawIn: unknown): ProjectFile {
     }
     comps[id] = {
       ...(playbackRange ? { playbackRange } : {}),
+      ...(animationRanges?.length ? { animationRanges } : {}),
       ...(markers?.length ? { markers } : {}),
       name: str(c.name ?? 'Comp', `comp ${id} name`),
       ...(c.asset === true ? { asset: true } : {}),
@@ -992,6 +1000,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
     out.set(id, {
       id,
       ...(c.playbackRange ? { playbackRange: { ...c.playbackRange } } : {}),
+      ...(c.animationRanges?.length ? { animationRanges: c.animationRanges.map(r => ({ ...r })) } : {}),
       ...(c.markers?.length ? { markers: c.markers.map((m) => ({ ...m })) } : {}),
       name: c.name,
       ...(c.asset ? { asset: true } : {}),
@@ -1014,6 +1023,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
 export function compFile(c: Comp): CompFile {
   const out: CompFile = {
     ...(c.playbackRange ? { playbackRange: { ...c.playbackRange } } : {}),
+    ...(c.animationRanges?.length ? { animationRanges: c.animationRanges.map(r => ({ ...r })) } : {}),
     ...(c.markers?.length ? { markers: c.markers.map((m) => ({ ...m })) } : {}),
     ...(c.asset ? { asset: true } : {}),
     name: c.name,

@@ -259,6 +259,8 @@ export interface NullLayer extends LayerBase {
 export type Layer = DrawingsLayer | CompLayer | CameraLayer | NullLayer;
 
 export interface Comp {
+  /** Saved export/preview intervals, fixed on this comp clock. Additive metadata. */
+  animationRanges?: import('./animationranges').AnimationRange[];
   /** Preview loop only; does not change duration, nested playback or exports. */
   playbackRange?: import('./playback').PlaybackRange;
   /** Named frames for the animator; never drawn or exported. */
