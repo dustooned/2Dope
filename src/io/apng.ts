@@ -1,7 +1,7 @@
 import { videoFramesReady } from '../view/videoframes';
 import { outputSize, sampling, type RasterOutput } from './outputsize';
 import { makeCanvas } from '../brush/raster';
-import { compLength, frameContent, exportComp } from '../core/comp';
+import { compLength, deliverySize, frameContent, exportComp } from '../core/comp';
 import type { Drawing, Project } from '../core/project';
 import { drawComp, releaseScratch } from '../view/composite';
 import { crc32 } from './zip';
@@ -24,13 +24,14 @@ export function planApng(project: Pick<Project, 'comp' | 'comps' | 'main'> & { a
   const comp = exportComp(project) ?? project.comp;
   const frames = compLength(comp, project.comps), fps = comp.fps;
   if (!Number.isInteger(frames) || frames < 1 || !Number.isFinite(fps) || fps < 1 || fps > 120) throw new Error('Invalid shot timing.');
-  const edge = opts.size > 0 ? opts.size : Math.max(comp.width, comp.height);
-  const scale = Math.min(1, edge / Math.max(comp.width, comp.height));
-  const { width, height } = outputSize(comp.width, comp.height, opts, scale, lite);
+  const frame = deliverySize(comp);
+  const edge = opts.size > 0 ? opts.size : Math.max(frame.width, frame.height);
+  const scale = Math.min(1, edge / Math.max(frame.width, frame.height));
+  const { width, height } = outputSize(frame.width, frame.height, opts, scale, lite);
   const maxBytes = (lite ? 48 : 128) * 1024 * 1024;
   // a rough worst case: about half a byte a pixel per distinct frame
   if (width * height * frames * 0.5 > maxBytes * 2) throw new Error('This animated PNG would be too large for this device. Choose a smaller size, or make a video.');
-  return { comp: comp.id, frames, fps, duration: frames / fps, width, height, scale, maxBytes };
+  return { comp: comp.id, frames, fps, duration: frames / fps, width, height, frame, scale, maxBytes };
 }
 
 interface Chunk { type: string; data: Uint8Array }
@@ -141,8 +142,8 @@ export async function exportApng(project: Project, opts: ApngOptions, lite: bool
           g.fillRect(0, 0, p.width, p.height);
         }
         sampling(g, opts.resampling);
-        g.setTransform(p.width / project.comps.get(p.comp)!.width, 0, 0, p.height / project.comps.get(p.comp)!.height, 0, 0);
-        drawComp(g, project, p.comp, frame, { backgrounds: true, export: true });
+        g.setTransform(p.width / p.frame.width, 0, 0, p.height / p.frame.height, 0, 0);
+        drawComp(g, project, p.comp, frame, { backgrounds: true, export: true, frame: p.frame });
         const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
         if (!blob) throw new Error('The browser could not make a PNG.');
         const png = new Uint8Array(await blob.arrayBuffer());

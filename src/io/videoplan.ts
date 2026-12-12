@@ -1,4 +1,4 @@
-import { compLength, exportComp } from '../core/comp';
+import { compLength, deliverySize, exportComp } from '../core/comp';
 import type { Project } from '../core/project';
 import { soundVoices } from './soundmix';
 
@@ -49,6 +49,8 @@ export interface VideoPlan {
   scale: number;
   x: number;
   y: number;
+  /** The frame the picture is drawn in (a camera box's window, or the page), before `scale`. */
+  frame: { width: number; height: number };
   bitrate: number;
   estimatedBytes: number;
   options: VideoOptions;
@@ -76,7 +78,9 @@ export function planVideo(project: Pick<Project, 'comps' | 'main' | 'comp'> & { 
   const fps = comp.fps;
   if (!Number.isInteger(frames) || frames < 1 || !Number.isFinite(fps) || fps < 1 || fps > 120)
     throw new Error('The shot has invalid timing.');
-  const sz = videoSize(comp.width, comp.height, options.size);
+  // a camera box delivers its window; otherwise the page
+  const frame = deliverySize(comp);
+  const sz = videoSize(frame.width, frame.height, options.size);
   const bitrate = Math.round(Math.max(500_000, Math.min(24_000_000, sz.width * sz.height * fps * (options.quality === 'high' ? 0.2 : 0.1))));
   const duration = frames / fps;
   // A conservative estimate; actual writes are independently capped by the encoder adapter.
@@ -84,5 +88,5 @@ export function planVideo(project: Pick<Project, 'comps' | 'main' | 'comp'> & { 
   const estimatedBytes = Math.ceil((bitrate + audioBitrate) * duration / 8 * 1.25) + 1024 * 1024;
   if (estimatedBytes > maxBytes)
     throw new Error('This video may be too large for an in-browser export. Choose a smaller size or Standard quality, or export a PNG sequence.');
-  return { comp: comp.id, frames, fps, duration, ...sz, bitrate, estimatedBytes, options };
+  return { comp: comp.id, frames, fps, duration, ...sz, frame, bitrate, estimatedBytes, options };
 }

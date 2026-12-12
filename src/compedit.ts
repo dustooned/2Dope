@@ -31,6 +31,11 @@ import {
   setParent,
   viewMatrix,
   worldMatrix,
+  readWindow,
+  MAX_WINDOW,
+  activeCamera,
+  type CameraLayer,
+  type CameraWindow,
   type Comp,
   type Layer,
   type Mat,
@@ -262,6 +267,10 @@ export class CompEditor {
   constructor(private readonly app: App) {}
 
   notice(text: string): void { this.app.onNotice?.(text); }
+  /** The playhead (comp frame), for overlays. */
+  get now(): number { return this.app.frame; }
+  /** The camera the stage is seen through right now, or null (not looking through, or no camera). */
+  lookingThrough(): CameraLayer | null { return this.throughCamera ? activeCamera(this.comp, this.app.frame, this.app.project.comps) : null; }
   redraw(): void { this.app.requestRender(); }
   /** A live (not yet undoable) change: redraw and refresh views. */
   liveChanged(): void { this.changedLive(); }
@@ -2179,7 +2188,12 @@ export class CompEditor {
       const [ax, ay] = valueAt(l.transform.anchor, this.frameOf(l));
       return { x: ax - NULL_HALF, y: ay - NULL_HALF, w: NULL_HALF * 2, h: NULL_HALF * 2 };
     }
-    if (l.kind === 'camera') return { x: 0, y: 0, w: this.comp.width, h: this.comp.height };
+    if (l.kind === 'camera') {
+      if (!l.win) return { x: 0, y: 0, w: this.comp.width, h: this.comp.height };
+      // a camera box: its window around the camera, shrunk by zoom (what the delivery shows)
+      const f = this.frameOf(l), [ax, ay] = valueAt(l.transform.anchor, f), z = Math.max(1, valueAt(l.zoom, f)) / 100;
+      return { x: ax - l.win.w / (2 * z), y: ay - l.win.h / (2 * z), w: l.win.w / z, h: l.win.h / z };
+    }
     const [ax, ay] = valueAt(l.transform.anchor, this.frameOf(l));
     return { x: ax - NULL_HALF, y: ay - NULL_HALF, w: NULL_HALF * 2, h: NULL_HALF * 2 };
   }
@@ -2342,6 +2356,10 @@ export class CompEditor {
         const cx = (Math.cos(rot) * dx - Math.sin(rot) * dy) / z;
         const cy = (Math.sin(rot) * dx + Math.cos(rot) * dy) / z;
         set('position', [pos[0] - cx, pos[1] - cy]);
+      } else if (g.kind === 'scale' && original.win && live.kind === 'camera') {
+        // a camera box's corner changes its window (the delivery size), keeping its shape
+        const k = Math.hypot(pt[0] - g.anchorComp[0], pt[1] - g.anchorComp[1]) / g.startDist;
+        live.win = scaledWindow(original.win, k);
       } else if (g.kind === 'scale') {
         set('zoom', Math.max(5, valueAt(original.zoom, f) * (Math.hypot(pt[0] - g.anchorComp[0], pt[1] - g.anchorComp[1]) / g.startDist)));
       } else {
@@ -2482,6 +2500,54 @@ export class CompEditor {
     return compLength(this.comp, this.app.project.comps);
   }
 
+  /**
+   * Give a camera a camera box (its window and delivery size in comp pixels) or take it away
+   * (null: the camera frames the page again). One undo step; false when nothing changed.
+   */
+  setCameraWindow(id: string, win: CameraWindow | null): boolean {
+    const l = this.layer(id);
+    if (!l || l.kind !== 'camera') return false;
+    if (l.locked) throw new Error('Unlock the camera to change its box.');
+    const next = win === null ? null : readWindow(win);
+    if (win !== null && !next) throw new Error(`A camera box is 1 to ${MAX_WINDOW} whole pixels on each side.`);
+    return this.edit(next ? 'Camera box' : 'Remove camera box', (c) => {
+      const cam = c.layers.find((x) => x.id === id) as CameraLayer | undefined;
+      if (!cam) return;
+      if (next) cam.win = next; else delete cam.win;
+    });
+  }
+
+  /**
+   * Fit a camera box around the selected layers (a title shot): the window takes their size,
+   * grown to `aspect` (w / h) when given, the camera moves to their centre and zoom goes to 100 %.
+   * Position keys at the playhead when position is animated. One undo step.
+   */
+  cameraWindowFromSelection(id: string, aspect?: number): boolean {
+    const cam = this.layer(id);
+    if (!cam || cam.kind !== 'camera') return false;
+    if (cam.locked) throw new Error('Unlock the camera to change its box.');
+    if (isAnimated(cam.zoom)) throw new Error('This camera has zoom keys. Remove them first, or set the box size by hand.');
+    if (cam.parent) throw new Error('This camera follows a parent. Unparent it to fit its box to a selection.');
+    const picked = this.selected.map((s) => this.layer(s)).filter((l): l is Layer => !!l && l.kind !== 'camera' && l.kind !== 'null' && l.visible);
+    if (!picked.length) throw new Error('Select the artwork to frame first.');
+    const box = unionBoxes(picked.map((l) => this.layoutBox(l)));
+    if (!box || box.w <= 0 || box.h <= 0) throw new Error('The selection has nothing to frame at this frame.');
+    let w = box.w, h = box.h;
+    if (aspect && aspect > 0) { if (w / h < aspect) w = h * aspect; else h = w / aspect; }
+    const win = scaledWindow({ w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) }, 1);
+    const centre: Vec2 = [box.x + box.w / 2, box.y + box.h / 2];
+    const f = this.frameOf(cam);
+    return this.edit('Camera box from selection', (c) => {
+      const live = c.layers.find((x) => x.id === id) as CameraLayer | undefined;
+      if (!live) return;
+      live.win = win;
+      live.zoom = staticProp(100);
+      // an unparented camera looks at its position
+      const at = centre;
+      live.transform.position = isAnimated(live.transform.position) ? setKey(live.transform.position, f, at, this.lastEase) : { ...live.transform.position, value: at };
+    });
+  }
+
   /** Does a camera layer exist? (the Motion view offers "Through camera" only then) */
   hasCamera(): boolean {
     return this.comp.layers.some((l) => l.kind === 'camera');
@@ -2492,4 +2558,11 @@ export class CompEditor {
 
   /** Easing sides for a name (re-exported so the UI needs one import). */
   static sides = easingSides;
+}
+
+/** A window scaled by k, kept inside 1..MAX_WINDOW on both sides without changing its shape. */
+export function scaledWindow(win: CameraWindow, k: number): CameraWindow {
+  const fitIn = Math.min(1, MAX_WINDOW / (win.w * k), MAX_WINDOW / (win.h * k));
+  const q = Math.max(k * fitIn, 1 / Math.min(win.w, win.h));
+  return { w: Math.max(1, Math.min(MAX_WINDOW, Math.round(win.w * q))), h: Math.max(1, Math.min(MAX_WINDOW, Math.round(win.h * q))) };
 }

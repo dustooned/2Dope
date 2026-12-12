@@ -1,6 +1,6 @@
 import { videoFramesReady } from '../view/videoframes';
 import { makeCanvas } from '../brush/raster';
-import { compLength, frameContent, exportComp } from '../core/comp';
+import { compLength, deliverySize, frameContent, exportComp } from '../core/comp';
 import type { Drawing, Project } from '../core/project';
 import { drawComp, releaseScratch } from '../view/composite';
 import { gifFrame, gifHeader } from './gif';
@@ -13,13 +13,14 @@ export function planGif(project: Pick<Project, 'comp' | 'comps' | 'main'> & { ac
   if (!Number.isInteger(frames) || frames < 1 || !Number.isFinite(fps) || fps < 1 || fps > 120) throw new Error('Invalid shot timing.');
   const duration = frames / fps;
   if (duration > 15) throw new Error('GIF supports shots up to 15 seconds here. Use video or a PNG sequence for longer shots.');
-  if (![comp.width, comp.height].every(n => Number.isInteger(n) && n > 0 && n <= 16384)) throw new Error('Invalid shot dimensions.');
-  const scale = Math.min(1, (lite ? 320 : 480) / Math.max(comp.width, comp.height));
-  const width = Math.max(1, Math.round(comp.width * scale)), height = Math.max(1, Math.round(comp.height * scale));
+  const frame = deliverySize(comp);
+  if (![frame.width, frame.height].every(n => Number.isInteger(n) && n > 0 && n <= 16384)) throw new Error('Invalid shot dimensions.');
+  const scale = Math.min(1, (lite ? 320 : 480) / Math.max(frame.width, frame.height));
+  const width = Math.max(1, Math.round(frame.width * scale)), height = Math.max(1, Math.round(frame.height * scale));
   const samples = Math.ceil(duration * Math.min(fps, 12));
   const maxBytes = (lite ? 12 : 24) * 1024 * 1024;
   if (width * height * samples * 1.15 + samples * 32 + 800 > maxBytes) throw new Error('This GIF would exceed the device limit. Use video or a PNG sequence.');
-  return { comp: comp.id, start, frames, fps, duration, width, height, samples, maxBytes };
+  return { comp: comp.id, start, frames, fps, duration, width, height, frame, samples, maxBytes };
 }
 
 /** Main shot and shared compositor; no editor clock changes, one pinned frame at a time. */
@@ -33,7 +34,6 @@ export async function exportGif(project: Project, lite: boolean, signal: AbortSi
   let bytes = 800;
   try {
     if (!g) throw new Error('2D canvas unavailable.');
-    const comp = project.comps.get(p.comp)!;
     /** Pixels of picture `i` (its drawings pinned only while it is drawn). */
     const render = async (i: number): Promise<Uint8ClampedArray> => {
       const frame = p.start + Math.min(p.frames - 1, Math.floor(i * p.frames / p.samples));
@@ -51,10 +51,10 @@ export async function exportGif(project: Project, lite: boolean, signal: AbortSi
         g.setTransform(1, 0, 0, 1, 0, 0);
         if (transparent) g.clearRect(0, 0, p.width, p.height);
         else { g.fillStyle = '#ffffff'; g.fillRect(0, 0, p.width, p.height); }
-        g.setTransform(p.width / comp.width, 0, 0, p.height / comp.height, 0, 0);
+        g.setTransform(p.width / p.frame.width, 0, 0, p.height / p.frame.height, 0, 0);
         // pixel art: the shot is scaled down to GIF size with nearest pixels, not smoothed
         g.imageSmoothingEnabled = !options.pixelArt;
-        drawComp(g, project, p.comp, frame, { backgrounds: true, export: true });
+        drawComp(g, project, p.comp, frame, { backgrounds: true, export: true, frame: p.frame });
         return g.getImageData(0, 0, p.width, p.height).data;
       } finally { for (const d of pinned) hold.unpin(d); }
     };

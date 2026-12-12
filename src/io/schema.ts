@@ -23,6 +23,8 @@ import {
   PIN_PROPS,
   PLAY_MODES,
   wouldCycle,
+  readWindow,
+  MAX_WINDOW,
   type PlayMode,
   type BinFolder,
   type BlendMode,
@@ -50,7 +52,7 @@ import { readVectorStyle, readVectorClips, readVectorControls, MAX_STAMPS, MAX_S
  * - Anything else bumps SCHEMA and adds a step to `migrate`, which upgrades older files on open.
  * - Files from a NEWER schema are refused with a clear message, never half-read.
  */
-export const SCHEMA = 21;
+export const SCHEMA = 22;
 export const FORMAT = '2dope';
 
 export interface ExposureFile {
@@ -179,6 +181,8 @@ export interface LayerFile {
   parallax?: { panX: PropFile<number>; panY: PropFile<number>; strength: PropFile<number> };
   /** camera: 100 = the comp as is. */
   zoom?: PropFile<number>;
+  /** camera: camera box window and delivery size in comp pixels, integers 1..8192 (format 22). */
+  win?: { w: number; h: number };
   /** comp: this instance's values for the comp's pinned properties, by "layerId:prop". */
   overrides?: Record<string, PropFile>;
 }
@@ -217,6 +221,8 @@ export interface DrawingFile {
 
 /** Keep ordinary archives readable by older builds; imported path paint requires format 5. */
 export function minimumDrawingSchema(drawings: Record<string, DrawingFile>, comps?: Record<string, CompFile>): number {
+  // A camera box: older builds would drop the window and export the whole page instead
+  if (comps && Object.values(comps).some(c => c.layers.some(l => l.win))) return 22;
   // Separate X / Y: older builds would read the still value and lose the animation
   if (comps && Object.values(comps).some(c => c.layers.some(l => l.transform.position.split || l.transform.scale.split || Object.values((l as { overrides?: Record<string, PropFile> }).overrides ?? {}).some(o => o.split)))) return 21;
   if (comps && Object.values(comps).some(c => c.layers.some(l => l.exposures?.some(e => e.panelId || e.shotId)) || c.audio?.some(a => a.link?.panelId))) return 20;
@@ -628,7 +634,13 @@ function layer(v: unknown, what: string, drawings: Record<string, DrawingFile>, 
     }
   } else if (kind === 'camera') {
     out.zoom = v.zoom === undefined ? still(100) : prop<number>(v.zoom, `${what} zoom`, 1);
+    if (v.win !== undefined) {
+      const win = readWindow(v.win);
+      if (!win) throw new SchemaError(`${what}: invalid camera box (width and height are whole pixels, 1 to ${MAX_WINDOW})`);
+      out.win = win;
+    }
   }
+  if (v.win !== undefined && kind !== 'camera') throw new SchemaError(`${what}: only a camera has a camera box`);
   // a format-17 name that migration could not read (it turns near / middle / far into numbers)
   if (v.parallaxDepth !== undefined) throw new SchemaError(`${what}: invalid parallax depth`);
   if (v.depth !== undefined) {
@@ -693,6 +705,8 @@ export function migrate(input: unknown): Record<string, unknown> {
   if ((raw.schema as number) < 20) raw = { ...raw, schema: 20 };
   // Separate X / Y is additive; only files using it need 21.
   if ((raw.schema as number) < 21) raw = { ...raw, schema: 21 };
+  // Camera boxes are additive; only files using them need 22.
+  if ((raw.schema as number) < 22) raw = { ...raw, schema: 22 };
   return raw;
 }
 
@@ -1003,7 +1017,7 @@ export function compsFromFile(file: Pick<ProjectFile, 'comps'>): Map<string, Com
         return layer;
       }
       if (l.kind === 'comp') return { ...base, kind: 'comp', comp: l.comp!, ...timed, overrides: Object.fromEntries(Object.entries(l.overrides ?? {}).map(([k, p]) => [k, propOf(p)])) };
-      if (l.kind === 'camera') return { ...base, kind: 'camera', zoom: propOf(l.zoom ?? still(100)) };
+      if (l.kind === 'camera') return { ...base, kind: 'camera', zoom: propOf(l.zoom ?? still(100)), ...(l.win ? { win: { ...l.win } } : {}) };
       return { ...base, kind: 'null', ...(l.parallax ? { parallax: { panX: propOf(l.parallax.panX), panY: propOf(l.parallax.panY ?? still(0)), strength: propOf(l.parallax.strength) } } : {}) };
     });
     out.set(id, {
@@ -1104,7 +1118,7 @@ export function compFile(c: Comp): CompFile {
         const o = Object.entries(l.overrides ?? {});
         return o.length ? { ...base, comp: l.comp, ...timed, overrides: Object.fromEntries(o.map(([k, p]) => [k, propFile(p)])) } : { ...base, comp: l.comp, ...timed };
       }
-      if (l.kind === 'camera') return { ...base, zoom: propFile(l.zoom) };
+      if (l.kind === 'camera') return { ...base, zoom: propFile(l.zoom), ...(l.win ? { win: { w: l.win.w, h: l.win.h } } : {}) };
       return base;
     }),
   };

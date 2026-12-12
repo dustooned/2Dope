@@ -6859,3 +6859,8 @@ body.ui-hidden .assignment-entry,body.presenting .assignment-entry,body.gallery-
 .bundle-assignment .bundle-ready {margin:0;font-size:13px;}
 .bundle-open-steps {margin:0;padding-left:20px;font-size:13px;opacity:.85;}
 .bundle-file-name {grid-column:1/-1;margin:0;overflow-wrap:anywhere;}
+/* Camera box dialog (ui/camerabox.ts) */
+.camera-box{width:min(560px,calc(100vw - 24px))}.camerabox-body{display:flex;flex-direction:column;gap:10px}.camerabox-title{margin:4px 0 0;font-weight:600}
+.camerabox-presets{display:flex;flex-wrap:wrap;gap:8px}.camerabox-presets button{min-height:44px;flex:1 1 auto}.camera-box footer button{min-height:44px}.camera-box footer{flex-wrap:wrap}.camera-box [hidden]{display:none}
+.camerabox-readout{display:block;font-variant-numeric:tabular-nums;font-size:13px}.camerabox-note{color:var(--muted);font-size:12px;margin:0}.camerabox-warning{color:var(--warn,#e8a33c)}
+@media(max-width:600px){.camera-box{padding:14px}.camera-box .creation-fields{grid-template-columns:1fr 1fr}}

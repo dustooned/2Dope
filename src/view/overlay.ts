@@ -1,6 +1,6 @@
 import { keyFrames, pathPoints, valueAt, type Prop, type Vec2 } from '../core/anim';
 import { pathHandle } from '../core/precision';
-import { apply } from '../core/comp';
+import { apply, cameraFrame } from '../core/comp';
 import type { CompEditor } from '../compedit';
 import type { Viewport } from './viewport';
 import { isCorner, pathAt, tracePath } from '../core/shapemask';
@@ -27,10 +27,13 @@ export function drawMotionOverlay(g: CanvasRenderingContext2D, ed: CompEditor, v
     const q = view.docToScreen(p[0], p[1]);
     return [q.x, q.y];
   };
-  // dim everything outside the frame (the "backstage": still there, not in the picture)
+  // dim everything outside the frame (the "backstage": still there, not in the picture). Looking
+  // through a camera box, the frame is its window (letterboxed in the page), not the page.
   const w = ed.comp.width;
   const h = ed.comp.height;
-  const f = [scr([0, 0]), scr([w, 0]), scr([w, h]), scr([0, h])];
+  const frameNow = ed.now;
+  const looking = ed.lookingThrough();
+  const f = looking?.win ? cameraFrame(ed.comp, looking, frameNow).map(p => scr(apply(ed.view(), p))) : [scr([0, 0]), scr([w, 0]), scr([w, h]), scr([0, h])];
   g.beginPath();
   g.rect(0, 0, g.canvas.width / dpr, g.canvas.height / dpr);
   g.moveTo(f[0]![0], f[0]![1]);
@@ -45,6 +48,20 @@ export function drawMotionOverlay(g: CanvasRenderingContext2D, ed: CompEditor, v
   for (let i = 1; i < 4; i++) g.lineTo(f[i]![0], f[i]![1]);
   g.closePath();
   g.stroke();
+  // camera boxes: their window on the page whenever you are not looking through them
+  if (!ed.throughCamera && !simple) {
+    g.save();
+    g.font = '12px system-ui, sans-serif';
+    for (const l of ed.comp.layers) {
+      if (l.kind !== 'camera' || !l.win || !l.visible || ed.selected.includes(l.id)) continue;
+      const live = frameNow >= l.in && (l.out === null || frameNow < l.out);
+      const c = cameraFrame(ed.comp, l, frameNow).map(scr);
+      g.setLineDash([6, 4]); g.lineWidth = 1.5; g.strokeStyle = live ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.35)';
+      g.beginPath(); g.moveTo(c[0]![0], c[0]![1]); for (let i = 1; i < 4; i++) g.lineTo(c[i]![0], c[i]![1]); g.closePath(); g.stroke();
+      g.setLineDash([]); g.fillStyle = g.strokeStyle; g.fillText(`${l.name} ${l.win.w}×${l.win.h}`, c[0]![0] + 4, c[0]![1] - 6);
+    }
+    g.restore();
+  }
   g.lineWidth = 1.5;
   g.strokeStyle = '#60caff';
   for (const guide of ed.snapGuides) { const a = scr(apply(ed.view(), guide.axis === 'x' ? [guide.value, 0] : [0, guide.value])), b = scr(apply(ed.view(), guide.axis === 'x' ? [guide.value, h] : [w, guide.value])); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }

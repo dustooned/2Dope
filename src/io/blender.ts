@@ -59,7 +59,7 @@ export interface BlenderLayer {
   blend: string;
   /** Anchor point in the layer's own pixels (its value at the layer's first frame). */
   anchor: [number, number];
-  /** The layer's page size in pixels (drawings, instance, baked), or 0×0; a trimmed drawings layer: its images' size. */
+  /** The layer's page size in pixels (drawings, instance, baked), or 0×0; a trimmed drawings layer: its images' size; a camera box: its window. */
   size: [number, number];
   /** drawings: where its images start on the page (the art's top-left when trimmed); absent = [0, 0]. */
   offset?: [number, number];
@@ -315,7 +315,8 @@ export function planBlender(project: { name: string; main: string; activeComp?: 
       else if (l.kind === 'camera') {
         const cameraChannels = l.parent ? parentedCameraChannels(c, l, length) : { ...ch, ...channels(l.zoom, ['zoom'], l.start) };
         if (l.parent) notes.add(`“${l.name}”: camera motion inherited from a parent is sampled in shot space.`);
-        bc.layers.push({ ...base, kind: 'camera', parent: null, channels: cameraChannels });
+        bc.layers.push({ ...base, kind: 'camera', parent: null, channels: cameraChannels, ...(l.win ? { size: [l.win.w, l.win.h] as [number, number] } : {}) });
+        if (l.win) notes.add(`“${l.name}”: its camera box (${l.win.w} × ${l.win.h}) is in the camera's size; the Blender add-on still frames the whole page.`);
       } else if (l.kind === 'drawings' && l.adjust) {
         notes.add(`“${l.name}” is an adjustment layer: its effects change everything below it, so it stays in 2Dope (Blender gets the layers without them).`);
       } else if (temporal || panned || l.kind === 'drawings' && (clips(l) || l.mask || l.shapeMasks?.length || l.tweenVectors || activeEffects(l).length > 0 || partsActive(l))) {

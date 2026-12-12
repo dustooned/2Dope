@@ -142,7 +142,7 @@ export async function exportVideo(
         if (picture) picture.paint(g, frame, plan);
         else {
           g.setTransform(plan.scale, 0, 0, plan.scale, plan.x, plan.y);
-          drawComp(g, project, plan.comp, frame, { backgrounds: true, export: true });
+          drawComp(g, project, plan.comp, frame, { backgrounds: true, export: true, frame: plan.frame });
         }
         // Await backpressure before reusing the canvas or unpinning this frame's drawings.
         await source.add(frame / plan.fps, 1 / plan.fps);

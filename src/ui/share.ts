@@ -6,7 +6,7 @@ import { exportSpriteSheet, exportSpriteFrames, planSpriteSheet, type SpriteOpti
 import { soundReady } from '../view/effects';
 import { captionFontsReady } from '../view/captionfonts';
 import type { App, Workspace } from '../app';
-import { compLength, frameContent, exportComp } from '../core/comp';
+import { compLength, deliverySize, frameContent, exportComp } from '../core/comp';
 import { soundStart } from '../core/audio';
 import type { Drawing } from '../core/project';
 import { boardCues, toSrt } from '../core/dialogue';
@@ -303,6 +303,12 @@ export class ShareView {
     return exportComp(p) ?? p.comp;
   }
 
+  /** What a final render delivers: a camera box's window, or the page (sprites and boards keep the page). */
+  private get delivered(): { width: number; height: number } {
+    const c = this.comp;
+    return this.kind === 'sprite' || this.kind === 'board' || this.kind === 'animatic' ? { width: c.width, height: c.height } : deliverySize(c);
+  }
+
   /** Does the chosen format keep see-through areas? (The preview shows a checkerboard then.) */
   private get seeThrough(): boolean {
     switch (this.kind) {
@@ -334,7 +340,8 @@ export class ShareView {
   private draw(): void {
     const c = this.comp;
     const image = this.kind === 'sprite' || this.kind === 'picture' || this.kind === 'frames' || this.kind === 'apng';
-    let target = { width: c.width, height: c.height };
+    const frameSize = this.delivered;
+    let target = { ...frameSize };
     try { if (image) target = this.outputDimensions; } catch { return; }
     if (target.width !== target.height) this.tileRepeat = false;
     const repeat = this.kind === 'sprite' && this.tileRepeat;
@@ -397,7 +404,7 @@ export class ShareView {
       g.fillStyle = black ? '#000' : '#fff';
       g.fillRect(0, 0, w, h);
     }
-    g.setTransform(w / c.width, 0, 0, (this.kind === 'picture' ? artHeight : h) / c.height, 0, 0);
+    g.setTransform(w / frameSize.width, 0, 0, (this.kind === 'picture' ? artHeight : h) / frameSize.height, 0, 0);
     const stamped = this.kind === 'video' || this.kind === 'animatic' || this.kind === 'gif' || this.kind === 'apng' || this.kind === 'picture';
     setExportStamp(stamped ? this.stampText : null);
     const board = this.board;
@@ -424,7 +431,7 @@ export class ShareView {
         paintAnimatic(g, this.app.project, c, board, frame, o, boardCues(board.exposures, board.start), w, h);
         return;
       }
-      drawComp(g, this.app.project, c.id, Math.min(this.app.frame, compLength(c, this.app.project.comps) - 1), { camera: true, export: true, backgrounds: true });
+      drawComp(g, this.app.project, c.id, Math.min(this.app.frame, compLength(c, this.app.project.comps) - 1), { camera: true, export: true, backgrounds: true, frame: frameSize });
       if (this.kind === 'picture') paintStudioTag(g, w, artHeight, this.studioTag, this.studioImage);
     } finally {
       setExportStamp(null);
@@ -436,7 +443,7 @@ export class ShareView {
   }
 
   private get outputDimensions(): { width: number; height: number } {
-    const c = this.comp;
+    const c = this.delivered;
     if (this.kind === 'apng') { const p = planApng(this.app.project, this.apng, this.app.device.lite); return { width: p.width, height: p.height }; }
     return outputSize(c.width, c.height, this.rasterSettings, this.kind === 'frames' ? this.frames.scale : this.kind === 'picture' ? this.picture.scale : 1, this.app.device.lite);
   }
@@ -606,14 +613,15 @@ export class ShareView {
       const sizing = el('fieldset', { class: 'share-output-size' });
       sizing.append(el('legend', {}, this.kind === 'sprite' ? 'Size of each sprite cell' : 'Output dimensions'));
       let size: { width: number; height: number };
-      try { size = this.outputDimensions; } catch { size = current.output ?? { width: this.comp.width, height: this.comp.height }; }
+      try { size = this.outputDimensions; } catch { size = current.output ?? { ...this.delivered }; }
       const width = el('input', { type: 'number', min: '1', max: '8192', step: '1', value: String(size.width), 'aria-label': 'Output width' });
       const height = el('input', { type: 'number', min: '1', max: '8192', step: '1', value: String(size.height), 'aria-label': 'Output height' });
       const change = (axis: 'width' | 'height') => {
         const requested = { width: Number(width.value), height: Number(height.value) };
         if (this.keepOutputRatio) {
-          if (axis === 'width') requested.height = Math.max(1, Math.round(requested.width * this.comp.height / this.comp.width));
-          else requested.width = Math.max(1, Math.round(requested.height * this.comp.width / this.comp.height));
+          const ratio = this.delivered;
+          if (axis === 'width') requested.height = Math.max(1, Math.round(requested.width * ratio.height / ratio.width));
+          else requested.width = Math.max(1, Math.round(requested.height * ratio.width / ratio.height));
         }
         this.rasterSettings.output = requested; width.value = String(requested.width); height.value = String(requested.height);
         const preset = this.side.querySelector<HTMLSelectElement>('[aria-label="Size"]'); if (preset) preset.value = 'custom';
@@ -1002,8 +1010,9 @@ export class ShareView {
       }
       if (this.picture.background === 'white') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
       sampling(g, this.picture.resampling);
-      g.setTransform(w / c.width, 0, 0, h / c.height, 0, 0);
-      drawComp(g, p, c.id, frame, { backgrounds: true, export: true });
+      const frameSize = this.delivered;
+      g.setTransform(w / frameSize.width, 0, 0, h / frameSize.height, 0, 0);
+      drawComp(g, p, c.id, frame, { backgrounds: true, export: true, frame: frameSize });
       paintStudioTag(g, w, h, tag, icon);
       const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
       if (!blob) throw new Error('The browser could not make a PNG.');

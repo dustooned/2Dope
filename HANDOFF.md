@@ -1,5 +1,61 @@
 # 2Dope maintenance handoff
 
+## Camera box: a camera window with its own delivery size (2026-12-11, pushed)
+
+Slice of the Boxcam-reference proposal (pasted prompt; reference is behaviour only, no code copied).
+A camera may carry a static `win {w,h}` (comp pixels, integers 1–8192): its window and the size final
+renders deliver. No box = exactly the old view. The page, drawings and residency are never resized.
+
+- `core/comp.ts`: `CameraLayer.win`, `readWindow`, `MAX_WINDOW`, `cameraWindow`, `cameraView`
+  (`T(win/2)·S(zoom)·R(−world rot)·T(−pos)`), `cameraFrame` (window corners in comp space),
+  `fitMatrix`, `deliverySize` (topmost visible camera with a box, else page), `mismatchedWindows`.
+  `viewMatrix(c, f, comps, out = page)` fits the active camera's window (or the page when no camera
+  is active) into `out`, letterboxed. `activeCamera` unchanged (hidden/out-of-range cameras never frame;
+  locked ones still do, as before).
+- `view/composite.ts`: `CompositeOptions.frame` (default page): top comp draws its background,
+  adjustment page, temporal plate and stamp at that size. Callers that don't pass it are unchanged.
+- Exports from the window: `io/videoplan` (`VideoPlan.frame`), `exportvideo`, `exportseq` (manifest
+  size), `exportgif`, `apng`, `bundle` (video, poster), `ui/share.ts` (Picture/PNG frames/APNG sizing,
+  ratio lock, preview). Sprite sheets, storyboard/animatic, PDF, time-lapse and dither palette still
+  render the page with the window letterboxed in it (not cropped). Blender manifest puts the window
+  in the camera's `size` and adds a note; `blender/2dope_import.py` does not read it yet.
+- `io/schema.ts`: SCHEMA 22; files only need 22 when a camera has `win`; invalid or non-camera `win`
+  refused. Format notes in docs/project-format.md.
+- Editor: box camera's bounds/corners are the window (shrunk by zoom); corner drag resizes `win`
+  keeping its shape (same gesture undo step); `setCameraWindow`, `cameraWindowFromSelection`,
+  `scaledWindow`, `lookingThrough()`. Overlay dims outside the window while looking through a box and
+  draws unselected boxes dashed with name and size otherwise. Safe areas and centre cross follow the
+  window while looking through.
+- UI: new `ui/camerabox.ts` (Animation → Camera box…): camera picker, shape lock (16:9, 9:16, 4:3,
+  1:1, free), width/height, 1920×1080 / 1080×1920 / 1080×1080 / Fill the page / Match the window /
+  From the selection, readout, Remove box, one Undo on Apply. Inspector Camera tab: readout, box
+  width/height, Fill the page, Remove box, mismatch warning. Pure helpers in `core/camerabox.ts`.
+  Manual section "Frame a shot with a camera box" and UPDATES entry.
+
+Measured: 1920×1080 window in a 4096² page, centred, zoom 100 → delivery (0,0) = page (1088, 1508)
+(the prompt said 1544; 2048 − 540 = 1508). +100 px camera x → picture 100 delivery px left; zoom 200
+→ corners at page (1568, 1778)/(2528, 2318). Real app (4096² page, pan 2048→3048 over 48 frames):
+Share Picture 1920×1080 PNG with a circle where the pan predicts at frame 25; PNG frames 1920×1080;
+GIF 480×270; MP4 (720p) decoded as 1280×720, 4 s. Fixture (640² page, 320×180 box): PNG sequence
+320×180 with the marker at x 160 (frame 1) and x 60 (frame 11); MP4 decoded 320×180.
+
+Checks: npm test 154 files / 1251 passed, 1 skipped (new core/camerabox.test.ts 20; exportvideo test
+updated for the `frame` option); npm run build passed; git diff --check passed. Browser (dev server
+127.0.0.1:5218; 5217 was taken): new camerabox 9 and camerabox-responsive 27 (375×812, 768×1024,
+812×375); motionfinish 22, precision 25, canvasview 33, parallax 21, rendering 31,
+templatesize-responsive 21, sharekeyboard 6, studiotag 4, storyexport 42, assignment 13 passed.
+shareexport 3/1: its second Share open times out because the fixture sends Escape to `document`
+while Share listens on its own panel, so Share never closed; not caused by this change, not fixed.
+Real app driven in the Browser pane: Animation → Camera box dialog, look-through screenshot wide,
+box outline at 375 px, Share sizes and exports, reload (autosave kept box and keys), Undo/Redo of a
+box edit after reload.
+
+Not done / gaps: animated window (v1 static, by design); keyed aperture; per-frame delivery size;
+Blender add-on reading the window; sprite/storyboard/PDF crop; no draft preview canvas in the dialog
+(Look through the camera is the check); Classic dock covers the stage on phones (existing layout);
+physical iPad/touch feel untested. Concurrent collaborator changes (assignment, markers, starters,
+playback range) were in the tree during this work and were left alone.
+
 ## Assignment hand-in preset, Phase B (2026-12-11, pushed)
 
 Phase B of the assignment plan. Decision 1 taken as proposed: the student's name is per

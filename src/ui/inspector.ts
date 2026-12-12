@@ -2,7 +2,8 @@ import { ditherPaletteControls } from './ditherpalette';
 import { linkedScale, stepScale } from '../core/valueedit';
 import type { App } from '../app';
 import { isAnimated, keyFrames, valueAt, type Vec2 } from '../core/anim';
-import { BLEND_MODES, layerEnd, PART_LABEL, PART_NAMES, partOf, PLAY_MODES, type BlendMode, type DrawingsLayer, type Layer, type PartName, type PlayMode } from '../core/comp';
+import { BLEND_MODES, deliverySize, layerEnd, MAX_WINDOW, mismatchedWindows, PART_LABEL, PART_NAMES, partOf, PLAY_MODES, type BlendMode, type DrawingsLayer, type Layer, type PartName, type PlayMode } from '../core/comp';
+import { aspectOf, boxReadout, resizeWindow } from '../core/camerabox';
 import { DITHER_METHODS, PALETTES } from '../core/dither';
 import { CAPTION_TARGET_NAMES, effectDef, effectPreview, keyableSettings, outlineTrail, param, plainName, TARGET_NAMES, temporalEffect, TEXTURE_STYLES, type EffectTarget, type LayerEffect } from '../core/effects';
 import { newSeed } from '../core/rng';
@@ -37,6 +38,7 @@ export interface InspectorHost {
   openSymbol: ((id: string) => void) | null;
   clipPlayback: ((id: string, mode: 'once' | 'loop' | 'hold') => void) | null;
   openCameraMove: (() => void) | null;
+  openCameraBox?: (() => void) | null;
 }
 
 /** Effects that leave a trail behind the art (Echo, Motion blur, Fringe, an Outline in Trail mode). */
@@ -660,8 +662,22 @@ export class MotionInspector {
     const ed = this.ed;
     box.append(el('p', { class: 'hint' }, 'The top visible camera frames the shot. Zoom 100% shows it as it is.'));
     this.check(box, 'Look through the camera', ed.throughCamera, (v) => { if (ed.pathEditing) ed.setPathEditing(false); ed.throughCamera = v; this.app.requestRender(); ed.onChange(); });
+    // camera box: the window this camera delivers (static in this version: one size for the whole shot)
+    const c = ed.comp, win = l.win;
+    box.append(el('p', { class: 'hint camerabox-readout', 'aria-live': 'polite' }, boxReadout(win, { width: c.width, height: c.height }, deliverySize(c))));
+    if (win) {
+      const shape = aspectOf(win), setSide = (side: 'w' | 'h') => (v: number) => { try { ed.setCameraWindow(l.id, resizeWindow(win, side, v, shape)); } catch (e) { this.app.onNotice?.((e as Error).message); } };
+      this.number(box, 'Box width', win.w, setSide('w'), { min: 1, max: MAX_WINDOW, unit: 'px', focus: 'cam-win-w', disabled: l.locked });
+      this.number(box, 'Box height', win.h, setSide('h'), { min: 1, max: MAX_WINDOW, unit: 'px', focus: 'cam-win-h', disabled: l.locked });
+      box.append(el('p', { class: 'hint' }, `Shape ${shape === 'free' ? 'free' : shape} is kept when you change one side. The box size is the same for the whole shot.`));
+      const mismatched = mismatchedWindows(c).filter(x => x.id !== l.id && x.visible);
+      if (mismatched.length) box.append(el('p', { class: 'hint camerabox-warning', role: 'note' }, `${mismatched.map(x => x.name).join(', ')} ${mismatched.length === 1 ? 'has' : 'have'} a different shape from the delivery: ${mismatched.length === 1 ? 'it is' : 'they are'} letterboxed when ${mismatched.length === 1 ? 'it frames' : 'they frame'} the shot.`));
+    }
     const a = this.actions(box);
     if (this.motion.openCameraMove) this.button(a, 'Camera move…', () => this.motion.openCameraMove?.(), l.locked);
+    if (this.motion.openCameraBox) this.button(a, win ? 'Camera box…' : 'Make a camera box…', () => this.motion.openCameraBox?.(), l.locked);
+    if (win) this.button(a, 'Fill the page', () => { try { ed.setCameraWindow(l.id, { w: Math.min(MAX_WINDOW, c.width), h: Math.min(MAX_WINDOW, c.height) }); } catch (e) { this.app.onNotice?.((e as Error).message); } }, l.locked);
+    if (win) this.button(a, 'Remove box', () => { try { ed.setCameraWindow(l.id, null); } catch (e) { this.app.onNotice?.((e as Error).message); } }, l.locked);
   }
 
   // -------------------------------------------------------------------------------------------

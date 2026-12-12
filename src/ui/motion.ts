@@ -152,6 +152,8 @@ export class MotionPanel {
   openPresets: (() => void) | null = null;
   openGraph: (() => void) | null = null;
   openCameraMove: (() => void) | null = null;
+  /** Opens Camera box (set by main; lazy loaded). */
+  openCameraBox: (() => void) | null = null;
   openSymbol: ((id: string) => void) | null = null;
   private readonly selectionInfo = el('span', { class: 'motion-selection', role: 'status' });
   private readonly compName = el('span', { class: 'motion-comp-name' });
@@ -1420,6 +1422,7 @@ export class MotionPanel {
       { label: ed.masks.editing ? 'Done editing the mask' : 'Masks in the Inspector…', disabled: !MaskEditor.eligible(ed.primary), checked: !!ed.masks.editing, run: () => { if (ed.masks.editing) ed.masks.stop(); else this.inspector.openMasks(); } },
       { title: 'Camera' },
       { label: 'Camera move…', icon: 'camera', disabled: !this.openCameraMove, run: () => this.openCameraMove?.() },
+      { label: 'Camera box…', icon: 'camera', disabled: !this.openCameraBox, run: () => this.openCameraBox?.() },
       { title: 'Keyframe assistants' },
       { label: 'Wiggle…', disabled: !ref, run: () => ref && void this.askWiggle(ref) },
       { label: 'Smooth keys…', disabled: !ref, run: () => void this.askSmooth() },

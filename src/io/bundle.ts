@@ -4,7 +4,7 @@ import { captionFontsReady } from '../view/captionfonts';
 import { effectsPad } from '../core/effects';
 import { effectCacheBudget, setEffectCacheBudget } from '../view/effects';
 import { Project, type Drawing } from '../core/project';
-import { compLength, exportComp, frameContent } from '../core/comp';
+import { compLength, deliverySize, exportComp, frameContent } from '../core/comp';
 import { Residency, residentBytes, type AssetSource } from '../core/residency';
 import { domPlaneOps } from '../view/planeops';
 import { drawComp, releaseScratch } from '../view/composite';
@@ -50,7 +50,7 @@ export function planBundle(project: Project, options: BundleOptions, lite: boole
   let poster: BundlePlan['poster'] = null;
   if (steps.includes('poster')) {
     if (!Number.isInteger(options.poster)) throw new Error('Invalid poster frame.');
-    const { width, height } = video ?? videoSize(comp.width, comp.height, options.video.size);
+    const frame = deliverySize(comp), { width, height } = video ?? videoSize(frame.width, frame.height, options.video.size);
     poster = { frame: Math.max(start, Math.min(end - 1, options.poster)), width, height };
   }
   const gifEnd = Math.min(end, start + Math.max(1, Math.floor(comp.fps * 6)));
@@ -175,7 +175,7 @@ export async function prepareBundle(owner: Project, options: BundleOptions, lite
   const sounds = new SoundBank(() => lite); sounds.source = async k => captured.assets.get(k) ?? null;
   const picture: VideoPicture = { start: plan.start, frames: plan.frames, drawings: f => frameContent(project.comps, plan.comp, plan.start + f).drawings,
     videos: f => frameContent(project.comps, plan.comp, plan.start + f).videos,
-    paint(g, f, v) { g.setTransform(v.scale, 0, 0, v.scale, v.x, v.y); drawComp(g, project, plan.comp, plan.start + f, { export: true, backgrounds: true }); } };
+    paint(g, f, v) { g.setTransform(v.scale, 0, 0, v.scale, v.x, v.y); drawComp(g, project, plan.comp, plan.start + f, { export: true, backgrounds: true, frame: v.frame }); } };
   const encode = async (step: BundleStep, abort: AbortSignal, progress: Parameters<BundleWriter>[2], queue: BundleQueue): Promise<Blob> => {
     if (step === 'video' && plan.video) return (await exportVideo(project, plan.video.options, p => progress(p.done, p.total), abort, guarded, Math.min(lite ? VIDEO_LITE_MAX_BYTES : VIDEO_MAX_BYTES, queue.availableBytes()), sounds, picture)).blob;
     if (step === 'gif' && plan.gif) {
@@ -191,7 +191,7 @@ export async function prepareBundle(owner: Project, options: BundleOptions, lite
       const content = frameContent(project.comps, scope, frame);
       for (const id of content.drawings) { check(abort); const d = project.drawing(id); pinned.push(d); await guarded.pin(d); }
       await videoFramesReady(project, content.videos);
-      check(abort); const g = canvas.getContext('2d')!, comp = project.comps.get(scope)!; g.scale(width / comp.width, height / comp.height); drawComp(g, project, scope, frame, { export: true, backgrounds: false });
+      check(abort); const g = canvas.getContext('2d')!, comp = project.comps.get(scope)!, size = deliverySize(comp); g.scale(width / size.width, height / size.height); drawComp(g, project, scope, frame, { export: true, backgrounds: false, frame: size });
       return new Blob([await encodePng(canvas) as BlobPart], { type: 'image/png' });
     } finally { for (const d of pinned) guarded.unpin(d); canvas.width = canvas.height = 0; releaseScratch(); }
   };

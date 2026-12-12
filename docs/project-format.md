@@ -1,5 +1,20 @@
 # The .2dope project format (schemas 3–20)
 
+## Camera box (schema 22, 2026-12-11)
+
+A camera layer may carry `"win": { "w": 1920, "h": 1080 }`: its window in comp pixels (integers 1–8192)
+and the size final renders deliver. Absent means the page; files without a box are unchanged and keep
+their older minimum reader. Only files that use a box are written with schema 22 (older builds would
+drop the window and export the whole page). `win` on any other layer kind is refused.
+
+- The camera maps comp space to its window as `T(win/2) · S(zoom/100) · R(−world rotation) · T(−position)`,
+  then that window is fitted uniformly (letterboxed, never stretched) into the frame being drawn: the page in the
+  editor, the delivery size in exports. Without a box `win` is the page, which is the formula below.
+- Delivery size: the window of the topmost visible camera with a box, else the page. Video presets, PNG
+  sequences, Picture, GIF and APNG size from it; an explicit output size still wins. A camera whose window
+  has another shape is fitted into the delivery.
+- The window is static in this version (no keys). Blender manifests put a box's window in the camera's `size`.
+
 ## Optional character proportion guides (2026-12-11)
 
 ProjectFile.characterGuides is optional version-1 metadata: six bounded proportion
@@ -609,6 +624,7 @@ Undo restores the previous link, overrides and out through existing history; no 
   left handle of key B = (f − influence·Δf, v − slope·influence·Δv).
 - **Camera**: the topmost visible camera frames the comp. It maps comp space to the frame as
   `T(comp centre) · S(zoom/100) · R(−rotation) · T(−position)`: a centred camera at 100 % changes nothing.
+  A camera box (schema 22) uses its window's centre instead and is then fitted into the frame; see Camera box.
 - **Precomps and drawings layers** show content frame `floor((comp frame − start) × speed × content fps ÷ comp fps)`,
   wrapped by `play` (loop: modulo; pingpong: bounce; once: ends, or holds the last frame when `out` is later;
   single: the `single` frame). `timeRemap` keys, when present, give the frame directly (rounded, clamped).

@@ -151,7 +151,7 @@ describe('offline video export', () => {
     const result = await exportVideo(project(), DEFAULT_VIDEO, () => {}, new AbortController().signal, hold);
     expect(rig.encoded).toEqual([[0, 1 / 12], [1 / 12, 1 / 12], [2 / 12, 1 / 12]]);
     expect(rig.rate).toBe(12);
-    expect(rig.drawn).toEqual([0, 1, 2].map((frame) => ({ comp: 'shot', frame, options: { backgrounds: true, export: true } })));
+    expect(rig.drawn).toEqual([0, 1, 2].map((frame) => ({ comp: 'shot', frame, options: { backgrounds: true, export: true, frame: { width: 400, height: 300 } } })));
     expect(hold.pins).toEqual(['d1', 'd1', 'd2']);
     expect(hold.unpins).toEqual(hold.pins);
     expect(result).toMatchObject({ extension: 'mp4', frames: 3, duration: 0.25 });

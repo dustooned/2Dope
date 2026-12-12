@@ -874,6 +874,8 @@ app.openLayout = () => void loadLayout().then(l => l.show(), loadFailed);
 const loadPresets = lazy(async () => new (await import('./ui/presets')).PresetLibraryUI(app));
 const loadCameraMoves = lazy(async () => new (await import('./ui/cameramove')).CameraMoveUI(app));
 motion.set(m => { m.openCameraMove = () => { effectsPanel.close(); void loadCameraMoves().then(c => c.show(), loadFailed); }; });
+const loadCameraBox = lazy(async () => new (await import('./ui/camerabox')).CameraBoxUI(app));
+motion.set(m => { m.openCameraBox = () => { effectsPanel.close(); void loadCameraBox().then(c => c.show(), loadFailed); }; });
 const loadTitles = lazy(async () => new (await import('./ui/titles')).TitlesUI(app));
 app.editTitle = id => void loadTitles().then(t => t.show(id), loadFailed);
 app.convertTitle = id => void loadTitles().then(t => t.convert(id), loadFailed);

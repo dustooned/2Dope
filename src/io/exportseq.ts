@@ -6,7 +6,7 @@ import { paintDrawing, type Drawing, type Project } from '../core/project';
 import { strokeLength } from '../core/stroke';
 import { encodePng } from './codec';
 import { buildManifest, entryPath, framesToExport, type ExportOptions, type Pass, type PlannedFrame } from './exportplan';
-import { compLength, frameContent, isPlainFlipbook, exportComp } from '../core/comp';
+import { compLength, deliverySize, frameContent, isPlainFlipbook, exportComp } from '../core/comp';
 import { drawComp, releaseScratch } from '../view/composite';
 import { APP_VERSION } from './projectio';
 import { writeZip, type ZipFile } from './zip';
@@ -98,8 +98,10 @@ export async function exportSequence(
   const flipbook = !composite && only && only.kind === 'drawings' ? only.exposures : project.exposures;
   // "selected drawings" refers to the strip's layer; it only applies when that is the shot's layer
   const pickSel = project.activeComp === comp.id ? selected : [];
-  const pageW = composite ? comp.width : project.width;
-  const pageH = composite ? comp.height : project.height;
+  // a camera box delivers its window (a plain flipbook has no camera)
+  const frameSize = composite ? deliverySize(comp) : { width: project.width, height: project.height };
+  const pageW = frameSize.width;
+  const pageH = frameSize.height;
   const target = outputSize(pageW, pageH, opts, opts.scale);
   const w = target.width, h = target.height;
 
@@ -128,7 +130,7 @@ export async function exportSequence(
       frameKeys.push(fc.key);
       if (!units.has(fc.key)) {
         const drawings = [...fc.drawings].map((id) => project.drawings.get(id)).filter((d): d is Drawing => !!d);
-        units.set(fc.key, { key: fc.key, label: `Frame ${frame + 1}`, drawings, videos: fc.videos, draw: (g, pass) => drawCompPass(g, project, comp.id, frame, pass, opts, w, h) });
+        units.set(fc.key, { key: fc.key, label: `Frame ${frame + 1}`, drawings, videos: fc.videos, draw: (g, pass) => drawCompPass(g, project, comp.id, frame, pass, opts, w, h, frameSize) });
       }
     }
   }
@@ -209,7 +211,7 @@ export async function exportSequence(
 }
 
 /** One pass of a whole comp frame. */
-function drawCompPass(g: CanvasRenderingContext2D, project: Project, compId: string, frame: number, pass: Pass, opts: ExportOptions, w: number, h: number): void {
+function drawCompPass(g: CanvasRenderingContext2D, project: Project, compId: string, frame: number, pass: Pass, opts: ExportOptions, w: number, h: number, frameSize: { width: number; height: number }): void {
   if (pass === 'combined' && opts.background === 'white') {
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -218,7 +220,7 @@ function drawCompPass(g: CanvasRenderingContext2D, project: Project, compId: str
     g.restore();
   }
   const planes = pass === 'lines' ? 'line' : pass === 'fills' ? 'fill' : 'all';
-  drawComp(g, project, compId, frame, { planes, backgrounds: pass === 'combined', export: true });
+  drawComp(g, project, compId, frame, { planes, backgrounds: pass === 'combined', export: true, frame: frameSize });
   if (pass === 'matte') {
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);

@@ -23,6 +23,7 @@ import {
   partOf,
   partsActive,
   viewMatrix,
+  fitMatrix,
   vectorTweenAt,
   worldMatrix,
   type BlendMode,
@@ -74,6 +75,11 @@ export interface CompositeOptions {
   source?: (d: Drawing) => DrawingSource | null;
   /** Echo reads a past source without starting another temporal history from that sample. */
   temporal?: false;
+  /**
+   * The frame the caller's transform maps from, in units (default: the page). Exports pass
+   * `deliverySize(comp)` so a camera box fills the image; the top comp's camera is fitted into it.
+   */
+  frame?: { width: number; height: number };
 }
 
 const BLEND: Record<BlendMode, GlobalCompositeOperation> = {
@@ -349,7 +355,7 @@ export function setExportStamp(s: string | null): void {
 }
 
 /** The stamp in the bottom-left corner, in comp units, readable on any picture. */
-function drawStamp(g: CanvasRenderingContext2D, c: Comp, text: string): void {
+function drawStamp(g: CanvasRenderingContext2D, c: { width: number; height: number }, text: string): void {
   // about 3.5% of the page, and never wider than the page
   let size = Math.max(4, Math.min(c.width, c.height) * 0.035);
   g.save();
@@ -377,24 +383,26 @@ export function drawComp(g: CanvasRenderingContext2D, project: Project, compId: 
   if (!c || depth > MAX_DEPTH) return;
   const planes = opt.planes ?? 'all';
   const base = g.getTransform();
-  const view = depth === 0 && opt.camera === false ? ([1, 0, 0, 1, 0, 0] as Mat) : viewMatrix(c, frame, comps);
+  // the top comp draws into the caller's frame (the page unless an export asks for the delivery size)
+  const out = depth === 0 && opt.frame ? opt.frame : { width: c.width, height: c.height };
+  const view = depth === 0 && opt.camera === false ? fitMatrix(c.width, c.height, out) : viewMatrix(c, frame, comps, out);
   const groups = clipGroups(c.layers);
   const shows = (l: Layer) => !(l.kind === 'camera' || l.kind === 'null' || !activeAt(l, frame, comps) || (depth === 0 && opt.skip === l.id) || (depth === 0 && opt.onlyGuide && l.id !== opt.guide) || (opt.export && skippedInExport(l) && !(depth === 0 && l.id === opt.guide)));
   const alphaOf = (l: Layer) => opacityAt(l, frame) * (depth === 0 ? (opt.alpha ?? 1) : 1);
   // adjustment layers work on what is below them: the comp is drawn on its own page first
   const adjusts = (l: Layer) => l.kind === 'drawings' && !!l.adjust && shows(l) && activeEffects(l).some(e => !temporalEffect(e.type)) && (!!opt.export || fxPreview !== 'off');
-  const page = c.layers.some(adjusts) ? scratchFor(`adj${depth}`, c.width, c.height) : null;
-  const out = g;
+  const page = c.layers.some(adjusts) ? scratchFor(`adj${depth}`, out.width, out.height) : null;
+  const target = g;
   if (page) {
     g = page.getContext('2d')!;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
-    g.clearRect(0, 0, c.width, c.height);
+    g.clearRect(0, 0, out.width, out.height);
   }
   if (c.background && opt.backgrounds !== false) {
     g.fillStyle = c.background;
-    g.fillRect(0, 0, c.width, c.height);
+    g.fillRect(0, 0, out.width, out.height);
   }
   const layerBase = page ? new DOMMatrix() : base;
   for (let i = c.layers.length - 1; i >= 0; i--) {
@@ -410,12 +418,12 @@ export function drawComp(g: CanvasRenderingContext2D, project: Project, compId: 
     if (members) {
       drawClipGroup(
         g,
-        (x) => drawTimedLayer(x, project, c, plain(l), frame, layerBase, 1, planes, opt, depth, view),
+        (x) => drawTimedLayer(x, project, c, plain(l), frame, layerBase, 1, planes, opt, depth, view, out),
         alphaOf(l),
         l.blend,
         members.filter((j) => shows(c.layers[j]!) && alphaOf(c.layers[j]!) > 0).map((j) => {
           const cl = c.layers[j]!;
-          return { draw: (x) => drawTimedLayer(x, project, c, plain(cl), frame, layerBase, alphaOf(cl), planes, opt, depth, view), blend: cl.blend };
+          return { draw: (x) => drawTimedLayer(x, project, c, plain(cl), frame, layerBase, alphaOf(cl), planes, opt, depth, view, out), blend: cl.blend };
         }),
         `${depth}`,
       );
@@ -423,17 +431,17 @@ export function drawComp(g: CanvasRenderingContext2D, project: Project, compId: 
     }
     const alpha = alphaOf(l);
     if (alpha <= 0) continue;
-    drawTimedLayer(g, project, c, l, frame, layerBase, alpha, planes, opt, depth, view);
+    drawTimedLayer(g, project, c, l, frame, layerBase, alpha, planes, opt, depth, view, out);
   }
   if (page) {
-    g = out;
+    g = target;
     g.setTransform(base);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     g.drawImage(page, 0, 0);
   }
   g.setTransform(base);
-  if (depth === 0 && opt.export && exportStamp && opt.planes === undefined) drawStamp(g, c, exportStamp);
+  if (depth === 0 && opt.export && exportStamp && opt.planes === undefined) drawStamp(g, out, exportStamp);
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
 }
@@ -460,7 +468,7 @@ function applyAdjustment(page: HTMLCanvasElement, l: DrawingsLayer, frame: numbe
   g.globalCompositeOperation = 'source-over';
 }
 
-function drawTimedLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, l: Layer, frame: number, base: DOMMatrix, alpha: number, planes: Planes, opt: CompositeOptions, depth: number, view: Mat = IDENTITY): void {
+function drawTimedLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, l: Layer, frame: number, base: DOMMatrix, alpha: number, planes: Planes, opt: CompositeOptions, depth: number, view: Mat = IDENTITY, size: { width: number; height: number } = c): void {
   const shift = opt.parallax !== false;
   const now = worldMatrix(c, l, frame, shift);
   if (!l.adjust && opt.temporal !== false && (opt.export || fxPreview !== 'off')) {
@@ -469,9 +477,9 @@ function drawTimedLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, 
     const blur = motion.some(pose => pose.some((n, i) => Math.abs(n - now[i]!) > 1e-7));
     if (echoes.length || blur || trails.length) {
       const scale = opt.export ? 1 : fxPreviewScale();
-      const w = Math.max(1, Math.round(c.width * scale)), h = Math.max(1, Math.round(c.height * scale));
+      const w = Math.max(1, Math.round(size.width * scale)), h = Math.max(1, Math.round(size.height * scale));
       const plate = fresh(`temporal${depth}`, w, h);
-      const plateBase = new DOMMatrix().scale(w / c.width, h / c.height).multiply(toDom(view));
+      const plateBase = new DOMMatrix().scale(w / size.width, h / size.height).multiply(toDom(view));
       const layer = plain(l), previous: CompositeOptions = { ...opt, temporal: false };
       // Outline Trail: each earlier frame as its outline alone (no art), oldest first
       for (const t of trails) {
@@ -496,7 +504,7 @@ function drawTimedLayer(g: CanvasRenderingContext2D, project: Project, c: Comp, 
       g.setTransform(base);
       g.globalAlpha = alpha;
       g.globalCompositeOperation = BLEND[l.blend];
-      g.drawImage(plate.canvas, 0, 0, c.width, c.height);
+      g.drawImage(plate.canvas, 0, 0, size.width, size.height);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
       return;

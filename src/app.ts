@@ -8466,11 +8466,15 @@ export class App {
     }
     g.font = `${11 / z}px system-ui, sans-serif`;
     g.textBaseline = 'top';
+    // looking through a camera box, safe areas and the centre belong to its window (letterboxed in the page)
+    const box = this.workspace === 'motion' ? this.editor.lookingThrough()?.win : undefined;
+    const fitK = box ? Math.min(W / box.w, H / box.h) : 1;
+    const fr = box ? { x: (W - box.w * fitK) / 2, y: (H - box.h * fitK) / 2, w: box.w * fitK, h: box.h * fitK } : { x: 0, y: 0, w: W, h: H };
     if (v.safeAreas) {
       g.lineWidth = 1 / z;
       g.setLineDash([6 / z, 4 / z]);
       for (const [f, name, colour] of [[ACTION_SAFE, 'Action safe', 'rgba(0, 150, 255, 0.85)'], [TITLE_SAFE, 'Title safe', 'rgba(235, 120, 0, 0.9)']] as const) {
-        const r = safeRect(W, H, f);
+        const s0 = safeRect(fr.w, fr.h, f), r = { ...s0, x: s0.x + fr.x, y: s0.y + fr.y };
         g.strokeStyle = g.fillStyle = colour;
         g.strokeRect(r.x, r.y, r.w, r.h);
         g.fillText(name, r.x + 4 / z, r.y + 3 / z);
@@ -8478,7 +8482,7 @@ export class App {
       g.setLineDash([]);
     }
     if (v.centre) {
-      const cx = W / 2, cy = H / 2, s = Math.min(W, H) * 0.03;
+      const cx = fr.x + fr.w / 2, cy = fr.y + fr.h / 2, s = Math.min(fr.w, fr.h) * 0.03;
       g.lineWidth = 1.5 / z;
       g.strokeStyle = 'rgba(255, 40, 120, 0.85)';
       g.beginPath();

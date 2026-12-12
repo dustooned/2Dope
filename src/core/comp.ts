@@ -247,6 +247,23 @@ export const pinKey = (p: Pin) => `${p.layer}:${p.prop}`;
 export interface CameraLayer extends LayerBase {
   kind: 'camera';
   zoom: Prop<number>;
+  /**
+   * Camera box: the window this camera frames, in comp pixels, and the size it delivers. Absent:
+   * the page. Static (not keyed): a changing window would change the export size mid-shot.
+   */
+  win?: CameraWindow;
+}
+
+export interface CameraWindow { w: number; h: number }
+/** Largest window side: the biggest image the exporters write. */
+export const MAX_WINDOW = 8192;
+
+/** A valid window (integers 1..MAX_WINDOW), or null. */
+export function readWindow(v: unknown): CameraWindow | null {
+  if (!v || typeof v !== 'object') return null;
+  const { w, h } = v as Record<string, unknown>;
+  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_WINDOW;
+  return ok(w) && ok(h) ? { w, h } : null;
 }
 
 /** An invisible handle to parent other layers to. */
@@ -643,16 +660,59 @@ export function cameraPose(c: Comp, cam: CameraLayer, compFrame: number): { posi
   };
 }
 
+/** The window a camera frames: its camera box, or the page. */
+export function cameraWindow(c: Comp, cam: CameraLayer | null): CameraWindow {
+  return cam?.win ?? { w: c.width, h: c.height };
+}
+
 /**
- * Comp space → what the frame shows. With no camera it is the identity. A camera at the comp
- * centre, unrotated, at zoom 100 % is also the identity; moving it right moves the picture left.
- * The camera's own anchor and scale are ignored; zoom is its own property.
+ * The size a final render of this comp delivers: the window of its topmost visible camera box,
+ * or the page when it has none. Cameras below with another window are fitted into it.
  */
-export function viewMatrix(c: Comp, compFrame: number, comps: ReadonlyMap<string, Comp>): Mat {
-  const cam = activeCamera(c, compFrame, comps);
-  if (!cam) return [...IDENTITY];
+export function deliverySize(c: Comp): { width: number; height: number } {
+  for (const l of c.layers) if (l.kind === 'camera' && l.visible && l.win) return { width: l.win.w, height: l.win.h };
+  return { width: c.width, height: c.height };
+}
+
+/** Camera boxes whose window differs from the delivery size (they get letterboxed in the export). */
+export function mismatchedWindows(c: Comp): CameraLayer[] {
+  const d = deliverySize(c);
+  return c.layers.filter((l): l is CameraLayer => l.kind === 'camera' && l.visible && (l.win?.w ?? c.width) * d.height !== (l.win?.h ?? c.height) * d.width);
+}
+
+/** Uniform fit of a w×h rectangle, centred, into an out rectangle (letterbox, never stretch). */
+export function fitMatrix(w: number, h: number, out: { width: number; height: number }): Mat {
+  if (w === out.width && h === out.height) return [...IDENTITY];
+  const s = Math.min(out.width / w, out.height / h);
+  return [s, 0, 0, s, (out.width - w * s) / 2, (out.height - h * s) / 2];
+}
+
+/** Comp space → the camera's window (0..w, 0..h): what this camera shows, before fitting. */
+export function cameraView(c: Comp, cam: CameraLayer, compFrame: number): Mat {
+  const win = cameraWindow(c, cam);
   const { position: [px, py], rotation, zoom } = cameraPose(c, cam, compFrame);
-  return mul(mul(mul(translate(c.width / 2, c.height / 2), scaling(zoom / 100, zoom / 100)), rotating(-rotation)), translate(-px, -py));
+  return mul(mul(mul(translate(win.w / 2, win.h / 2), scaling(zoom / 100, zoom / 100)), rotating(-rotation)), translate(-px, -py));
+}
+
+/** The camera's frame in comp space: the window's corners, clockwise from top left. */
+export function cameraFrame(c: Comp, cam: CameraLayer, compFrame: number): Vec2[] {
+  const inv = invert(cameraView(c, cam, compFrame));
+  const { w, h } = cameraWindow(c, cam);
+  return ([[0, 0], [w, 0], [w, h], [0, h]] as Vec2[]).map(p => apply(inv, p));
+}
+
+/**
+ * Comp space → what the frame shows, in an `out` frame (default: the page). With no camera the page
+ * is fitted into `out` (the identity when `out` is the page). A camera at the comp centre,
+ * unrotated, at zoom 100 % with no box is also the identity; moving it right moves the picture
+ * left. A camera box's window is fitted into `out`, letterboxed if the shapes differ. The camera's
+ * own anchor and scale are ignored; zoom is its own property.
+ */
+export function viewMatrix(c: Comp, compFrame: number, comps: ReadonlyMap<string, Comp>, out: { width: number; height: number } = { width: c.width, height: c.height }): Mat {
+  const cam = activeCamera(c, compFrame, comps);
+  if (!cam) return fitMatrix(c.width, c.height, out);
+  const win = cameraWindow(c, cam);
+  return mul(fitMatrix(win.w, win.h, out), cameraView(c, cam, compFrame));
 }
 
 // ---------------------------------------------------------------------------------------------
