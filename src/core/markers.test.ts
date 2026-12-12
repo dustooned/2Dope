@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markerName, rippleMarkers, withMarker } from './markers';
+import { BEAT, MAX_MARKERS, beatFrames, markerName, nextHitName, rippleMarkers, withBeats, withMarker, withoutMatching } from './markers';
 import { newComp } from './comp';
 import { compFile, compsFromFile, SCHEMA, validateProjectFile } from '../io/schema';
 
@@ -45,5 +45,30 @@ describe('markers in project files', () => {
     for (const bad of ['no', [{ frame: -1, name: 'x' }], [{ frame: 1.5, name: 'x' }], [{ frame: 1 }], [{ frame: 1, name: 'x' }, { frame: 1, name: 'y' }]]) {
       expect(() => validateProjectFile(file(bad))).toThrow();
     }
+  });
+});
+
+describe('hits and beats', () => {
+  it('numbers hits past the highest one', () => {
+    expect(nextHitName(undefined)).toBe('Hit 1');
+    expect(nextHitName([{ frame: 1, name: 'Hit 2' }, { frame: 4, name: 'Hit 7' }, { frame: 6, name: 'Jump' }])).toBe('Hit 8');
+  });
+  it('lays a beat grid from the tempo, within the shot', () => {
+    expect(beatFrames(12, 120, 0, 30)).toEqual([0, 6, 12, 18, 24]);
+    expect(beatFrames(24, 118, 0, 60)).toEqual([0, 12, 24, 37, 49]);
+    expect(beatFrames(12, 120, 3, 10)).toEqual([3, 9]);
+    // tempo is clamped, so a silly value never floods the timeline
+    expect(beatFrames(12, 100000, 0, 10)).toEqual([0, 2, 5, 7]);
+  });
+  it('replaces an old grid and keeps your own markers', () => {
+    const old = [{ frame: 0, name: 'Beat 1' }, { frame: 5, name: 'Hit 1' }, { frame: 7, name: 'Beat 2' }];
+    const r = withBeats(old, [0, 5, 10]);
+    expect(r.list).toEqual([{ frame: 0, name: 'Beat 1' }, { frame: 5, name: 'Hit 1' }, { frame: 10, name: 'Beat 3' }]);
+    expect(r.added).toBe(2); expect(r.skipped).toBe(1);
+    expect(withoutMatching(r.list, BEAT)).toEqual([{ frame: 5, name: 'Hit 1' }]);
+  });
+  it('stops at the marker limit', () => {
+    const r = withBeats([], Array.from({ length: MAX_MARKERS + 20 }, (_, i) => i));
+    expect(r.list.length).toBe(MAX_MARKERS); expect(r.skipped).toBe(20);
   });
 });

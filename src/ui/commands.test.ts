@@ -43,7 +43,7 @@ describe('command registry', () => {
     const t = { transformParams: { scale: 1, rotate: 0, flipH: false, flipV: false } } as unknown as App;
     expect(ids(commandsFor('transform', t))).toEqual(['transform.uniform', 'transform.freeform', 'transform.distort', 'transform.warp', 'transform.apply', 'transform.cancel', 'transform.snap', 'transform.magnetics', 'transform.smaller', 'transform.bigger', 'transform.rotateleft', 'transform.rotateright', 'transform.fliph', 'transform.flipv', 'transform.fit', 'transform.reset']);
     expect(commandsFor('transform', { transformParams: null } as unknown as App)).toEqual([]);
-    expect(ids(commandsIn('time'))).toEqual(['time.hold1', 'time.hold2', 'time.hold3', 'time.hold4', 'time.shorter', 'time.longer', 'time.key', 'time.breakdown', 'time.inbetween']);
+    expect(ids(commandsIn('time'))).toEqual(['time.hold1', 'time.hold2', 'time.hold3', 'time.hold4', 'time.shorter', 'time.longer', 'time.key', 'time.breakdown', 'time.inbetween', 'time.posetest']);
   });
 
   it('shows the state in the chip face', () => {

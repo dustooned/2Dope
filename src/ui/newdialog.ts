@@ -170,7 +170,7 @@ export class NewProjectUI {
     const tabs = el('div', { class: 'new-tabs', role: 'tablist', 'aria-label': 'What are you making?' });
     for (const p of PURPOSES) {
       const b = el('button', { type: 'button', role: 'tab', id: `new-tab-${p.id}`, 'aria-controls': 'new-preset-panel', 'aria-selected': String(p.id === this.purpose), tabindex: p.id === this.purpose ? '0' : '-1', 'data-purpose': p.id }, p.label);
-      decorate(b, ({ draw: 'brush', game: 'gamepad', animation: 'flipbook', motion: 'motion', comic: 'letter', board: 'board' } as const)[p.id]);
+      decorate(b, ({ draw: 'brush', game: 'gamepad', animation: 'flipbook', learn: 'task', motion: 'motion', comic: 'letter', board: 'board' } as const)[p.id]);
       b.onclick = () => this.choosePurpose(p.id);
       b.onkeydown = e => {
         const i = PURPOSES.findIndex(p => p.id === this.purpose);

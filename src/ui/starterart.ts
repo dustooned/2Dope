@@ -1,5 +1,6 @@
 import { el } from './dom';
 import { readTemplate, templateGuides } from '../core/templateguides';
+import { conceptGuide, easedSpacing, readConcept, type ConceptId } from '../core/concepts';
 import type { ExportKind, ProjectPurpose } from '../core/projectstarter';
 
 // Small original vector studies: examples of the workflow, never inserted into a project.
@@ -32,6 +33,8 @@ export function starterArt(id: string, purpose: ProjectPurpose): HTMLElement {
     }
     return picture(guides + art, '#f5f5ef');
   }
+  const concept = readConcept(id);
+  if (concept && concept !== 'bouncing-ball') return picture(conceptArt(concept), '#f5f5ef');
   if (id === 'bouncing-ball') return picture(`<path d="M28 112h184" stroke="#8e83b5" stroke-width="2"/>${[[40,24,1,1],[62,52,1,1.05],[78,96,1.25,.8],[96,60,1,1.05],[118,46,1,1],[140,64,1,1.05],[156,98,1.18,.85],[176,82,1,1],[198,100,1.1,.9]].map(([x,y,sx,sy],i)=>`<ellipse cx="${x}" cy="${y}" rx="${9*sx!}" ry="${9*sy!}" fill="#ffb38a" opacity="${.35+i*.07}"/>`).join('')}`, '#393451');
   if (id === 'custom') return picture('<g fill="none" stroke="#aab3c7" stroke-width="2"><rect x="69" y="23" width="102" height="82" rx="3" stroke-dasharray="5 5"/><path d="M120 51v26m-13-13h26"/></g>', '#252a37');
   if (id.includes('background')) return picture(landscape, '#abb4c7');
@@ -44,6 +47,22 @@ export function starterArt(id: string, purpose: ProjectPurpose): HTMLElement {
   if (purpose === 'motion') return picture(`<g fill="none" stroke="#ac9ac8" opacity=".6"><path d="M18 80q40-76 92-25t110 11" stroke-dasharray="4 4"/><rect x="46" y="26" width="149" height="67"/></g><path d="M66 46h109M66 62h81M66 78h99" stroke="#eee0bb" stroke-width="8"/><g fill="#c7a7ee"><rect x="42" y="22" width="7" height="7"/><rect x="192" y="90" width="7" height="7"/></g>${timeline}`, '#3d3149');
   if (purpose === 'animation') return picture(`${robot(71,62,.95,-2)}${robot(157,62,1,3)}<path d="M24 22h192M24 93h192" stroke="#8e83b5" opacity=".5" stroke-dasharray="5 4"/>${timeline}`, '#393451');
   return picture(`${landscape}${robot(115,82,1.1)}<path d="M32 19l3 7 8 1-6 5 1 8-6-4-7 4 2-8-6-5 8-1Z" fill="#ffebbc"/>`, '#9caec2');
+}
+/** A concept card: its guide lines and a small worked example on top (thumbnail only). */
+function conceptArt(id: ConceptId): string {
+  const guides = (conceptGuide(id, 240 / 130)?.lines ?? []).map(([x1,y1,x2,y2]) => `<path d="M${x1! * 240} ${y1! * 130}L${x2! * 240} ${y2! * 130}" fill="none" stroke="#9aaebc" stroke-width="1"/>`).join('');
+  const dot = (x: number, y: number, r: number, o: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e98a5c" opacity="${o}"/>`;
+  let art = '';
+  if (id === 'learn-hit-the-beat') {
+    const wave = Array.from({ length: 46 }, (_, i) => { const x = 16 + i * 4.7, a = 5 + 20 * Math.abs(Math.sin(i * 1.7)) * (i % 8 === 0 ? 1.4 : .6); return `M${x} ${92 - a}V${92 + a}`; }).join('');
+    art = `<path d="${wave}" stroke="#8a9bb4" stroke-width="2"/>` + [16, 53.6, 91.2, 128.8, 166.4, 204].map(x => `<path d="M${x} 46v76" stroke="#e98a5c" stroke-width="2"/><rect x="${x}" y="40" width="20" height="9" rx="2" fill="#e98a5c"/>`).join('') + dot(110, 24, 9, 1);
+  } else if (id === 'learn-key-poses') art = [0, 1, 2, 3].map(i => robot(41 + i * 53, 79 - (i === 2 ? 18 : i === 1 ? -6 : 0), .72, i === 1 ? -3 : i)).join('');
+  else if (id === 'learn-slow-in-out') art = easedSpacing(9).map((t, i) => dot(29 + t * 182, 50, 8, .35 + i * .08)).join('');
+  else if (id === 'learn-arcs') art = easedSpacing(5).map((t, i) => { const a = (-50 + 100 * t) * Math.PI / 180, x = 120 + 94 * Math.sin(a) * 130 / 240 * 1.85, y = 13 + 94 * Math.cos(a); return `<path d="M120 13L${x} ${y}" stroke="#716d7b" stroke-width="1.4" opacity="${.3 + i * .17}"/>${dot(x, y, 8, .3 + i * .17)}`; }).join('');
+  else if (id === 'learn-anticipation') art = robot(48, 76, .8) + robot(100, 82, .8, -2) + robot(150, 54, .8, 3) + robot(200, 76, .8);
+  else if (id === 'learn-walk-cycle') art = [0, 1, 2, 3, 4].map(i => robot(34 + i * 43, 76 + (i === 1 ? 4 : i === 3 ? -4 : 0), .66, i % 2 ? 4 : -2)).join('');
+  else if (id === 'learn-staging') art = `<g opacity=".7">${landscape}</g>` + robot(160, 74, 1) ;
+  return guides + art;
 }
 export function exportArt(kind: ExportKind): HTMLElement {
   if (kind === 'sprite') return picture(Array.from({length:8},(_,i) => `<rect x="${24+i%4*49}" y="${17+Math.floor(i/4)*49}" width="44" height="44" rx="3" fill="#455d60"/>${robot(46+i%4*49,40+Math.floor(i/4)*49,.47,i%2*3)}`).join(''), '#293b40');

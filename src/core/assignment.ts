@@ -3,6 +3,8 @@
  * the student ticks by hand. It is metadata, like the project interface: it is outside artwork
  * History (ticks are not Undo steps) and never limits tools or export formats.
  */
+import { CONCEPT_ASSIGNMENTS, CONCEPT_IDS } from './concepts';
+
 export const ASSIGNMENT_LIMITS = { title: 80, brief: 1200, firstAction: 140, item: 140, items: 12, name: 80 } as const;
 export interface AssignmentItem { id: string; text: string; done: boolean }
 /** Hand-in bundle files, in the bundle's own order (mirrors io/bundle BUNDLE_STEPS). */
@@ -82,10 +84,10 @@ const SAMPLES: Record<string, () => Assignment> = {
     'Design one character and present it so another artist could draw them on model. Use the sheet areas for a main pose, expressions, details and colour. Keep proportions consistent between views.',
     'Sketch the main pose large in the left area.',
     ['Rough the main pose', 'Draw three expressions', 'Add two close-up details', 'Pick a palette of five to eight colours', 'Write short character notes', 'Hand in a PNG and the editable project'], ['poster', 'project']),
-  'bouncing-ball': () => make('sample-bouncing-ball', 'Bouncing ball',
-    'Animate a ball dropping and bouncing to a stop in about 12 drawings. Show squash on contact, stretch on fast falls and slower spacing at the top of each arc. Use onion skin to check your spacing.',
-    'Draw the ball at the top of its first drop.',
-    ['Draw the key poses: top, contact, top', 'Add in-betweens with tighter spacing near the top', 'Squash on contact, stretch on the fall', 'Play it back and fix any pops', 'Hand in an MP4, a GIF and the editable project'], ['video', 'gif', 'project']),
+  ...Object.fromEntries(CONCEPT_IDS.map(c => [c, () => {
+    const t = CONCEPT_ASSIGNMENTS[c];
+    return make(t.id, t.title, t.brief, t.firstAction, t.items, t.outputs);
+  }])),
   'six-panel-board': () => make('sample-six-panel', 'Six-panel story',
     'Tell a short moment in six storyboard panels: set up the place, introduce the character, build to a problem and land a clear ending. Write one line of action or dialogue for each panel.',
     'Sketch panel 1: where are we?',

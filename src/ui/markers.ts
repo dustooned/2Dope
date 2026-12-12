@@ -1,5 +1,5 @@
 import type { App } from '../app';
-import { MARKER_NAME, markerAt } from '../core/markers';
+import { BEAT, BPM_MAX, BPM_MIN, HIT, MARKER_NAME, MAX_MARKERS, beatFrames, markerAt, nextHitName, withBeats, withoutMatching, type Marker } from '../core/markers';
 import { decorate, setLabel } from './icons';
 import { el } from './dom';
 
@@ -10,16 +10,25 @@ export class MarkerControl {
 
   constructor(private readonly app: App) {
     decorate(this.button, 'marker');
-    this.button.addEventListener('click', () => this.show());
+    // while playing it is the Hit button: tap along with the sound without stopping
+    this.button.addEventListener('click', () => { if (this.app.playing) tapHit(this.app); else this.show(); });
     this.update();
   }
 
   update(): void {
     const app = this.app, here = markerAt(app.project.comp.markers, app.frame);
-    setLabel(this.button, 'Marker');
-    this.button.title = here ? `Marker here: ${here.name}. Rename, delete or jump to another.` : 'Name this frame with a marker, or jump to one';
-    // starts with the visible word "Marker" (WCAG 2.5.3)
-    this.button.setAttribute('aria-label', here ? `Marker list. This frame: ${here.name}` : 'Marker list');
+    if (app.playing) {
+      setLabel(this.button, 'Hit');
+      this.button.title = 'Tap on each hit you hear: marks this frame without stopping';
+      this.button.setAttribute('aria-label', 'Hit: mark this frame');
+      this.button.dataset.hit = 'true';
+    } else {
+      setLabel(this.button, 'Marker');
+      this.button.title = here ? `Marker here: ${here.name}. Rename, delete or jump to another.` : 'Name this frame with a marker, add a beat grid, or jump to a marker';
+      // starts with the visible word "Marker" (WCAG 2.5.3)
+      this.button.setAttribute('aria-label', here ? `Marker list. This frame: ${here.name}` : 'Marker list');
+      delete this.button.dataset.hit;
+    }
     this.button.dataset.active = String(!!here);
     this.button.disabled = app.strokeActive;
   }
@@ -45,6 +54,7 @@ export class MarkerControl {
     };
     const same = () => app.project.comp === comp;
     body.append(el('p', {}, 'Markers are notes for you on the timeline. They never show in the picture or in exports.'), field);
+    body.append(this.beats(close, same));
     const others = comp.markers ?? [];
     if (others.length) {
       const list = el('ul', { class: 'marker-list', 'aria-label': 'Jump to a marker' });
@@ -82,6 +92,73 @@ export class MarkerControl {
     name.focus();
     name.select();
   }
+
+  /** Hits and beats: tap along while playing, or lay a beat grid from the tempo. */
+  private beats(close: () => void, same: () => boolean): HTMLElement {
+    const app = this.app, comp = app.project.comp, list = comp.markers ?? [];
+    const box = el('details', { class: 'marker-beats' });
+    box.open = list.some((m) => HIT.test(m.name) || BEAT.test(m.name));
+    box.append(el('summary', {}, 'Hits and beats'));
+    box.append(el('p', { class: 'menu-note' }, 'Timing to sound: press Play, then tap this button (it reads Hit while playing) on each hit you hear. Or lay a beat grid from the tempo in beats per minute (BPM).'));
+    const fields = el('div', { class: 'marker-beat-fields' });
+    const bpmField = el('label', { class: 'marker-field' }, 'Tempo (BPM)');
+    const bpm = el('input', { type: 'number', min: String(BPM_MIN), max: String(BPM_MAX), step: '1', value: String(lastBpm()), 'aria-label': 'Tempo in beats per minute' });
+    bpmField.append(bpm);
+    const startField = el('label', { class: 'marker-field' }, 'First beat on frame');
+    const start = el('input', { type: 'number', min: '1', max: String(Math.max(1, app.compEnd)), step: '1', value: '1', 'aria-label': 'First beat on frame' });
+    startField.append(start);
+    fields.append(bpmField, startField);
+    // Enter in a grid field adds the grid, not a marker named by the field above
+    for (const input of [bpm, start]) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
+    const add = el('button', { type: 'button' }, 'Add beat grid');
+    add.addEventListener('click', () => {
+      if (!bpm.validity.valid || !start.validity.valid || !same()) return;
+      const tempo = bpm.valueAsNumber, first = start.valueAsNumber - 1;
+      saveBpm(tempo);
+      const grid = withBeats(comp.markers, beatFrames(comp.fps, tempo, first, app.compEnd));
+      setMarkerList(app, grid.list, 'Add beat grid');
+      const frames = (comp.fps * 60 / tempo).toFixed(1).replace(/\.0$/, '');
+      app.onNotice?.(`${grid.added} beat marker${grid.added === 1 ? '' : 's'}, one every ${frames} frames.${grid.skipped ? ` ${grid.skipped} skipped: their frame already has a marker${comp.markers && comp.markers.length >= MAX_MARKERS ? ' or the shot is full' : ''}.` : ''}`);
+      close();
+    });
+    const actions = el('div', { class: 'marker-beat-actions' });
+    actions.append(add);
+    const clear = (re: RegExp, label: string, what: string) => {
+      if (!list.some((m) => re.test(m.name))) return;
+      const b = el('button', { type: 'button' }, label);
+      b.addEventListener('click', () => { if (same()) { setMarkerList(app, withoutMatching(comp.markers, re), label); app.onNotice?.(`${what} removed. Undo brings them back.`); } close(); });
+      actions.append(b);
+    };
+    clear(BEAT, 'Remove beat grid', 'Beat markers');
+    clear(HIT, 'Remove hits', 'Hit markers');
+    box.append(fields, actions);
+    return box;
+  }
+}
+
+const BPM_KEY = '2dope.marker.bpm';
+const lastBpm = (): number => { try { const v = Number(localStorage.getItem(BPM_KEY)); return v >= BPM_MIN && v <= BPM_MAX ? Math.round(v) : 120; } catch { return 120; } };
+const saveBpm = (v: number): void => { try { localStorage.setItem(BPM_KEY, String(v)); } catch { /* optional */ } };
+
+/** Replace the comp's markers in one Undo step. */
+function setMarkerList(app: App, after: readonly Marker[], label: string): void {
+  const project = app.project, compId = project.comp.id, before = project.comp.markers ?? [];
+  const write = (list: readonly Marker[]) => {
+    // comp-level undo can replace the object, so find it by id each time
+    const c = project.comps.get(compId);
+    if (!c) return;
+    if (list.length) c.markers = list.map((m) => ({ ...m })); else delete c.markers;
+    app.onFrameChange(); app.onDocChanged();
+  };
+  app.history.push({ label, do: () => write(after), undo: () => write(before) }, false);
+}
+
+/** Mark the frame playing now as the next hit. A frame that already has a marker keeps it. */
+export function tapHit(app: App): boolean {
+  if (app.strokeActive) return false;
+  const frame = app.frame, list = app.project.comp.markers;
+  if (markerAt(list, frame)) return false;
+  return app.setMarker(frame, nextHitName(list));
 }
 
 /** Flags on a timeline ruler. They take no touches, so scrubbing and ruler gestures are unchanged. */
@@ -94,7 +171,8 @@ export function markMarkers(app: App, parent: HTMLElement, cell: number, origin 
   if (!box) { box = el('div', { class: 'marker-flags', 'aria-hidden': 'true' }); parent.append(box); }
   box.dataset.sig = sig;
   box.replaceChildren(...list.filter((m) => m.frame >= origin).map((m) => {
-    const flag = el('span', { class: 'marker-flag' }, m.name);
+    // a beat is a slim tick (a grid would bury its own names); a hit gets its own colour
+    const flag = el('span', { class: `marker-flag${BEAT.test(m.name) ? ' marker-beat' : HIT.test(m.name) ? ' marker-hit' : ''}` }, BEAT.test(m.name) ? '' : m.name);
     flag.style.left = `${offset + (m.frame - origin) * cell}px`;
     return flag;
   }));

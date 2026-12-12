@@ -35,3 +35,44 @@ export function rippleMarkers(list: readonly Marker[], at: number, delta: number
   const out = [...byFrame].map(([frame, name]) => ({ frame, name })).sort((a, b) => a.frame - b.frame);
   return out.length === list.length && out.every((m, i) => m.frame === list[i]!.frame) ? list : out;
 }
+
+/** Hits are tapped while the sound plays; beats come from a beat grid. Both are ordinary markers. */
+export const HIT = /^Hit \d+$/;
+export const BEAT = /^Beat \d+$/;
+export const BPM_MIN = 30, BPM_MAX = 300;
+
+/** The next free hit name: one past the highest numbered hit. */
+export function nextHitName(list: readonly Marker[] | undefined): string {
+  let n = 0;
+  for (const m of list ?? []) if (HIT.test(m.name)) n = Math.max(n, Number(m.name.slice(4)));
+  return `Hit ${n + 1}`;
+}
+
+/** Comp frames of a beat grid: every beat from `start` up to (not including) `end`. */
+export function beatFrames(fps: number, bpm: number, start: number, end: number): number[] {
+  const per = (fps * 60) / Math.max(BPM_MIN, Math.min(BPM_MAX, bpm));
+  const out: number[] = [];
+  for (let k = 0; ; k++) {
+    const f = Math.round(start + k * per);
+    if (f >= end) break;
+    if (f >= 0 && f !== out[out.length - 1]) out.push(f);
+  }
+  return out;
+}
+
+/**
+ * The list with every earlier beat marker replaced by a new grid. A frame that holds another
+ * marker (a hit, a note) keeps it, so a grid never overwrites your own names. Stops at the limit.
+ */
+export function withBeats(list: readonly Marker[] | undefined, frames: readonly number[]): { list: Marker[]; added: number; skipped: number } {
+  const kept = (list ?? []).filter((m) => !BEAT.test(m.name));
+  const taken = new Set(kept.map((m) => m.frame));
+  let added = 0, skipped = 0;
+  frames.forEach((frame, i) => {
+    if (taken.has(frame) || kept.length >= MAX_MARKERS) { skipped++; return; }
+    kept.push({ frame, name: `Beat ${i + 1}` }); taken.add(frame); added++;
+  });
+  return { list: kept.sort((a, b) => a.frame - b.frame), added, skipped };
+}
+
+export const withoutMatching = (list: readonly Marker[] | undefined, re: RegExp): Marker[] => (list ?? []).filter((m) => !re.test(m.name));

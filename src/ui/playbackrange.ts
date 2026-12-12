@@ -2,6 +2,8 @@ import type { App } from '../app';
 import { decorate, setLabel } from './icons';
 import { el } from './dom';
 import { PREVIEW_MODES, readPreviewMode } from '../core/playback';
+import { POSE_TESTS, readPoseTest } from '../core/posetest';
+import { installPoseTest, poseTest, poseTestLabel, setPoseTest } from './posetest';
 
 /** The same range control follows the shared clock in Flipbook, Clips/Timing and Motion. */
 export class PlaybackRangeControl {
@@ -11,6 +13,7 @@ export class PlaybackRangeControl {
 
   constructor(private readonly app: App) {
     decorate(this.button, 'range');
+    installPoseTest(app);
     this.button.addEventListener('click', () => this.open()); this.update();
   }
 
@@ -18,9 +21,9 @@ export class PlaybackRangeControl {
     const app = this.app, range = app.playbackRange, custom = !!app.project.comp.playbackRange;
     setLabel(this.button, custom ? `Range ${range.start + 1}–${range.end}` : 'Range');
     this.button.setAttribute('aria-label', custom ? `Playback range: frames ${range.start + 1} to ${range.end}` : 'Playback range: whole animation');
-    const mode = PREVIEW_MODES.find(m => m.id === app.previewMode)!.label;
-    this.button.title = `${custom ? `Frames ${range.start + 1}–${range.end}` : 'Whole animation'}. At the end: ${mode}. Change what Play does.`;
-    this.button.dataset.active = String(custom); this.button.disabled = app.strokeActive;
+    const mode = PREVIEW_MODES.find(m => m.id === app.previewMode)!.label, pose = poseTest();
+    this.button.title = `${custom ? `Frames ${range.start + 1}–${range.end}` : 'Whole animation'}. At the end: ${mode}.${pose === 'off' ? '' : ` Showing: ${poseTestLabel()}.`} Change what Play does.`;
+    this.button.dataset.active = String(custom || pose !== 'off'); this.button.dataset.pose = pose; this.button.disabled = app.strokeActive;
     const o = this.owner;
     if (o && (o.project !== app.project || o.comp !== app.project.comp || o.workspace !== app.workspace || o.length !== app.compEnd)) this.dismiss?.();
   }
@@ -52,6 +55,12 @@ export class PlaybackRangeControl {
     atEnd.value = app.previewMode;
     endField.append(atEnd);
     const endNote = el('p', { class: 'menu-note' }, 'Remembered on this device. Playing backwards and forwards has no sound.');
+    const showField = el('label', { class: 'playback-range-field' }, 'Show while playing');
+    const show = el('select', { 'aria-label': 'Show while playing' });
+    for (const m of POSE_TESTS) show.append(el('option', { value: m.id }, m.label));
+    show.value = poseTest();
+    showField.append(show);
+    const showNote = el('p', { class: 'menu-note' }, 'A pose test plays the layer you draw on with only its drawings marked Key (and Breakdown), each held until the next. Sound and other layers play as usual. Exports always show every drawing.');
     const whole = el('button', { type: 'button' }, 'Whole animation');
     const cancel = el('button', { type: 'button' }, 'Cancel');
     const apply = el('button', { type: 'submit', class: 'primary' }, 'Apply');
@@ -71,22 +80,22 @@ export class PlaybackRangeControl {
     };
     start.addEventListener('input', validate); end.addEventListener('input', validate);
     cancel.addEventListener('click', close);
-    whole.addEventListener('click', () => { if (validOwner()) { app.setPlaybackRange(null); app.setPreviewMode(readPreviewMode(atEnd.value)); } close(); });
+    whole.addEventListener('click', () => { if (validOwner()) { app.setPlaybackRange(null); app.setPreviewMode(readPreviewMode(atEnd.value)); setPoseTest(app, readPoseTest(show.value)); } close(); });
     form.addEventListener('submit', e => {
       e.preventDefault(); if (!validOwner()) { close(); return; }
       if (!validate()) return;
       const mode = readPreviewMode(atEnd.value);
-      // changing only the end choice must not write a range into the project
-      const untouched = mode !== app.previewMode && start.valueAsNumber - 1 === range.start && end.valueAsNumber === range.end;
+      // changing only the end choice or the pose test must not write a range into the project
+      const untouched = (mode !== app.previewMode || readPoseTest(show.value) !== poseTest()) && start.valueAsNumber - 1 === range.start && end.valueAsNumber === range.end;
       if (!untouched && !app.setPlaybackRange({ start: start.valueAsNumber - 1, end: end.valueAsNumber })) return;
-      app.setPreviewMode(mode); close();
+      app.setPreviewMode(mode); setPoseTest(app, readPoseTest(show.value)); close();
     });
     dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
     dialog.addEventListener('close', () => { if (this.dismiss === close) close(); });
     // Native form controls own Enter; all dialog keys stay out of canvas shortcuts.
     dialog.addEventListener('keydown', e => e.stopPropagation());
     dialog.addEventListener('keyup', e => e.stopPropagation());
-    body.append(description, fields, error, endField, endNote, gestureTip); foot.append(whole, cancel, apply);
+    body.append(description, fields, error, endField, endNote, showField, showNote, gestureTip); foot.append(whole, cancel, apply);
     form.append(body, foot); dialog.append(el('h2', {}, 'Playback'), form);
     document.body.append(dialog); dialog.showModal(); start.focus(); start.select(); validate();
   }

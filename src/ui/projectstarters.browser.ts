@@ -29,9 +29,9 @@ let passed = 0, failed = 0;
 async function check(name: string, run: () => void | Promise<void>) { try { await run(); passed++; document.querySelector('#results')!.append(Object.assign(document.createElement('li'), { textContent: `PASS: ${name}` })); } catch (e) { failed++; document.querySelector('#results')!.append(Object.assign(document.createElement('li'), { textContent: `FAIL: ${name}: ${e}` })); document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(d => d.close()); share.close(); } }
 const errors: string[] = []; addEventListener('error', e => errors.push(e.message)); addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
 let options: NewProjectOptions;
-await check('New starts with six categories and compact customization; tab arrows retain keyboard focus', async () => {
+await check('New starts with seven categories and compact customization; tab arrows retain keyboard focus', async () => {
   const pending = ui.open('folder-1');
-  assert(dialog().querySelectorAll('[role="tab"]').length === 6, 'wrong category count');
+  assert(dialog().querySelectorAll('[role="tab"]').length === 7, 'wrong category count');
   assert(!dialog().querySelector<HTMLDetailsElement>('.new-customize')!.open, 'customization is initially expanded');
   const first = dialog().querySelector<HTMLButtonElement>('[role="tab"]')!; first.focus(); first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   assert(document.activeElement?.getAttribute('data-purpose') === 'game', 'tab arrow lost focus');

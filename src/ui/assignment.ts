@@ -98,7 +98,7 @@ export class AssignmentUI {
       const first = el('p', { class: 'assignment-first' }); first.append(el('strong', {}, 'First step: '), a.firstAction); p.append(first);
     }
     if (intro) {
-      if (a.brief) p.append(el('p', { class: 'assignment-brief' }, a.brief));
+      if (a.brief) p.append(...briefParagraphs(a.brief));
       const actions = el('div', { class: 'assignment-actions' });
       const go = el('button', { type: 'button', class: 'assignment-start' }, 'Start'); decorate(go, 'brush');
       go.onclick = () => { this.start(); this.close(); this.app.focusCanvas?.(); };
@@ -108,7 +108,7 @@ export class AssignmentUI {
       go.focus(); return;
     }
     if (a.brief) {
-      const brief = el('details', { class: 'assignment-brief-box' }); brief.append(el('summary', {}, 'Brief'), el('p', { class: 'assignment-brief' }, a.brief)); p.append(brief);
+      const brief = el('details', { class: 'assignment-brief-box' }); brief.append(el('summary', {}, 'Brief'), ...briefParagraphs(a.brief)); p.append(brief);
     }
     const progress = el('div', { class: 'assignment-progress', role: 'status' });
     const bar = el('span', { class: 'assignment-bar' }), fill = el('span');
@@ -133,4 +133,13 @@ export class AssignmentUI {
     p.append(progress, list, hand); sync();
     (list.querySelector('input') ?? hand).focus();
   }
+}
+
+/** One paragraph per line of the brief; a leading "See it:", "Try it:" or "Check it:" is set in bold. Text only. */
+function briefParagraphs(brief: string): HTMLElement[] {
+  return brief.split('\n').filter(line => line.trim()).map(line => {
+    const para = el('p', { class: 'assignment-brief' }), m = /^(See it|Try it|Check it):\s*/.exec(line);
+    if (m) para.append(el('strong', {}, `${m[1]}: `), line.slice(m[0].length)); else para.append(line);
+    return para;
+  });
 }

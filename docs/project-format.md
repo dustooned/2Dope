@@ -138,7 +138,7 @@ them partially. Existing presets and effects remain unchanged until edited.
 
 ## Starting category (additive, 2026-12-01)
 
-The optional top-level `purpose` is `draw`, `game`, `animation`, `motion`, `comic` or `board`.
+The optional top-level `purpose` is `draw`, `game`, `animation`, `learn`, `motion`, `comic` or `board`. Readers that predate `learn` drop it (the field is optional), so a Learn Animation project opens everywhere.
 It only suggests export destinations and formats. It never changes rendering, restricts tools
 or changes the minimum reader schema. Unknown values are ignored. Capture snapshots it before
 asynchronous encoding; library saves, versions and standalone archives keep it. Older builds

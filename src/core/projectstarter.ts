@@ -1,11 +1,12 @@
 /** Starting points only: these never restrict tools or output formats. */
-export type ProjectPurpose = 'draw' | 'game' | 'animation' | 'motion' | 'comic' | 'board';
+export type ProjectPurpose = 'draw' | 'game' | 'animation' | 'learn' | 'motion' | 'comic' | 'board';
 export type StartWorkspace = 'draw' | 'animate' | 'motion' | 'board';
 export type ExportKind = 'video' | 'animatic' | 'gif' | 'apng' | 'frames' | 'sprite' | 'picture' | 'board' | 'blender' | 'backup';
 export const PURPOSES: { id: ProjectPurpose; label: string; hint: string }[] = [
   { id: 'draw', label: 'Draw & Paint', hint: 'Illustrations, backgrounds and standalone artwork.' },
   { id: 'game', label: 'Game Assets', hint: 'Painted or pixel artwork, characters, props and effects.' },
   { id: 'animation', label: 'Animation', hint: 'Frame-by-frame drawings and animated scenes.' },
+  { id: 'learn', label: 'Learn Animation', hint: 'Short exercises, one principle each: see it, try it, check it. Each comes with a brief, a checklist and, where it helps, a guide layer.' },
   { id: 'motion', label: 'Motion & Titles', hint: 'Moving layers, titles and transparent overlays.' },
   { id: 'comic', label: 'Motion Comics', hint: 'Animated artwork, captions, camera moves and sound.' },
   { id: 'board', label: 'Storyboard', hint: 'Plan shots and assemble an animatic.' },
@@ -32,7 +33,14 @@ export const STARTERS: ProjectStarter[] = [
   { id: 'flipbook', purpose: 'animation', label: 'Flipbook', hint: 'Start with one drawing and grow the timing as you draw.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
   { id: 'scene', purpose: 'animation', label: 'Animated scene', hint: 'A five-second shot with room for sound and layers.', width: 1920, height: 1080, fps: 24, seconds: 5, workspace: 'animate', background: '#ffffff' },
   { id: 'loop', purpose: 'animation', label: 'Square loop', hint: 'A two-second square animation.', width: 1080, height: 1080, fps: 12, seconds: 2, workspace: 'animate', background: null },
-  { id: 'bouncing-ball', purpose: 'animation', label: 'Bouncing Ball assignment', hint: 'Sample assignment: a brief, a first step and a checklist for a 12-drawing bounce.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
+  { id: 'bouncing-ball', purpose: 'learn', label: 'Bouncing Ball', hint: 'Weight, squash and stretch: a 12-drawing bounce to a stop.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
+  { id: 'learn-hit-the-beat', purpose: 'learn', label: 'Hit the Beat', hint: 'Timing to sound: mark the hits in a sound, then land your animation on them.', width: 1280, height: 720, fps: 12, seconds: 5, workspace: 'animate', background: '#ffffff' },
+  { id: 'learn-key-poses', purpose: 'learn', label: 'Key Poses First', hint: 'Pose to pose: keys, then breakdowns, then in-betweens, checked with a keys-only pose test.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
+  { id: 'learn-slow-in-out', purpose: 'learn', label: 'Slow In and Slow Out', hint: 'Spacing: a chart shows where drawings bunch up near the keys.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
+  { id: 'learn-arcs', purpose: 'learn', label: 'Follow the Arc', hint: 'A pendulum swing on an arc guide, slowing at both ends.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
+  { id: 'learn-anticipation', purpose: 'learn', label: 'Anticipation and Follow-Through', hint: 'Wind up before the action, then overshoot and settle after it.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'animate', background: '#ffffff' },
+  { id: 'learn-walk-cycle', purpose: 'learn', label: 'Walk Cycle', hint: 'Contact, down, passing and up on a looping guide at 24 fps.', width: 1280, height: 720, fps: 24, seconds: 0, workspace: 'animate', background: '#ffffff' },
+  { id: 'learn-staging', purpose: 'learn', label: 'Stage the Shot', hint: 'Focal point, silhouette and depth in one layout.', width: 1280, height: 720, fps: 12, seconds: 0, workspace: 'draw', background: '#ffffff' },
   { id: 'title', purpose: 'motion', label: 'Title or moving illustration', hint: 'A wide shot ready for layers and keyframes.', width: 1920, height: 1080, fps: 24, seconds: 5, workspace: 'motion', background: '#ffffff' },
   { id: 'overlay', purpose: 'motion', label: 'Transparent overlay', hint: 'Motion graphics to composite over another video.', width: 1920, height: 1080, fps: 30, seconds: 5, workspace: 'motion', background: null },
   { id: 'vertical', purpose: 'motion', label: 'Vertical clip', hint: 'Portrait framing for a phone screen.', width: 1080, height: 1920, fps: 30, seconds: 5, workspace: 'motion', background: '#ffffff' },
@@ -48,7 +56,7 @@ export function readPurpose(value: unknown): ProjectPurpose | undefined {
 }
 export const PURPOSE_EXPORTS: Record<ProjectPurpose, ExportKind[]> = {
   draw: ['picture', 'frames', 'blender', 'backup'], game: ['sprite', 'picture', 'frames', 'backup'],
-  animation: ['video', 'gif', 'apng', 'frames', 'backup'], motion: ['video', 'frames', 'blender', 'backup'],
+  animation: ['video', 'gif', 'apng', 'frames', 'backup'], learn: ['video', 'gif', 'picture', 'frames', 'backup'], motion: ['video', 'frames', 'blender', 'backup'],
   comic: ['video', 'gif', 'apng', 'frames', 'backup'], board: ['board', 'animatic', 'video', 'backup'],
 };
 

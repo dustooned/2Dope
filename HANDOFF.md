@@ -1,5 +1,54 @@
 # 2Dope maintenance handoff
 
+## Learn Animation concepts, pose test, hits and beats (2026-12-11, pushed)
+
+Concept-first follow-up to the assignment phases, after reading the DMA 20 / DMA 2 Spring 2027
+Canvas exports (outside this repo; no course content copied: principles only).
+
+- `core/concepts.ts`: eight Learn Animation exercises (Bouncing Ball moved here from Animation,
+  same id and assignment id; Hit the Beat, Key Poses First, Slow In and Slow Out, Follow the
+  Arc, Anticipation and Follow-Through, Walk Cycle at 24 fps, Stage the Shot in Draw). Each has
+  a See it / Try it / Check it brief, checklist and Hand-in outputs, built by `sampleAssignment`.
+  `conceptGuide` returns page-fraction guide geometry (spacing chart from `easedSpacing`, an arc
+  kept round on any page shape, anticipation timing bar, walk positions and hip line, thirds);
+  Hit the Beat has none. New purpose `learn` (seventh New tab, `task` icon, exports like
+  Animation plus Picture).
+- `io/projecttemplates.ts`: concept guides use the shared guide group. All template guide groups
+  now play `single`, so the guide shows on every frame once an animation grows (before, a 1-frame
+  guide vanished from frame 2).
+- Pose test (`core/posetest.ts`, `ui/posetest.ts`): Range → Show while playing: Every drawing /
+  Keys only / Keys and breakdowns, per device (`2dope.posetest`). While playing, the layer you draw
+  on shows the latest pose at or before the frame (the first pose before any). App change is one
+  hook, `App.playDrawing`, used in `renderPainting` only while playing; tweening is skipped then.
+  Sound, other layers, timing and exports are unchanged. Play announces the test, or explains
+  how to mark keys when there are none. Pose test chip in the Timing options row (after
+  In-between). Changing only Show no longer writes a playback range.
+- Hits and beats (`core/markers.ts`, `ui/markers.ts`): while playing, Marker reads Hit and marks
+  the playing frame as Hit n without stopping. Markers → Hits and beats: beat grid from BPM
+  (30–300, remembered per device) and a first frame, one Undo step, replaces earlier Beat markers,
+  never overwrites another marker, stops at 200; Remove beat grid / Remove hits. Beat flags are
+  slim unnamed ticks; hit flags are orange.
+- Assignment card shows the brief as paragraphs with bold See it / Try it / Check it labels.
+- Manual: Learn Animation, pose test and hits/beats paragraphs and an UPDATES entry;
+  project-format lists `learn`.
+
+Checks: new unit tests (concepts, pose test, beat grid/hit naming; a beat-limit bug and a
+narrow-page arc overflow were caught and fixed); npm test 254 files / 2093 passed, 2 skipped
+(includes the collaborator's in-progress camera-box tests); npm run build passed (existing chunk
+warnings). Browser: new concepts fixture 9 (every concept creates its assignment and a guide that
+shows on frame 10 but never exports; real-canvas pose test shows the key, not the in-between,
+while playing and the real drawing when stopped; no-keys notice; Range Show without writing a
+range; Timing chip; Hit tapping while playing; beat grid undo, Enter and removal; ruler flags),
+projectstarters 12 and -responsive 36 (seven tabs), playbackrange 50 and -responsive 50,
+assignment 13 and -responsive 52, firstrun 5, projectinterface 5, studio 5, classic 5,
+touchspaces 6, motionfinish 22. Seen in the browser pane: the Learn tab cards, the Follow the
+Arc card and guide, the Marker dialog at 375×812.
+
+Not done: onion skin that wraps for cycles, arc tracking, a spacing-chart tool for any two keys,
+a silhouette view, composition guides outside Stage the Shot, class audio in templates (Phase D).
+Hit taps are not latency-compensated (a tap usually lands a frame late at 12 fps). Not checked on a
+physical iPad.
+
 ## Camera box: a camera window with its own delivery size (2026-12-11, pushed)
 
 Slice of the Boxcam-reference proposal (pasted prompt; reference is behaviour only, no code copied).

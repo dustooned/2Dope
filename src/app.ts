@@ -685,6 +685,8 @@ export class App {
   private playClock = { t0: 0, f0: 0 };
   /** What Play does at the end of the range (this device). */
   previewMode: PreviewMode = readPreviewMode(loadJSON<string>(PREVIEW_MODE_KEY));
+  /** While playing: a drawing to show on the layer you draw on instead of its own (the pose test, ui/posetest). */
+  playDrawing: (() => Drawing | null) | null = null;
 
   setPreviewMode(mode: PreviewMode): void {
     if (mode === this.previewMode) return;
@@ -8536,10 +8538,11 @@ export class App {
       return false;
     }
     const maskD = this.maskDrawing;
-    const d = this.live && this.live.drawing !== maskD ? this.live.drawing : this.drawing;
+    const shown = this.playing && !this.live ? this.playDrawing?.() ?? null : null;
+    const d = this.live && this.live.drawing !== maskD ? this.live.drawing : shown ?? this.drawing;
     const base = g.getTransform();
     const active = this.project.layer;
-    const tween = active.kind === 'drawings' && this.showsTween ? vectorTweenAt(active, this.frame) : null;
+    const tween = !shown && active.kind === 'drawings' && this.showsTween ? vectorTweenAt(active, this.frame) : null;
     const nextPose = tween && this.project.drawings.get(tween.next);
     const source = (drawing: Drawing): DrawingSource => {
       const ink = this.live?.drawing === drawing ? this.live : null;

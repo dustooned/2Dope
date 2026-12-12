@@ -1,3 +1,4 @@
+import { installPoseTest, poseTest, setPoseTest } from './posetest';
 import type { App } from '../app';
 import { COMMANDS_HIDDEN_KEY, orderCommands, readCommandPrefs, setCommandHidden, setCommandOrder, type CommandPrefs } from '../core/commandprefs';
 
@@ -85,6 +86,7 @@ export const COMMANDS: readonly Command[] = [
   { id: 'time.shorter', label: '−', name: 'One frame shorter', title: 'One frame shorter', contexts: ['time'], order: 50, run: (a) => a.changeHold(-1) },
   { id: 'time.longer', label: '+', name: 'One frame longer', title: 'One frame longer', contexts: ['time'], order: 60, run: (a) => a.changeHold(1) },
   ...([['key', 'Key', 70], ['breakdown', 'Breakdown', 80], ['inbetween', 'In-between', 90]] as const).map(([r, label, order]): Command => ({ id: `time.${r}`, label, title: ROLE_TITLES[r], contexts: ['time'], order, run: (a) => a.setRole(r), isOn: (a) => a.currentRole === r })),
+  { id: 'time.posetest', label: 'Pose test', title: 'Play only the drawings marked Key, each held until the next (Range sets keys and breakdowns). Exports are unchanged.', contexts: ['time'], order: 95, run: (a) => { installPoseTest(a); setPoseTest(a, poseTest() === 'off' ? 'keys' : 'off'); }, isOn: () => poseTest() !== 'off' },
 
   // Fill
   { id: 'fill.swap', label: 'Swap', title: 'Swap the two colours', icon: 'swap', contexts: ['fill'], order: 10, run: (a) => a.swapColors(), isEnabled: (a) => a.fillStyle !== 'solid' },
