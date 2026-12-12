@@ -1,5 +1,5 @@
 import type { App } from '../app';
-import { autoIcon } from './icons';
+import { autoIcon, setLabel } from './icons';
 import { isPaintingWorkspace } from '../core/workspace';
 import { el } from './dom';
 
@@ -118,6 +118,7 @@ export class TracksSheet {
   update(): void {
     this.bar.hidden = !this.active || this.app.uiHidden;
     this.readout.textContent = `${this.app.fmt(this.app.frame)} / ${this.app.fmtDur(this.app.compEnd)}`;
+    setLabel(this.play, this.app.playing ? 'Pause' : 'Play', this.app.playing ? 'pause' : 'play');
     this.play.setAttribute('aria-pressed', String(this.app.playing));
     this.play.title = this.app.playing ? 'Pause (Enter)' : 'Play (Enter)';
   }

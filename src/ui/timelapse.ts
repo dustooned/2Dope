@@ -75,21 +75,30 @@ export class TimeLapse {
     box.addEventListener('change', () => this.setOn(box.checked));
     rec.append(box, el('span', {}, 'Record a time-lapse on this device (kept until you close the tab)'));
     let timer = 0;
+    let generation = 0;
+    let displayed = -1;
     const stop = () => { clearInterval(timer); timer = 0; play.textContent = 'Play'; };
+    const pause = () => { generation++; stop(); };
     const showAt = async (i: number) => {
       const b = frames[i];
       if (!b) return;
+      const request = generation;
       const bmp = await createImageBitmap(b);
-      view.width = bmp.width; view.height = bmp.height;
-      view.getContext('2d')!.drawImage(bmp, 0, 0);
-      bmp.close();
+      try {
+        if (request !== generation || i < displayed) return;
+        view.width = bmp.width; view.height = bmp.height;
+        view.getContext('2d')!.drawImage(bmp, 0, 0);
+        displayed = i;
+      } finally { bmp.close(); }
       scrub.value = String(i);
       count.textContent = `${i + 1} of ${frames.length}`;
     };
-    scrub.addEventListener('input', () => { stop(); void showAt(Number(scrub.value)); });
+    scrub.addEventListener('input', () => { pause(); displayed = -1; void showAt(Number(scrub.value)); });
     play.addEventListener('click', () => {
-      if (timer) { stop(); return; }
+      if (timer) { pause(); return; }
       let i = Number(scrub.value) >= frames.length - 1 ? 0 : Number(scrub.value);
+      generation++;
+      displayed = -1;
       play.textContent = 'Pause';
       timer = window.setInterval(() => { void showAt(i); if (++i >= frames.length) stop(); }, 1000 / 12);
     });
@@ -98,7 +107,7 @@ export class TimeLapse {
     const content: Node[] = frames.length ? [view, bar] : [el('p', {}, this.on ? 'Nothing recorded yet in this project: draw something, and each change adds a picture.' : 'Recording is off.')];
     content.push(rec);
     const modal = openModal({
-      title: 'Time-lapse', className: 'timelapse', ariaLabel: 'Time-lapse', bodyClass: null, content, cancelId: 'close', onClose: stop,
+      title: 'Time-lapse', className: 'timelapse', ariaLabel: 'Time-lapse', bodyClass: null, content, cancelId: 'close', onClose: pause,
       actions: [{ id: 'gif', label: 'Save as GIF', run: () => { void this.saveGif(frames, modal.buttons.gif); return false; } }, { id: 'close', label: 'Close' }],
     });
     play.disabled = modal.buttons.gif.disabled = frames.length < 2;

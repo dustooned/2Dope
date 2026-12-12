@@ -412,7 +412,7 @@ export class XSheet {
     // everything else behaves as it does on the canvas (play, N, D, K/B/I...)
     if (e.key === ' ') {
       e.preventDefault();
-      app.togglePlay();
+      if (!e.repeat) app.togglePlay();
     } else if (e.key === 'n' || e.key === 'N') app.addFrame();
     else if (e.key === 'd' || e.key === 'D') void app.duplicateSelection();
   }

@@ -24,7 +24,7 @@ export class AudioPlayback {
   }
   constructor(private readonly app: App) {
     this.bank = new SoundBank(() => app.device.lite);
-    document.addEventListener('visibilitychange', () => { if (document.hidden && app.playing) app.togglePlay(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) app.pausePlayback(); });
     setInterval(() => { if (app.playing) this.sync(); }, 75);
   }
   invalidate(): void { this.key = ''; }
@@ -65,7 +65,7 @@ export class AudioPlayback {
         this.fillQueue();
       }).catch(e => {
         if (generation !== this.generation) return;
-        this.stop(); if (app.playing) app.togglePlay(); app.onNotice?.(e instanceof Error ? e.message : String(e));
+        this.stop(); app.pausePlayback(); app.onNotice?.(e instanceof Error ? e.message : String(e));
       });
     } else if (!this.starting && this.voices.length) this.fillQueue();
   }
@@ -91,9 +91,13 @@ export class AudioPlayback {
   }
   private fillQueue(): void {
     const ctx = this.context!;
+    // A delayed callback may miss part of the queue. Skip the expired audio instead of
+    // mixing and starting every missed buffer at once before the UI can handle input.
+    const now = ctx.currentTime;
+    this.queued = Math.max(this.queued, now - this.origin.t);
     // play once queues no sound past the end of the range
     const limit = this.app.previewMode === 'once' ? (this.origin.start + this.origin.len - this.origin.f) / this.origin.fps : Infinity;
-    while (this.origin.t + this.queued < ctx.currentTime + 0.4 && limit - this.queued > 1 / SOUND_RATE) {
+    while (this.origin.t + this.queued < now + 0.4 && limit - this.queued > 1 / SOUND_RATE) {
       const data = mixSound(this.voices, this.bank, this.origin.f / this.origin.fps + this.queued, Math.max(1, Math.round(Math.min(SOUND_RATE / 4, (limit - this.queued) * SOUND_RATE))), SOUND_RATE, this.origin.len / this.origin.fps, this.origin.start / this.origin.fps);
       const buffer = ctx.createBuffer(2, data[0].length, SOUND_RATE);
       buffer.copyToChannel(data[0], 0); buffer.copyToChannel(data[1], 1);

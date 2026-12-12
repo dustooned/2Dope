@@ -1,6 +1,6 @@
 import type { App } from '../app';
 import { locate } from '../core/timeline';
-import { decorate } from './icons';
+import { decorate, setLabel } from './icons';
 import { el } from './dom';
 
 /**
@@ -60,7 +60,7 @@ export class StoryPresent {
       if (e.key === 'Escape') this.stop();
       else if (e.key === 'ArrowRight' || e.key === 'PageDown') this.step(1);
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') this.step(-1);
-      else if (e.key === ' ' || e.key === 'Enter') { if ((e.target as HTMLElement).closest?.('button')) return; app.togglePlay(); }
+      else if (e.key === ' ' || e.key === 'Enter') { if ((e.target as HTMLElement).closest?.('button')) return; if (!e.repeat) app.togglePlay(); }
       else return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -125,8 +125,7 @@ export class StoryPresent {
     this.count.textContent = `${i + 1} / ${ex.length}`;
     this.action.textContent = action;
     this.action.hidden = !action;
-    this.playBtn.textContent = app.playing ? 'Pause' : 'Play';
-    decorate(this.playBtn, app.playing ? 'pause' : 'play');
+    setLabel(this.playBtn, app.playing ? 'Pause' : 'Play', app.playing ? 'pause' : 'play');
     this.playBtn.setAttribute('aria-pressed', String(app.playing));
   }
 }

@@ -7,6 +7,7 @@ import { App } from '../app';
 import { Project } from '../core/project';
 import { BoardPanel } from './board';
 import { Bubbles } from './bubbles';
+import { StoryPresent } from './present';
 
 const KEYS = ['2dope.story.dock', '2dope.board.view'];
 const saved = KEYS.map((k) => { try { return localStorage.getItem(k); } catch { return null; } });
@@ -120,6 +121,23 @@ await check('Story tools → Burn in timecode adds a timecode layer on top (one 
   const again = [...document.querySelectorAll<HTMLButtonElement>('.ctxmenu button')].find((b) => b.textContent?.trim() === 'Burn in timecode');
   expect(again?.disabled, 'a second burn-in is offered'); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); document.querySelector('.ctxmenu')?.remove();
   app.undo(); await wait(); expect(!app.project.comp.layers.some((l) => l.effects?.some((e) => e.type === 'timecode')), 'Undo left it');
+});
+
+await check('The Story header and presentation can pause across panel changes', async () => {
+  const headerPlay = root.querySelector<HTMLButtonElement>('.board-bar button[data-icon="play"]')!;
+  headerPlay.click(); await wait();
+  headerPlay.click(); expect(!app.playing, 'Story header did not pause');
+  const present = new StoryPresent(app, stage, () => app.refit());
+  app.onFrameChange = () => { refresh(); present.update(); };
+  try {
+    present.start(); app.goPanel(0);
+    const play = stage.querySelector<HTMLButtonElement>('.present-play')!;
+    play.click(); const icon = play.querySelector('svg');
+    app.setFrame(app.panelMarks[1]!.start);
+    expect(icon && icon === play.querySelector('svg'), 'Pause icon replaced during a panel change');
+    play.click(); const paused = app.frame; await wait();
+    expect(!app.playing && app.frame === paused && play.getAttribute('aria-label') === 'Play', 'presentation kept playing');
+  } finally { present.stop(); app.onFrameChange = refresh; }
 });
 
 await check('No page errors', () => expect(!errors.length, errors.join(' | ')));

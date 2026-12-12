@@ -345,7 +345,7 @@ export const MANUAL: ManualSection[] = [
           'Tap the menu (☰, top left) > Projects to see your projects, or New project to start one. Choose Draw & Paint, Game Assets, Animation, Motion & Titles, Motion Comics or Storyboard, then a starting preset.',
           'Open Customize to change the shape, pixel dimensions (16–4096 per side), frame rate, open or custom duration, canvas background and starting workspace. The summary shows the actual size after Lite limits. Timing starts as one held drawing; presets do not generate artwork, movement or panels. Draw on the page with your pencil (or mouse).',
           'Open Animate, or Flipbook in Draw. Tap + Frame for the next drawing. Faint drawings around yours are the onion skin.',
-          'Tap Play in the flipbook (or press Space) to watch it. Tap it again to pause.',
+          'Tap Play in the flipbook (or press Space) to watch it. Pause holds the current frame and stops its sound. Press Play again to continue.',
           'When it moves the way you want, open 📤 Share, check the preview and tap Make.',
         ],
       },
@@ -777,6 +777,7 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-12-11', title: 'Reliable playback pause', items: ['Pause works during drawing and placement gestures. Playback controls stay in place as drawings and storyboard panels change, and queued audio stops with the picture.', 'Pausing a time-lapse holds the current picture even if another picture is still loading.'] },
   {date:'2026-12-11',title:'Camera box: shoot a 16:9 video from a big page',items:['Animation → Camera box gives a camera its own window, such as 1920 × 1080 inside a 4096 × 4096 page. Exports deliver the window, not the whole page, and the page is never resized.','Drag the box to move the camera, drag its corners to resize the window, and look through the camera to check the framing with bars and dimming outside it. The Inspector’s Camera tab shows the size and what it delivers.'] },
   {date:'2026-12-11',title:'Hand in an assignment in one go',items:['Hand-in bundle now starts with the files your assignment asks for, and names them with your name and the assignment title. Your name is typed once and kept on this device.','It shows the steps you have not ticked yet without stopping you, and the bundle manifest records your checklist progress for your teacher.']},
   {date:'2026-12-11',title:'Assignments with a checklist',items:['Three sample assignments: Character Model Sheet (Draw & Paint), Bouncing Ball (Animation) and Six-Panel Story (Storyboard). Each opens with its first step and a short brief.','Reach the assignment from the top bubble in Minimal, the Studio desk, the Classic panel or Menu → Assignment. Tick steps as you go; ticks save with the project and are never Undo steps. Hand in… opens the Hand-in bundle.']},

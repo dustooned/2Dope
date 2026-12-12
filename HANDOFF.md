@@ -1,5 +1,23 @@
 # 2Dope maintenance handoff
 
+## Playback pause reliability (2026-12-11, local)
+
+`app.ts` now pauses before checking the edit lock. Pause keeps the playhead on its current frame,
+refreshes the transport and audio immediately, and ignores subsequent playback ticks. Play Once
+publishes its final frame in the paused state. `audio.ts` skips expired buffers if scheduling falls
+behind. `ui/bubbles.ts` omits frame-specific editing state from toolbar updates during playback.
+`ui/present.ts` keeps the Pause icon stable across panel changes, and `ui/sheet.ts` updates the
+Tracks button label and icon. Held keyboard shortcuts no longer repeatedly toggle playback in the
+canvas, X-sheet, presentation or Share. `ui/share.ts` stops its preview before opening Time-lapse.
+`ui/timelapse.ts` ignores older decodes after pausing, seeking, restarting or closing. Updated the
+manual and release notes in `ui/manualtext.ts`.
+
+Checks: `app.playback.test.ts` covers pausing under an edit lock, ignoring a late tick, and Play
+Once finishing during an edit. `npm test` passed with 1,253 tests and one skip, and `npm run build`
+passed with existing chunk warnings. Added regression
+checks to `playbackrange`, `storydock` and `sharekeyboard`. Browser execution was blocked by local
+loopback access to the isolated dev server. Touch and physical iPad playback remain unverified.
+
 ## Learn Animation concepts, pose test, hits and beats (2026-12-11, pushed)
 
 Concept-first follow-up to the assignment phases, after reading the DMA 20 / DMA 2 Spring 2027

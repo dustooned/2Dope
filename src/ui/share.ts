@@ -171,7 +171,12 @@ export class ShareView {
     const bundle = el('button', { type: 'button', class: 'share-bundle' }, 'Hand-in bundle'); bundle.onclick = () => { if (this.abort) return; const comp = (exportComp(this.app.project) ?? this.app.project.comp).id; this.close(); this.onBundle?.(comp); }; head.append(bundle);
     if (hooks.timelapse) {
       const tl = el('button', { type: 'button', class: 'share-timelapse', title: 'Watch how this project was made, and save it as a GIF' }, '⏱ Time-lapse');
-      tl.addEventListener('click', () => this.hooks.timelapse?.());
+      tl.addEventListener('click', () => {
+        this.spriteClock = null;
+        this.app.pausePlayback();
+        this.syncTransport();
+        this.hooks.timelapse?.();
+      });
       head.append(tl);
     }
 
@@ -202,7 +207,7 @@ export class ShareView {
         if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? controls.at(-1) : controls[0])?.focus(); }
       }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (this.abort) this.abort.abort(); else this.close(); }
-      else if (e.key === ' ' && e.target instanceof Element && !e.target.closest('button, a, input, select, textarea, summary, [contenteditable]')) { e.preventDefault(); e.stopPropagation(); this.togglePlay(); }
+      else if (e.key === ' ' && e.target instanceof Element && !e.target.closest('button, a, input, select, textarea, summary, [contenteditable]')) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.togglePlay(); }
     });
     window.addEventListener('resize', () => { if (!this.root.hidden) this.draw(); });
   }

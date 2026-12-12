@@ -3,6 +3,7 @@ import { Project } from '../core/project';
 import { SoundBank } from '../io/sound';
 import { ShareView } from './share';
 import { openModal } from './modal';
+import { TimeLapse } from './timelapse';
 
 const app = new App(document.querySelector<HTMLCanvasElement>('#canvas')!, document.querySelector<HTMLElement>('#stage')!);
 app.loadProject(new Project(64, 64));
@@ -15,8 +16,8 @@ const key = (node: Element, value: string, shiftKey = false) => {
 };
 const root = () => document.querySelector<HTMLElement>('.share')!;
 const controls = () => [...root().querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary, [tabindex]')].filter(n => n.tabIndex >= 0 && !n.matches(':disabled') && n.getClientRects().length);
-async function check(name: string, run: () => void) {
-  try { run(); passed++; document.querySelector('#results')!.append(Object.assign(document.createElement('li'), { textContent: `PASS: ${name}` })); }
+async function check(name: string, run: () => void | Promise<void>) {
+  try { await run(); passed++; document.querySelector('#results')!.append(Object.assign(document.createElement('li'), { textContent: `PASS: ${name}` })); }
   catch (e) { failed++; document.querySelector('#results')!.append(Object.assign(document.createElement('li'), { textContent: `FAIL: ${name}: ${e}` })); }
 }
 opener.focus(); share.show('picture');
@@ -57,4 +58,37 @@ await check('Escape in assignment text fields still reaches Share', () => {
   expect(!share.open && document.activeElement === opener, 'text field swallowed Escape');
 });
 share.close();
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+for (const kind of ['video', 'sprite'] as const) await check(`Share ${kind} preview pauses the playhead`, async () => {
+  app.project.exposures[0]!.length = 60; app.setFrame(0);
+  share.show(kind);
+  try {
+    const play = root().querySelector<HTMLButtonElement>('.share-transport button[aria-label="Play"]')!;
+    play.click(); await wait(220);
+    expect(app.frame > 0 && play.getAttribute('aria-label') === 'Pause', 'preview did not start');
+    play.click(); const frame = app.frame; await wait(180);
+    expect(app.frame === frame && play.getAttribute('aria-label') === 'Play', 'preview advanced after Pause');
+  } finally { share.close(); }
+});
+await check('Time-lapse ignores a pending decode after Pause', async () => {
+  const replay = new TimeLapse(app);
+  await replay.capture(); await replay.capture(); await replay.capture(); replay.show();
+  const dialog = document.querySelector<HTMLDialogElement>('.timelapse')!;
+  const play = dialog.querySelector<HTMLButtonElement>('.tl-bar button')!;
+  const scrub = dialog.querySelector<HTMLInputElement>('.tl-bar input')!;
+  await wait(100);
+  expect(scrub.value === '2', 'initial image did not decode');
+  const decode = window.createImageBitmap;
+  let release = () => {};
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let requested = 0;
+  window.createImageBitmap = async image => { requested++; await pending; return decode(image); };
+  try {
+    play.click();
+    for (let i = 0; i < 30 && !requested; i++) await wait(10);
+    expect(requested > 0 && play.textContent === 'Pause', 'no picture decoding during playback');
+    play.click(); release(); await wait(100);
+    expect(scrub.value === '2' && play.textContent === 'Play', 'late decode advanced the paused picture');
+  } finally { window.createImageBitmap = decode; release(); dialog.dispatchEvent(new Event('cancel', { cancelable: true })); }
+});
 document.querySelector('#summary')!.textContent = `${passed} passed, ${failed} failed`;

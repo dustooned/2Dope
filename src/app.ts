@@ -5494,18 +5494,25 @@ export class App {
   }
 
   togglePlay(): void {
+    if (this.playing) { this.pausePlayback(); return; }
     if (this.strokeActive) return;
     this.leaveBlankPage();
-    this.playing = !this.playing;
+    this.playing = true;
     // playback always shows the saved shot
-    if (this.playing) this.editor.parallaxCompare = false;
+    this.editor.parallaxCompare = false;
     const range = this.playbackRange;
     // play-once pressed on the last frame starts over
     const over = this.previewMode === 'once' && this.frame >= range.end - 1;
-    if (this.playing && (this.frame < range.start || this.frame >= range.end || over)) {
-      this.frame = range.start; this.requestRender();
-    }
+    if (this.frame < range.start || this.frame >= range.end || over) this.frame = range.start;
     this.playClock = { t0: performance.now(), f0: this.frame };
+    this.requestRender();
+    this.onFrameChange();
+  }
+
+  /** Stop at the current frame even if a drawing or placement gesture is still active. */
+  pausePlayback(): void {
+    if (!this.playing) return;
+    this.playing = false;
     this.requestRender();
     this.onFrameChange();
   }
@@ -5571,13 +5578,16 @@ export class App {
   }
 
   private tickPlayback(now: number): void {
+    if (!this.playing) return;
     const { frame: f, done } = playFrame(this.playClock.f0, Math.floor(((now - this.playClock.t0) * this.project.fps) / 1000), this.playbackRange, this.previewMode);
-    if (f !== this.frame) {
+    if (done) {
+      this.frame = f;
+      this.pausePlayback();
+    } else if (f !== this.frame) {
       this.frame = f;
       this.requestRender();
       this.onFrameChange();
     }
-    if (done) this.togglePlay();
   }
 
   /**
@@ -6552,10 +6562,7 @@ export class App {
   private beginStroke(e: PointerEvent): void {
     if (this.titlePaintBlocked(true)) return;
     if (this.gradEdit) this.applyGradEdit();
-    if (this.playing) {
-      this.playing = false;
-      this.onFrameChange();
-    }
+    this.pausePlayback();
     if (!this.project.isPlaceholder && this.project.layer.locked) {
       this.onNotice?.(`“${this.project.layer.name}” is locked. Unlock it in Layers to draw on it.`);
       return;
@@ -8192,7 +8199,7 @@ export class App {
         break;
       case 'Enter':
         e.preventDefault();
-        this.togglePlay();
+        if (!e.repeat) this.togglePlay();
         break;
       case 'KeyN':
         if (this.workspace === 'board') this.addPanel();

@@ -16,6 +16,8 @@ import { AppSettingsUI } from './settings';
 import { defaultQuickMenu } from '../core/quickmenu';
 import { RANGE_GESTURE_KEY } from '../core/playback';
 import { HOLD_MS } from './contextmenu';
+import { Bubbles } from './bubbles';
+import { Project } from '../core/project';
 
 const keys = ['2dope.student.ui', '2dope.student.profiles', '2dope.student.fingerPaint', '2dope.quickshape', RANGE_GESTURE_KEY, '2dope.draw.view', '2dope.animate.view', '2dope.flip.mini', '2dope.ui.level', '2dope.sheet.animate', '2dope.painting.layout.animate', '2dope.painting.layout.draw'];
 const saved = keys.map(k => localStorage.getItem(k)); keys.forEach(k => localStorage.removeItem(k));
@@ -120,9 +122,9 @@ function flipCell(): number { return parseFloat(getComputedStyle(document.queryS
   check('Opening range settings pauses playback', !app.playing && !!dialog()); click('Whole animation');
   check('Whole animation clears the saved interval and ruler band in one command', !app.project.comp.playbackRange && !flip.row.querySelector('.playback-range-band') && app.history.peekUndo()?.label === 'Whole animation');
   // Exercise the real audio queue with a deterministic context; no audio is played on the device.
-  const OriginalContext = window.AudioContext, queued: Float32Array[] = []; let stops = 0;
+  const OriginalContext = window.AudioContext, queued: Float32Array[] = []; let stops = 0, audioTime = 0;
   class FakeContext {
-    currentTime=0; destination={}; resume(){return Promise.resolve();}
+    get currentTime(){return audioTime;} destination={}; resume(){return Promise.resolve();}
     createBuffer(_channels:number,size:number,rate:number){const data=new Float32Array(size);return {duration:size/rate,copyToChannel(a:Float32Array,c:number){if(c===0)data.set(a);},data};}
     createBufferSource(){return {buffer:null as unknown as {data:Float32Array},connect(){},disconnect(){},onended:null,start(){queued.push(this.buffer.data);},stop(){stops++;}};}
   }
@@ -134,6 +136,17 @@ function flipCell(): number { return parseFloat(getComputedStyle(document.queryS
     audio.bank.load=async()=>buffer; audio.bank.get=()=>buffer;
     app.setFps(12); app.setPlaybackRange({start:3,end:5}); app.setFrame(4); app.togglePlay(); audio.sync(); await Promise.resolve(); await Promise.resolve();
     check('Live audio queue wraps samples inside the same nonzero range', queued.length>0 && queued.every(a=>a.every(v=>v>=.125-1e-5 && v<5/24)));
+    const count = queued.length; audioTime = 60; audio.sync();
+    check('Delayed audio catches up without scheduling expired buffers', queued.length > count && queued.length <= count + 2);
+    app.onFrameChange = () => { audio.sync(); refresh(); };
+    const beforePause = stops, pausedFrame = app.frame;
+    Object.defineProperty(app, 'strokeActive', { value: true, configurable: true });
+    try {
+      click('Pause', sheet.bar); tick(60);
+      check('Pause during an active edit freezes picture and stops queued audio immediately', !app.playing && app.frame === pausedFrame && stops > beforePause && !!sheet.bar.querySelector('button[aria-label="Play"]'));
+      app.togglePlay(); check('Play still waits for an active edit to finish', !app.playing);
+    } finally { Reflect.deleteProperty(app, 'strokeActive'); app.onFrameChange = refresh; }
+    app.togglePlay(); audio.sync(); await Promise.resolve(); await Promise.resolve();
     const was = stops; app.setPlaybackRange({start:6,end:8}); audio.sync();
     check('Changing range pauses playback and stops already queued sound', !app.playing && stops>was); audio.stop();
   } finally { Object.defineProperty(window,'AudioContext',{value:OriginalContext,configurable:true}); }
@@ -192,6 +205,21 @@ function flipCell(): number { return parseFloat(getComputedStyle(document.queryS
   send('pointerdown',1); await waitHold(); send('pointermove',3); const old=app.project;
   await files.newProject({name:'Gesture recovery',width:128,height:128,frames:12}); refresh(); send('pointerup',3);
   check('Project replacement cancels the gesture without writing into either project',!app.project.comp.playbackRange&&old.comp.playbackRange?.start===3&&!document.querySelector('.playback-range-preview'));
+  const bubbles = new Bubbles(app, stage, { brushLibrary() {}, colorPanel() {}, layers() {}, fit() {} });
+  const vectorProject = new Project(128, 128);
+  const ink = vectorProject.newDrawing(), blank = vectorProject.newDrawing();
+  ink.vectors = [{ id: 'ink', tool: 'pen', brush: { ...app.brush }, color: '#000000', seed: 1, points: [] }];
+  vectorProject.exposures = [{ drawing: ink.id, length: 4 }, { drawing: blank.id, length: 4 }];
+  app.loadProject(vectorProject); app.setWorkspace('animate'); app.setTool('pen');
+  app.setWorkspaceLayouts({ ...app.workspaceLayouts, animate: { ...app.workspaceLayouts.animate, tools: ['pen', 'play'] } });
+  app.onFrameChange = () => { refresh(); bubbles.update(); };
+  const playBubble = () => stage.querySelector<HTMLButtonElement>('[data-tool-key="play"]')!;
+  bubbles.update(); playBubble().click();
+  const pause = playBubble(); tick(4);
+  check('Animate keeps the same Pause bubble when playback moves from vector art to a blank drawing', app.playing && app.frame === 4 && pause === playBubble() && pause.getAttribute('aria-label') === 'Pause');
+  pause.click(); const atPause = app.frame; tick(12);
+  check('Pause from the Animate tool bar stops at the current frame', !app.playing && app.frame === atPause);
+  app.onFrameChange = refresh;
 } catch(e) { check(e instanceof Error ? e.stack ?? e.message : String(e),false); }
 finally { if(app.playing)app.togglePlay(); keys.forEach((k,i)=>{const v=saved[i];if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v!);}); }
 document.querySelector('#summary')!.textContent=`${passed} passed, ${failed} failed · playback range · ${innerWidth}×${innerHeight}`;

@@ -729,7 +729,7 @@ export class Bubbles {
     this.stage.dataset.toolDock = layout.toolDock;
     this.stage.classList.toggle('workspace-tool-labels', layout.labels);
     const cur = this.current();
-    const sel = !!a.spatialSelection;
+    const sel = !a.playing && !!a.spatialSelection;
     const xp = a.transformParams;
     if (!xp) this.transformOptions = false;
     const size = a.transformDimensions;
@@ -744,18 +744,18 @@ export class Bubbles {
     // Story keep their own options even when the last drawing tool was Fill, Select or Smudge
     const drawWs = isPaintingWorkspace(ws);
     const sharing = !!this.hooks.share?.open();
-    const shape = drawWs && !!this.hooks.editShape && !a.arrangingAssets && a.shapeEditable && !editing && !a.transforming && (a.tool === 'brush' || a.tool === 'pen');
+    const shape = !a.playing && drawWs && !!this.hooks.editShape && !a.arrangingAssets && a.shapeEditable && !editing && !a.transforming && (a.tool === 'brush' || a.tool === 'pen');
     // what changes from frame to frame: frozen while playing, so the bubbles are not rebuilt on every
     // frame (a tap on a bubble that is replaced between finger down and up is lost: Pause did nothing)
-    const perFrame = a.playing ? 'playing' : [a.currentHold, a.currentRole, a.lf, a.drawing.vectors.length].join(',');
+    const perFrame = a.playing ? 'playing' : [a.currentHold, a.currentRole, a.lf, a.drawing.vectors.length, a.canReselect, ws === 'animate' && a.tool === 'pen' ? a.nextPoseBlocked ?? 'pose' : ''].join(',');
     const transform = xp ? [a.transformMode, a.transformInterpolation, a.transformSnap, a.transformMagnetics, xp.flipH, xp.flipV].join(',') : '';
-    const sig = [!!a.board, shape, sharing, a.lastShape?.choice ?? '', a.editor.autoKey, a.editor.throughCamera, a.editor.keyAtStart, this.hooks.story?.view() ?? '', a.playing, perFrame, this.level, ws, flip, cur, editing, a.pointStroke?.id ?? '', a.pointSelMode ?? '', a.straightDefault, a.pointsAfterHold, a.snapPoints, a.mergeOnSnap, this.pointSettings, a.pointWidthScope, a.pointChoiceSig, this.layersOpen, a.project.activeLayer, cels.map((l) => `${l.id}:${l.name}:${l.visible}`).join(','), a.plane, a.fillMode, sel, a.blankPage, a.onion.enabled, a.color, transform, a.uiHidden, a.adjusting?.kind ?? '', a.symmetry, a.eyedropArmed, JSON.stringify(a.canvasView), a.editor.keys.size, a.selectShape, a.selectOp, a.selectDraftPoints, a.canReselect, a.hasArtClip, commandPrefs().hidden.join(','), a.smudgeStrength, a.guide.mode, a.assist, a.guideEdit, a.fillStyle, a.color2, a.gradEditing, a.drawBehind, a.protectColor ?? '', a.pageMasksActive, a.editor.masks.editing ?? '', !!a.editor.masks.draft, a.project.isPlaceholder ? 0 : a.project.layer.shapeMasks?.length ?? 0].join('|');
+    const sig = [!!a.board, shape, sharing, a.lastShape?.choice ?? '', a.editor.autoKey, a.editor.throughCamera, a.editor.keyAtStart, this.hooks.story?.view() ?? '', a.playing, perFrame, this.level, ws, flip, cur, editing, a.pointStroke?.id ?? '', a.pointSelMode ?? '', a.straightDefault, a.pointsAfterHold, a.snapPoints, a.mergeOnSnap, this.pointSettings, a.pointWidthScope, a.pointChoiceSig, this.layersOpen, a.project.activeLayer, cels.map((l) => `${l.id}:${l.name}:${l.visible}`).join(','), a.plane, a.fillMode, sel, a.blankPage, a.onion.enabled, a.color, transform, a.uiHidden, a.adjusting?.kind ?? '', a.symmetry, a.eyedropArmed, JSON.stringify(a.canvasView), a.editor.keys.size, a.selectShape, a.selectOp, a.selectDraftPoints, a.hasArtClip, commandPrefs().hidden.join(','), a.smudgeStrength, a.guide.mode, a.assist, a.guideEdit, a.fillStyle, a.color2, a.gradEditing, a.drawBehind, a.protectColor ?? '', a.pageMasksActive, a.editor.masks.editing ?? '', !!a.editor.masks.draft, a.project.isPlaceholder ? 0 : a.project.layer.shapeMasks?.length ?? 0].join('|');
     setTimeout(() => this.measure(), 0);
     for (const b of this.modes.querySelectorAll<HTMLButtonElement>('[data-ws]')) b.setAttribute('aria-pressed', String(!sharing && b.dataset.ws === ws));
     const shareMode = this.modes.querySelector<HTMLButtonElement>('[data-mode="share"]');
     if (shareMode) { shareMode.setAttribute('aria-pressed', String(sharing)); shareMode.hidden = ws === 'board' && !!this.hooks.story?.controlsInPanel && !sharing; }
     if ((sharing ? 'share' : ws) !== this.pillAt) { this.pillAt = sharing ? 'share' : ws; slidePill(this.modes); }
-    const paintingSig = `${sig}|${a.inkPaint.enabled}|${a.inkPaint.ink}|${a.autoPaintSupported}|${JSON.stringify(a.studentUI)}|${JSON.stringify(layout)}|${this.moreTools}|${this.editingTools}|${this.transformOptions}|${ws === 'animate' && a.tool === 'pen' ? a.nextPoseBlocked ?? 'pose' : ''}`;
+    const paintingSig = `${sig}|${a.inkPaint.enabled}|${a.inkPaint.ink}|${a.autoPaintSupported}|${JSON.stringify(a.studentUI)}|${JSON.stringify(layout)}|${this.moreTools}|${this.editingTools}|${this.transformOptions}`;
     if (paintingSig === this.sig) return;
     this.sig = paintingSig;
 
