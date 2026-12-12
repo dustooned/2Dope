@@ -1,4 +1,5 @@
 import { readClassicLayout, templateInterface } from './core/projectinterface';
+import { isLessonGuide } from './core/concepts';
 import { readCharacterGuides, type CharacterGuides } from './core/characterguides';
 import { paintCharacterGuides } from './view/characterguides';
 import { hashBytes } from './io/hash';
@@ -8503,6 +8504,12 @@ export class App {
     g.restore();
   }
 
+  private get hasVisibleLessonGuide(): boolean {
+    const p = this.project;
+    if (p.purpose !== 'learn' || p.comp.asset) return false;
+    return [p.comp, p.comps.get(p.main)].some(c => c?.layers.some(l => l.visible && isLessonGuide(p.purpose, l)));
+  }
+
   /** The Draw/Animate artwork: layers around, onion skins and the active cel. False on a blank page. */
   private renderPainting(g: CanvasRenderingContext2D): boolean {
     const comp = this.project.comp;
@@ -8513,7 +8520,7 @@ export class App {
     for (const l of comp.layers) if (l.kind === 'comp' && this.project.comps.get(l.comp)?.asset) keep.add(l.id);
     // notes (draw-over corrections) always show, whatever Others and the storyboard slider say
     const hasNotes = comp.layers.some((l) => l.notes && l.visible);
-    const around = others > 0 || this.boardAlpha > 0 || keep.size > 0 || hasNotes;
+    const around = others > 0 || this.boardAlpha > 0 || keep.size > 0 || hasNotes || this.hasVisibleLessonGuide;
     // Hold still: the rest of the shot is placed against the layer's first frame, so nothing slides.
     // Show the move: view.extra moves the layer, so the rest is placed against the current frame
     // (which cancels that move for it, keeping the shot still).
@@ -8706,7 +8713,7 @@ export class App {
       const d = id ? p.drawings.get(id) : undefined;
       if (d) out.add(d);
     }
-    if (this.showLayers || this.boardAlpha > 0 || p.comp.layers.some(l => l.kind === 'comp' && p.comps.get(l.comp)?.asset)) {
+    if (this.showLayers || this.boardAlpha > 0 || this.hasVisibleLessonGuide || p.comp.layers.some(l => l.kind === 'comp' && p.comps.get(l.comp)?.asset)) {
       for (const id of frameContent(p.comps, p.comp.id, this.frame).drawings) {
         const d = p.drawings.get(id);
         if (d) out.add(d);

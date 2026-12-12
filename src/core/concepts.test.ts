@@ -31,12 +31,23 @@ describe('animation concepts', () => {
     for (const id of CONCEPT_IDS) for (const aspect of [16 / 9, 1, 9 / 16]) {
       const g = conceptGuide(id, aspect);
       if (id === 'learn-hit-the-beat') { expect(g).toBeNull(); continue; }
-      for (const l of g!.lines) for (const v of l) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
+      const guide = g!;
+      for (const l of [...guide.lines, ...guide.construction, ...guide.marks.map(m => [m.x, m.y]), ...guide.labels.map(l => [l.x, l.y])]) {
+        for (const v of l) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
+      }
     }
     // in pixels (x scaled by the page shape) every point of the arc is the same distance from the pivot
     for (const aspect of [16 / 9, 1, 9 / 16]) {
-      const arc = conceptGuide('learn-arcs', aspect)!.lines.slice(0, 24).map(l => Math.hypot((l[0]! - .5) * aspect, l[1]! - .1));
-      for (const d of arc) expect(d).toBeCloseTo(arc[0]!, 6);
+      const guide = conceptGuide('learn-arcs', aspect)!;
+      const pivot = guide.marks.at(-1)!;
+      const distance = (x: number, y: number) => Math.hypot((x - pivot.x) * aspect, y - pivot.y);
+      const radius = distance(guide.lines[0]![0], guide.lines[0]![1]);
+      expect(guide.marks).toHaveLength(10);
+      for (const [x1, y1, x2, y2] of guide.lines) {
+        expect(distance(x1, y1)).toBeCloseTo(radius, 6);
+        expect(distance(x2, y2)).toBeCloseTo(radius, 6);
+      }
+      for (const { x, y } of guide.marks.slice(0, -1)) expect(distance(x, y)).toBeCloseTo(radius, 6);
     }
   });
 });

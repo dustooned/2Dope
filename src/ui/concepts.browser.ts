@@ -1,7 +1,7 @@
 /** Learn Animation starters, the pose test and hits/beats, on the real App and flipbook transport. */
 import { App } from '../app';
 import { Project } from '../core/project';
-import { CONCEPT_ASSIGNMENTS, CONCEPT_IDS } from '../core/concepts';
+import { CONCEPT_ASSIGNMENTS, CONCEPT_IDS, conceptGuide } from '../core/concepts';
 import { STARTERS } from '../core/projectstarter';
 import { BEAT, HIT } from '../core/markers';
 import { drawComp } from '../view/composite';
@@ -11,7 +11,7 @@ import { FileUI } from './files';
 import { commandsIn } from './commands';
 import { poseTest, setPoseTest } from './posetest';
 
-const keys = ['2dope.posetest', '2dope.marker.bpm', '2dope.preview.mode'];
+const keys = ['2dope.posetest', '2dope.marker.bpm', '2dope.preview.mode', '2dope.draw.boardAlpha', '2dope.draw.layers', '2dope.draw.layersAlpha', '2dope.canvas.view'];
 const saved = keys.map(k => localStorage.getItem(k)); keys.forEach(k => localStorage.removeItem(k));
 const stage = document.querySelector<HTMLElement>('#stage')!, canvas = document.querySelector<HTMLCanvasElement>('#canvas')!;
 const app = new App(canvas, stage), flip = new FlipMode(app, stage);
@@ -52,6 +52,30 @@ await check('Every Learn Animation starter brings its assignment, and its guide 
     assert(inked(g, 640, 360), `${id}: guide gone on frame 10`);
     g.clearRect(0, 0, 640, 360); drawComp(g, p, p.main, 9, { export: true, backgrounds: false });
     assert(!inked(g, 640, 360), `${id}: guide leaked into export`);
+  }
+});
+
+await check('Arc marks remain dark over the transparency grid with Story and other layers turned down', async () => {
+  await files.newProject({ starter: 'learn-arcs', purpose: 'learn', width: 400, height: 640, workspace: 'animate', background: null });
+  app.setCanvasView({ transparency: true });
+  app.setBoardAlpha(0);
+  app.setShowLayers(false);
+  const guide = app.project.comp.layers.find(l => l.guide)!;
+  const { x, y } = conceptGuide('learn-arcs', 400 / 640)!.marks[4]!;
+  const sample = () => {
+    const point = app.view.docToScreen(x * 400, y * 640);
+    const scale = canvas.width / canvas.clientWidth;
+    return canvas.getContext('2d')!.getImageData(Math.round(point.x * scale), Math.round(point.y * scale), 1, 1).data[0]!;
+  };
+  try {
+    await settle();
+    assert(sample() < 90, 'dark guide mark is missing or faded');
+    guide.visible = false; app.requestRender(); await settle();
+    assert(sample() > 190, 'hiding the lesson guide should reveal the checkerboard');
+  } finally {
+    app.setBoardAlpha(.35);
+    app.setShowLayers(true);
+    app.setCanvasView({ transparency: false });
   }
 });
 

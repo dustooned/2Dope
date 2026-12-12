@@ -7,6 +7,7 @@ import { videoFrame, videoFrameReady } from './videoframes';
 import { makeCanvas } from '../brush/raster';
 import { drawVectorStroke } from '../brush/vector';
 import { valueAt } from '../core/anim';
+import { isLessonGuide } from '../core/concepts';
 import { parallaxMoves } from '../core/parallax';
 import {
   IDENTITY,
@@ -643,7 +644,8 @@ export function drawEditingLayer(
  */
 export function drawLayersAround(g: CanvasRenderingContext2D, project: Project, c: Comp, frame: number, activeId: string, side: 'below' | 'above', alpha = 1, guideAlpha = 1, exclude?: Set<string>, keep?: Set<string>, relFrame = frame): void {
   // `keep`: layers of the same stack as the one you paint on show fully, whatever Others says
-  const alphaOf = (l: Layer) => aroundAlpha(l, frame, keep?.has(l.id) ? 1 : alpha, guideAlpha);
+  const alphaOf = (l: Layer) => isLessonGuide(project.purpose, l) ? opacityAt(l, frame)
+    : aroundAlpha(l, frame, keep?.has(l.id) ? 1 : alpha, guideAlpha);
   const comps = project.comps;
   const idx = c.layers.findIndex((l) => l.id === activeId);
   const base = g.getTransform();

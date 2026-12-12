@@ -1,5 +1,23 @@
 # 2Dope maintenance handoff
 
+## Learn Animation guide readability (2026-12-11, local)
+
+Reviewed all eight lessons in `core/concepts.ts` and tightened the briefs and checklists.
+Follow the Arc labels the fixed pivot, both end keys and the bottom breakdown. The spacing chart
+shows square keys and round in-betweens. Walk Cycle adds side-view pose diagrams and a hip-height
+chart. The anticipation strip and staging grid use shorter labels and clearer landmarks.
+`io/projecttemplates.ts` paints bold, outlined lesson references, and `ui/starterart.ts` shares
+their geometry for the cards. Draw/Animate render lesson guides at their layer opacity, separate
+from the Storyboard opacity control (`app.ts`, `view/composite.ts`). The new guide artwork is
+generated when creating a lesson. An existing Learn project gets the opacity fix and retains its
+saved reference artwork. Lesson guides remain hideable and excluded from default exports.
+
+Checks: `npm test` passed with 1,253 tests and one skip. The updated geometry tests also passed
+after the final walk pose edits. The production build passed with existing chunk warnings.
+Added an isolated browser regression to sample the portrait arc over the checkerboard and check
+that its layer visibility still works. The browser runner could not connect to headless Chrome
+in this environment, so browser and physical iPad appearance remain unverified.
+
 ## Playback pause reliability (2026-12-11, local)
 
 `app.ts` now pauses before checking the edit lock. Pause keeps the playhead on its current frame,
