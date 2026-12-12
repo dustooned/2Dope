@@ -486,6 +486,19 @@ describe('canvas gestures', () => {
     close(ed.layer('cam')!.transform.position.value, [160, 150]);
   });
 
+  it('in the page view a camera frame follows the drag (it is the box you move)', () => {
+    const { ed, comp } = rig();
+    const cam = cameraLayer('cam', comp); cam.win = { w: 100, h: 50 };
+    comp.layers.unshift(cam);
+    ed.select('cam');
+    ed.throughCamera = false;
+    const start = cam.transform.position.value as Vec2;
+    ed.gestureStart(start, 1);
+    ed.gestureMove([start[0] + 40, start[1] + 20]);
+    ed.gestureEnd();
+    close(ed.layer('cam')!.transform.position.value, [start[0] + 40, start[1] + 20]);
+  });
+
   it('locked and hidden layers are not grabbed', () => {
     const { ed } = rig();
     ed.setFlag('L1', 'locked', true);

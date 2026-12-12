@@ -71,7 +71,7 @@ import { Bubbles } from './ui/bubbles';
 import { TracksSheet } from './ui/sheet';
 import { Strip } from './ui/strip';
 import { XSheet } from './ui/xsheet';
-import { applyIcons } from './ui/icons';
+import { applyIcons, decorate } from './ui/icons';
 import { Sidebar } from './ui/sidebar';
 import { drawRailState } from './ui/rails';
 import { LayersPopover } from './ui/layerspop';
@@ -505,6 +505,7 @@ installClipboard(app, $('#stage'), media.importAssets);
   addMedia.type = 'button';
   addMedia.className = 'tracks-add';
   addMedia.textContent = '+ Media';
+  decorate(addMedia, 'plus');
   addMedia.title = 'Bring in a picture, movie or sound: each becomes its own track from frame 1';
   addMedia.addEventListener('pointerdown', (e) => e.stopPropagation());
   addMedia.addEventListener('click', (e) => { e.stopPropagation(); app.pickMedia?.(); });
@@ -979,6 +980,7 @@ const assignmentUI = new AssignmentUI(app, $('#stage'), {
   if (item) { assignmentUI.register(item); item.addEventListener('click', () => { setMenu(false); assignmentUI.show(); }); }
 }
 corners = new CornerBubbles(app, $('#stage'), {
+  tools: document.querySelector<HTMLElement>('#studio-tools') ?? undefined,
   assignment: assignmentUI.entry('corner-bubble assignment-bubble'),
   beforeOpen: () => {closeForQuickMenu(); quickMenu.close(false); assignmentUI.close();},
   brushes: a => brushLib.toggle(a), layers: a => openLayerCards(a), colour: a => colorPanel.toggle(a),

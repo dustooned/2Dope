@@ -1,5 +1,5 @@
 import type { App } from '../app';
-import { readPurpose, type ProjectPurpose, type StartWorkspace } from '../core/projectstarter';
+import { ASSIGNMENT_FPS, readPurpose, type ProjectPurpose, type StartWorkspace } from '../core/projectstarter';
 import { Project } from '../core/project';
 import { applyProjectTemplate } from '../io/projecttemplates';
 import { sampleAssignment } from '../core/assignment';
@@ -93,6 +93,15 @@ export interface NewProjectOptions {
  * opens, creates, imports, exports, duplicates and deletes projects,
  * shows autosave status, and keeps restore points. The gallery screen builds on its methods.
  */
+/** Fade a notice out, then remove it (at once when motion is reduced). */
+function leave(t: HTMLElement): void {
+  if (!t.isConnected || t.classList.contains('leaving')) return;
+  const still = document.documentElement.classList.contains('reduce-motion') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (still) { t.remove(); return; }
+  t.classList.add('leaving');
+  setTimeout(() => t.remove(), 140);
+}
+
 export class FileUI {
   readonly autosaver: Autosaver;
   /** Fires when the library changed (a project was added, renamed, moved, deleted). */
@@ -195,12 +204,12 @@ export class FileUI {
       t.append(b);
     }
     const x = el('button', { type: 'button', class: 'x', 'aria-label': 'Dismiss' }, '×');
-    x.addEventListener('click', () => t.remove());
+    x.addEventListener('click', () => leave(t));
     t.append(x);
     this.toasts?.append(t);
     // Messages with no buttons go away on their own; ones that ask something stay until answered.
     const life = ms || (actions.length ? 0 : 12_000);
-    if (life) setTimeout(() => t.remove(), life);
+    if (life) setTimeout(() => leave(t), life);
     return t;
   }
 
@@ -348,12 +357,13 @@ export class FileUI {
     const p = new Project(opts.width ?? this.app.docW, opts.height ?? this.app.docH);
     p.name = opts.name?.trim() || 'Untitled';
     p.purpose = readPurpose(opts.purpose);
+    p.assignment = sampleAssignment(opts.starter);
     p.projectInterface = opts.projectInterface ? structuredClone(opts.projectInterface) : undefined;
     if (opts.background === null || typeof opts.background === 'string' && /^#[0-9a-f]{6}$/i.test(opts.background)) p.comp.background = opts.background;
     if (opts.fps) p.fps = opts.fps;
+    else if (p.assignment) p.fps = ASSIGNMENT_FPS;
     if (opts.frames && opts.frames > 1) p.exposures = [{ drawing: p.exposures[0]!.drawing, length: opts.frames }];
     applyProjectTemplate(p, opts.starter);
-    p.assignment = sampleAssignment(opts.starter);
     const now = Date.now();
     const meta: ProjectMeta = {
       id: newId('p'),

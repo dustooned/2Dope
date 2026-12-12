@@ -2347,12 +2347,15 @@ export class CompEditor {
     };
     const dx = pt[0] - g.startPt[0];
     const dy = pt[1] - g.startPt[1];
-    // a camera moves opposite to the picture: dragging the view drags the world with the finger
+    // looking through, a camera moves opposite to the picture (dragging the view drags the world
+    // with the finger); in the page view you drag its frame, so the frame follows the finger
     if (original.kind === 'camera') {
       const pos = valueAt(original.transform.position, f);
       const rot = (valueAt(original.transform.rotation, f) * Math.PI) / 180;
       const z = Math.max(1, valueAt(original.zoom, f)) / 100;
-      if (g.kind === 'move') {
+      if (g.kind === 'move' && !this.throughCamera) {
+        set('position', [pos[0] + dx, pos[1] + dy]);
+      } else if (g.kind === 'move') {
         const cx = (Math.cos(rot) * dx - Math.sin(rot) * dy) / z;
         const cy = (Math.sin(rot) * dx + Math.cos(rot) * dy) / z;
         set('position', [pos[0] - cx, pos[1] - cy]);

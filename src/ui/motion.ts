@@ -92,6 +92,9 @@ type Drag =
  * keyframes, easing and spacing ticks. It only edits through CompEditor, so everything is
  * undoable and the other views stay in step.
  */
+/** A small curve beside each easing name, so the choice reads at a glance. */
+const EASE_ICON: Record<string, string> = { linear: 'easeLinear', easeIn: 'easeIn', easeOut: 'easeOut', easeInOut: 'easeInOut', hold: 'easeHold' };
+
 export class MotionPanel {
   private readonly bar = el('div', { class: 'mbar' });
   private readonly scroll = el('div', { class: 'mscroll', tabindex: '0', role: 'region', 'aria-label': 'Layers and keyframes' });
@@ -208,6 +211,7 @@ export class MotionPanel {
       try { localStorage.setItem('2dope.motion.lasso', this.lassoOn ? '1' : '0'); } catch { /* storage unavailable */ }
       this.update();
     });
+    decorate(this.lassoBtn, 'lasso');
     const menu = (label: string, title: string, icon: string, items: () => CtxItem[]) => {
       const b = btn(label, title, () => {
         const box = b.getBoundingClientRect(); showContextMenu(box.left, box.bottom, items());
@@ -310,6 +314,7 @@ export class MotionPanel {
         `${e.label}: ${e.id === 'linear' ? 'steady speed' : e.id === 'easeIn' ? 'starts slow, speeds up' : e.id === 'easeOut' ? 'slows down into the next key' : e.id === 'easeInOut' ? 'slow at both ends' : 'jumps at the next key'}. Applies to the selected keys and to new ones.`,
         () => ed.setEasing(e.id),
       );
+      decorate(b, EASE_ICON[e.id]);
       this.easeBtns.set(e.id, b);
       ease.append(b);
     }
@@ -318,6 +323,7 @@ export class MotionPanel {
       btn('Ease in only', 'Starts slow; the end of the segment keeps its easing. Applies to the selected keys.', () => ed.setEaseSide('out')),
       btn('Ease out only', 'Slows down into the next key; the start keeps its easing. Applies to the selected keys.', () => ed.setEaseSide('in')),
     ];
+    decorate(this.sideBtns[0]!, 'easeIn'); decorate(this.sideBtns[1]!, 'easeOut');
     this.curveSel = el('select', { 'aria-label': 'More easing curves', title: 'More curves for the selected keys: smooth, strong, accelerate, decelerate, expo' });
     this.curveSel.append(el('option', { value: '' }, 'More…'));
     for (const c of CURVES) this.curveSel.append(el('option', { value: c.id }, c.label));

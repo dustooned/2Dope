@@ -20,6 +20,13 @@ const notices: string[] = [];
 app.onNotice = (m) => notices.push(m);
 const settle = (ms = 140) => new Promise<void>((r) => setTimeout(r, ms));
 const chip = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.bub-ctx button')].find((b) => b.getAttribute('aria-label') === name) ?? null;
+/** A selection action on the row or, for the rarer ones, under its More menu. */
+const moreItem = async (name: string) => {
+  chip('More')?.click(); await settle();
+  const b = [...document.querySelectorAll<HTMLButtonElement>('.ctxmenu button[role="menuitem"]')].find((x) => x.textContent?.trim() === name) ?? null;
+  if (!b) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  return b;
+};
 function pointer(type: string, x: number, y: number, dx = 0) {
   const r = canvas.getBoundingClientRect(), p = app.view.docToScreen(x, y);
   canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 1, button: 0, buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1, pressure: 1, clientX: r.left + p.x + dx, clientY: r.top + p.y }));
@@ -111,8 +118,9 @@ try {
 
   // Copy to new layer (selection: both reds, x 0..63)
   const src = app.project.activeLayer, srcDrawing = app.drawing, layers0 = app.project.comp.layers.length;
-  check('Copy to layer and Cut to layer chips are offered with a selection', !!chip('Copy to layer') && !!chip('Cut to layer'));
-  chip('Copy to layer')!.click(); await settle();
+  const copyItem = await moreItem('Copy to layer');
+  check('Copy to layer and Cut to layer are offered with a selection (under More)', !!copyItem && !!(await moreItem('Cut to layer')));
+  (await moreItem('Copy to layer'))!.click(); await settle();
   const copyLayer = app.project.activeLayer, copyDrawing = app.drawing;
   check('Copy to layer adds one layer just above and draws on it', app.project.comp.layers.length === layers0 + 1 && copyLayer !== src && app.project.comp.layers.findIndex((l) => l.id === copyLayer) === app.project.comp.layers.findIndex((l) => l.id === src) - 1);
   check('The new layer holds only the selected pixels, in place', alphaOf(copyDrawing.line, 20, 64) === 255 && alphaOf(copyDrawing.line, 50, 64) === 255 && alphaOf(copyDrawing.line, 100, 64) === 0);
@@ -132,7 +140,7 @@ try {
   app.setTool('fill'); app.setFillMode('lasso'); app.setSelectShape('rect');
   pointer('pointerdown', 10, 10); pointer('pointermove', 30, 30); pointer('pointerup', 30, 30); await settle();
   const top = app.history.peekUndo();
-  chip('Cut to layer')!.click(); await settle();
+  (await moreItem('Cut to layer'))!.click(); await settle();
   const cutLayer = app.project.layer, cutDrawing = app.drawing;
   check('Cut to layer removes the pixels inside from the original and keeps the rest', alphaOf(srcDrawing.line, 20, 20) === 0 && alphaOf(srcDrawing.line, 20, 64) === 255);
   check('Cut to layer moves them onto the new layer', alphaOf(cutDrawing.line, 20, 20) === 255 && alphaOf(cutDrawing.line, 20, 64) === 0);

@@ -8,7 +8,7 @@ import { parseProjectFile, stringifyProjectFile } from '../io/schema';
 import { CornerBubbles } from './corners';
 import { NewProjectUI } from './newdialog';
 const app=new App(document.querySelector<HTMLCanvasElement>('#canvas')!,document.querySelector<HTMLElement>('#stage')!);
-const keys=['2dope.ui.level','2dope.workspace.layouts','2dope.student.ui','2dope.project-ui.default'];
+const keys=['2dope.ui.level','2dope.workspace.layouts','2dope.student.ui','2dope.project-ui.default','2dope.minimal.corners','2dope.minimal.brushRow'];
 const previous=keys.map(k=>localStorage.getItem(k));
 let passed=0, failed=0;
 const assert=(v:unknown,m:string)=>{if(!v)throw Error(m);};
@@ -47,6 +47,26 @@ await check('Storyboard template creates a first panel and library reopening kee
  await files.newProject({purpose:'board',workspace:'board',projectInterface:templateInterface('board')});
  assert(app.board?.exposures.length===1,'no initial panel');app.setInterfaceLevel('simple');
  const id=files.current!.id;await files.openProject(id);assert(app.project.projectInterface?.level==='simple','library lost UI');
+});
+await check('Minimal works in any project: the tool bar docks in the Tools corner with Undo and Redo',()=>{
+ localStorage.removeItem('2dope.minimal.corners');localStorage.removeItem('2dope.minimal.brushRow');
+ const stage=document.querySelector<HTMLElement>('#stage')!,tools=document.createElement('div');tools.className='bub-tools';tools.id='fixture-tools';stage.append(tools);
+ const before=new Set(stage.querySelectorAll('.corner-space'));
+ new CornerBubbles(app,stage,{tools,beforeOpen(){},brushes(){},layers(){},colour(){},settings(){},flip(){},story(){}});
+ const root=[...stage.querySelectorAll<HTMLElement>('.corner-space')].find(r=>!before.has(r))!;
+ app.loadProject(new Project(128,128));app.setWorkspace('draw');app.setInterfaceLevel('clean');
+ assert(!app.project.projectInterface&&document.body.classList.contains('minimal-space'),'a plain project has no Minimal');
+ const dock=root.querySelector<HTMLElement>('.corner-dock[data-corner=top-left]');
+ assert(dock&&tools.parentElement===dock&&tools.classList.contains('in-corner'),'tool bar not docked');
+ assert(!root.querySelector('.corner-bubble[aria-label="Tools"]')&&!!dock!.querySelector('[aria-label="Undo"]')&&!!dock!.querySelector('[aria-label="Redo"]'),'tools corner is still a bubble');
+ assert(!document.body.classList.contains('minimal-brush-row'),'brush row on by default');
+ dock!.querySelector<HTMLButtonElement>('[aria-label="Tools menu"]')!.click();
+ const box=root.querySelector<HTMLInputElement>('.corner-check input')!;box.checked=true;box.dispatchEvent(new Event('change'));
+ assert(document.body.classList.contains('minimal-brush-row')&&localStorage.getItem('2dope.minimal.brushRow')==='1','brush row option');
+ const sel=root.querySelector<HTMLSelectElement>('[aria-label="This corner opens"]')!;sel.value='colour';sel.dispatchEvent(new Event('change'));
+ assert(JSON.parse(localStorage.getItem('2dope.minimal.corners')??'{}')['top-left']==='colour'&&tools.parentElement===stage&&!tools.classList.contains('in-corner'),'device corner or tool bar return');
+ app.setInterfaceLevel('simple');assert(!document.body.classList.contains('minimal-space')&&tools.parentElement===stage,'leaving Minimal');
+ tools.remove();
 });
 for(const [i,k]of keys.entries()){if(previous[i]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[i]!);}
 document.querySelector('#summary')!.textContent=`${passed} passed, ${failed} failed`;

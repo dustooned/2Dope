@@ -150,6 +150,7 @@ const FILL_REFER_KEY = '2dope.fill.refer';
 const SYMMETRY_KEY = '2dope.symmetry';
 const SELECT_SHAPE_KEY = '2dope.select.shape';
 const WAND_KEY = '2dope.select.threshold';
+const AUTO_GAP_KEY = '2dope.select.autogap';
 const GUIDE_KEY = '2dope.guide';
 const ASSIST_KEY = '2dope.guide.assist';
 
@@ -1332,6 +1333,8 @@ export class App {
   /** `exact`: the mask is the selection (Automatic, combined, Select contents); the points are only its box. */
   private spatial: SpatialSel | null = null;
   private lassoDraft: [number, number][] = [];
+  /** A Select press inside the selection became a move: it applies on lift (one Undo step). */
+  private quickMove: { x: number; y: number } | null = null;
 
   get spatialSelection(): Area | null {
     const s = this.spatial;
@@ -1342,6 +1345,13 @@ export class App {
       return null;
     }
     return s.area;
+  }
+
+  /** Is this page point inside the current selection? */
+  insideSelection(x: number, y: number): boolean {
+    const a = this.spatialSelection, ix = Math.floor(x), iy = Math.floor(y);
+    if (!a || ix < a.x0 || iy < a.y0 || ix > a.x1 || iy > a.y1) return false;
+    return !!a.mask[iy * this.docW + ix];
   }
 
   clearSpatialSelection(): void {
@@ -1855,6 +1865,11 @@ export class App {
     return this.xf !== null;
   }
 
+  /** A drag inside the selection with Select is moving it (it applies on lift). */
+  get quickMoving(): boolean {
+    return this.quickMove !== null;
+  }
+
   get transformParams(): XParams | null {
     return this.xf ? { ...this.xf.params } : null;
   }
@@ -2177,6 +2192,7 @@ export class App {
     this.transformPreview = 0;
     this.xf = null;
     this.transformPinch = null;
+    this.quickMove = null;
     if (x.whole) this.spatial = null;
     if (restoreTransform(x)) this.touch(x.d);
     this.requestRender();
@@ -2336,6 +2352,12 @@ export class App {
     return this.artClip !== null;
   }
 
+  /** The far corner of a square (or circle's box) from a, toward b, as big as the longer side. */
+  private squareEnd(a: [number, number], b: [number, number]): [number, number] {
+    const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.max(Math.abs(dx), Math.abs(dy));
+    return [a[0] + (dx < 0 ? -m : m), a[1] + (dy < 0 ? -m : m)];
+  }
+
   /** The outline of a rectangle or ellipse dragged from a to b. */
   private shapePoints(a: [number, number], b: [number, number]): [number, number][] {
     if (this.selectShape === 'rect') return [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]];
@@ -2364,7 +2386,7 @@ export class App {
   private autoSelect(fx: number, fy: number): void {
     const d = this.drawing;
     if (!this.residency.isReady(d)) return;
-    const r = fillFrom(this.fillMapFor(d), Math.floor(fx), Math.floor(fy), false);
+    const r = fillFrom(prepareFill(this.lineAlpha(d), this.docW, this.docH, { ...this.fillOptions, gap: this.autoGap }), Math.floor(fx), Math.floor(fy), false);
     if (!r) {
       this.onNotice?.('Tap inside an area between lines to select it.');
       return;
@@ -2377,7 +2399,12 @@ export class App {
   /** Colour selection threshold, 0..1 (how different a colour may be and still be taken). */
   wandThreshold = loadJSON<number>(WAND_KEY) ?? 0.15;
   /** A colour selection in progress: drag sideways to change the threshold, lift to keep it. */
-  private wandG: { pointerId: number; px: Uint8ClampedArray; x: number; y: number; clientX: number; t0: number; prev: SpatialSel | null } | null = null;
+  /** Colour (`px`) or Automatic (`alpha`): press, then slide sideways before lifting to adjust. */
+  private wandG: { pointerId: number; kind: 'color' | 'auto'; px: Uint8ClampedArray | null; alpha: Uint8Array | null; x: number; y: number; clientX: number; t0: number; prev: SpatialSel | null } | null = null;
+  /** Automatic: close gaps in the lines up to this many pixels (slide right for more). */
+  autoGap = loadJSON<number>(AUTO_GAP_KEY) ?? DEFAULT_FILL.gap;
+  /** Screen pixels of sideways slide per pixel of Automatic gap closing. */
+  private static readonly AUTO_PX_PER_GAP = 14;
   /** Screen pixels of sideways drag per 1% of threshold. */
   private static readonly WAND_PX_PER_PERCENT = 2;
 
@@ -2396,15 +2423,37 @@ export class App {
   private beginWand(e: PointerEvent, fx: number, fy: number): void {
     const d = this.drawing;
     if (!this.residency.isReady(d)) return;
-    this.wandG = { pointerId: e.pointerId, px: this.visiblePixels(d), x: fx, y: fy, clientX: e.clientX, t0: this.wandThreshold, prev: this.spatialSelection ? this.spatial : null };
+    this.wandG = { pointerId: e.pointerId, kind: 'color', px: this.visiblePixels(d), alpha: null, x: fx, y: fy, clientX: e.clientX, t0: this.wandThreshold, prev: this.spatialSelection ? this.spatial : null };
     this.onStrokeState(true);
     this.wandAt(this.wandThreshold);
+  }
+
+  /** Automatic: tap an area between lines; slide sideways before lifting to close bigger gaps
+   *  (right, when the selection leaks through a gap) or follow the lines exactly (left). */
+  private beginAuto(e: PointerEvent, fx: number, fy: number): void {
+    const d = this.drawing;
+    if (!this.residency.isReady(d)) return;
+    this.wandG = { pointerId: e.pointerId, kind: 'auto', px: null, alpha: this.lineAlpha(d), x: fx, y: fy, clientX: e.clientX, t0: this.autoGap, prev: this.spatialSelection ? this.spatial : null };
+    this.onStrokeState(true);
+    this.autoAt(this.autoGap);
+  }
+
+  private autoAt(gap: number): void {
+    const g = this.wandG;
+    if (!g?.alpha) return;
+    this.autoGap = Math.max(0, Math.min(24, Math.round(gap)));
+    const map = prepareFill(g.alpha, this.docW, this.docH, { ...this.fillOptions, gap: this.autoGap });
+    const r = fillFrom(map, Math.floor(g.x), Math.floor(g.y), false);
+    this.spatial = g.prev;
+    this.takeSelection(r ? { mask: r.mask, x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 } : null, r ? boxPoints(r) : [], true, g.prev?.area ?? null);
+    this.requestRender();
+    this.onToolChange();
   }
 
   /** Select the colour region at this threshold (combined with the selection from before the tap). */
   private wandAt(t: number): void {
     const g = this.wandG;
-    if (!g) return;
+    if (!g?.px) return;
     this.wandThreshold = Math.max(0, Math.min(1, Math.round(t * 100) / 100));
     const r = colorRegion(g.px, this.docW, this.docH, g.x, g.y, this.wandThreshold);
     this.spatial = g.prev;
@@ -2416,6 +2465,14 @@ export class App {
   private wandMove(e: PointerEvent): void {
     const g = this.wandG;
     if (!g) return;
+    if (g.kind === 'auto') {
+      const next = Math.max(0, Math.min(24, Math.round(g.t0 + (e.clientX - g.clientX) / App.AUTO_PX_PER_GAP)));
+      if (next !== this.autoGap) {
+        this.autoAt(next);
+        this.onNotice?.(next ? `Close gaps up to ${next} px` : 'Follow the lines exactly (no gap closing)');
+      }
+      return;
+    }
     const t = g.t0 + (e.clientX - g.clientX) / (App.WAND_PX_PER_PERCENT * 100);
     const next = Math.max(0, Math.min(1, Math.round(t * 100) / 100));
     if (next !== this.wandThreshold) {
@@ -2430,8 +2487,9 @@ export class App {
     this.wandG = null;
     this.onStrokeState(false);
     if (cancel) this.spatial = g.prev;
+    else if (g.kind === 'auto') saveJSON(AUTO_GAP_KEY, this.autoGap);
     else saveJSON(WAND_KEY, this.wandThreshold);
-    if (!cancel && !this.spatial) this.onNotice?.('Nothing of that colour to select here.');
+    if (!cancel && !this.spatial) this.onNotice?.(g.kind === 'auto' ? 'Tap inside an area between lines to select it.' : 'Nothing of that colour to select here.');
     this.requestRender();
     this.onToolChange();
   }
@@ -3097,6 +3155,9 @@ export class App {
   private fillMapCache: { d: Drawing; rev: number; key: string; map: FillMap } | null = null;
   private fillG: {
     pointerId: number;
+    /** Rectangle / Ellipse: a second finger made it a square / circle; `raw` is the pointer's own point. */
+    square?: boolean;
+    raw?: [number, number];
     d: Drawing;
     mode: FillMode;
     /** Path of the lasso / leftover brush, or the drag's last point. */
@@ -3296,6 +3357,11 @@ export class App {
 
   /** The line art of a drawing as a fill map (line plane + vector strokes). */
   private fillMapOf(d: Drawing, frame = this.frame): FillMap {
+    return prepareFill(this.lineAlpha(d, frame), this.docW, this.docH, this.fillOptions);
+  }
+
+  /** The lines that close Fill and Automatic areas, as alpha (with "use other layers", theirs too). */
+  private lineAlpha(d: Drawing, frame = this.frame): Uint8Array {
     this.fillScratch ??= makeCanvas(this.docW, this.docH);
     const sg = this.fillScratch.getContext('2d', { willReadFrequently: true })!;
     sg.clearRect(0, 0, this.docW, this.docH);
@@ -3307,7 +3373,7 @@ export class App {
     const px = sg.getImageData(0, 0, this.docW, this.docH).data;
     const alpha = new Uint8Array(this.docW * this.docH);
     for (let i = 0; i < alpha.length; i++) alpha[i] = px[i * 4 + 3]!;
-    return prepareFill(alpha, this.docW, this.docH, this.fillOptions);
+    return alpha;
   }
 
   /** Compare only committed current-drawing ink, reconstructing pre-stroke raster pixels. */
@@ -3420,8 +3486,15 @@ export class App {
     if (!this.residency.isReady(d)) return;
     const p = this.toPoint(e, e.timeStamp);
     if (this.fillMode === 'lasso' && !this.lassoDraft.length) this.opOverride = e.shiftKey ? 'add' : e.altKey ? 'subtract' : null;
+    // Press inside the selection and drag: the selected art moves with the pen or finger, and lifting
+    // applies it, so moving needs no trip to Transform (Colour keeps its drag for how many shades).
+    if (this.fillMode === 'lasso' && !this.lassoDraft.length && !this.opOverride && this.selectOp === 'new' && this.selectShape !== 'color' && this.insideSelection(p.x, p.y) && this.beginTransform()) {
+      this.quickMove = { x: p.x, y: p.y };
+      this.onDown(e);
+      return;
+    }
     if (this.fillMode === 'lasso' && this.selectShape === 'auto') {
-      this.autoSelect(p.x, p.y);
+      this.beginAuto(e, p.x, p.y);
       return;
     }
     if (this.fillMode === 'lasso' && this.selectShape === 'color') {
@@ -3479,7 +3552,10 @@ export class App {
         const steps = Math.max(1, Math.ceil(Math.hypot(p.x - last[0], p.y - last[1]) / 2));
         for (let k = 1; k <= steps; k++) this.fillSeed(last[0] + ((p.x - last[0]) * k) / steps, last[1] + ((p.y - last[1]) * k) / steps, true);
         g.points[g.points.length - 1] = [p.x, p.y];
-      } else if (g.mode === 'lasso' && (this.selectShape === 'rect' || this.selectShape === 'ellipse')) g.points[1] = [p.x, p.y];
+      } else if (g.mode === 'lasso' && (this.selectShape === 'rect' || this.selectShape === 'ellipse')) {
+        g.raw = [p.x, p.y];
+        g.points[1] = g.square ? this.squareEnd(g.points[0]!, g.raw) : g.raw;
+      }
       else if (g.mode === 'lasso' && this.selectShape === 'poly') g.points = [[p.x, p.y]];
       else if (Math.hypot(p.x - last[0], p.y - last[1]) >= 1.5 / this.view.zoom) g.points.push([p.x, p.y]);
     }
@@ -7078,6 +7154,14 @@ export class App {
       return;
     }
     const isTouch = e.pointerType === 'touch';
+    // Rectangle or Ellipse: a second finger down while dragging makes it a square or circle
+    const fg = this.fillG;
+    if (isTouch && fg && fg.pointerId !== e.pointerId && fg.mode === 'lasso' && (this.selectShape === 'rect' || this.selectShape === 'ellipse') && fg.points.length > 1 && !fg.square) {
+      fg.square = true;
+      fg.points[1] = this.squareEnd(fg.points[0]!, fg.raw ?? fg.points[1]!);
+      this.requestRender();
+      return;
+    }
     if (this.fillG && this.fillG.pointerId !== e.pointerId) {
       if (isTouch && !this.touches.has(this.fillG.pointerId)) return; // palm during pen fill
       this.endFill(true);
@@ -7768,6 +7852,16 @@ export class App {
       this.xf.drag = null;
       this.touches.delete(e.pointerId);
       this.requestRender();
+      const quick = this.quickMove;
+      this.quickMove = null;
+      if (quick) {
+        // a quick move: lifting applies it (a tap that moved nothing leaves things as they were)
+        const tapped = isIdentity(this.xf.params) && !this.xf.nodes;
+        if (cancelled) this.cancelTransform();
+        else this.applyTransform();
+        if (tapped && !cancelled && this.selectShape === 'auto') this.autoSelect(quick.x, quick.y);
+        return;
+      }
       if (cancelled) {
         this.xf.nodes = drag.nodes;
         this.setTransform(drag.base);

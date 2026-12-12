@@ -106,7 +106,7 @@ export class AppSettingsUI {
     renderHidden();toolsSection.append(hiddenControls);
     const options=el('details','student-settings-section'); options.append(el('summary','','Drawing options'));
     const levelRow=el('label','app-settings-field'), level=el('select'); level.setAttribute('aria-label','Interface level');
-    for(const [value,label] of [['clean',this.app.project.projectInterface?'Minimal':'Focus'],['studio','Studio'],['simple','Simple'],['full','Classic']]){const o=el('option','',label);o.value=value!;level.append(o);} levelRow.append(el('span','','Interface'),level);
+    for(const [value,label] of [['clean','Minimal'],['studio','Studio'],['simple','Simple'],['full','Classic']]){const o=el('option','',label);o.value=value!;level.append(o);} levelRow.append(el('span','','Interface'),level);
     const inkPaint=switchRow({id:'set-inkpaint',label:'Ink & Paint',ariaLabel:'Enable Ink & Paint',help:'Fills colour automatically under your ink'}), quickShape=switchRow({id:'set-quickshape',label:'QuickShape',ariaLabel:'Enable QuickShape',help:'Hold at the end of a stroke to make a shape'}), fingerPaint=switchRow({id:'set-fingerpaint',label:'Finger paints',ariaLabel:'Enable finger painting',help:'Draw with a finger as well as the pen'});
     // how long QuickShape waits: only meaningful while QuickShape is on
     const delayRow=el('label','app-settings-field quickshape-delay'), delay=el('select'); delay.setAttribute('aria-label','QuickShape hold time');

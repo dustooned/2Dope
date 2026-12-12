@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ASSIGNMENT_LIMITS, assignmentProgress, handInName, readAssignment, readHandIn, sampleAssignment } from './assignment';
+import { STARTERS } from './projectstarter';
 
 describe('assignment', () => {
   it('rejects missing, wrong-version and untitled data', () => {
@@ -39,6 +40,13 @@ describe('assignment', () => {
     const a = readAssignment({ version: 1, id: 'a', title: 'T', handIn: { outputs: [] } })!;
     expect(a).not.toHaveProperty('handIn');
     for (const id of ['character-model-sheet', 'bouncing-ball', 'six-panel-board']) expect(sampleAssignment(id)!.handIn!.outputs.length).toBeGreaterThan(0);
+  });
+  it('starts all assignments at 24 fps', () => {
+    const starters = STARTERS.filter(starter => sampleAssignment(starter.id));
+    expect(starters).toHaveLength(10);
+    for (const starter of starters) expect(starter.fps, starter.id).toBe(24);
+    const beats = starters.find(starter => starter.id === 'learn-hit-the-beat')!;
+    expect(beats.seconds * beats.fps).toBe(120);
   });
   it('builds safe hand-in names and drops missing parts with their separators', () => {
     const date = new Date(2026, 11, 11);

@@ -341,6 +341,7 @@ export class BoardPanel {
         imp.addEventListener('click', () => this.fileIn.click());
         const script = el('button', { type: 'button' }, 'Paste a script…');
         script.addEventListener('click', () => void this.pasteScript());
+        decorate(start, 'board'); decorate(imp, 'import'); decorate(script, 'paste');
         empty.append(
           el('p', {}, 'Plan the shot first: rough panels, dialogue, action and timing.'),
           el('p', { class: 'hint' }, 'The board plays under your drawing as a guide and stays out of the final render. You can also skip it and go straight to Draw.'),

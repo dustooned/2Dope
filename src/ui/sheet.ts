@@ -1,5 +1,5 @@
 import type { App } from '../app';
-import { autoIcon, setLabel } from './icons';
+import { autoIcon, decorate, setLabel } from './icons';
 import { isPaintingWorkspace } from '../core/workspace';
 import { el } from './dom';
 
@@ -32,6 +32,7 @@ export class TracksSheet {
     };
     this.play = btn('Play', 'Play / pause (Enter)', () => app.togglePlay(), 'play');
     this.size = btn('Tracks', 'Tracks: closed, half or full height', () => this.step(), 'tracks-size');
+    decorate(this.size, 'tracks');
     this.readout.addEventListener('click', (e) => { e.stopPropagation(); app.cycleTimeFormat(); });
     this.readout.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.bar.append(this.play, this.readout, el('span', { class: 'spacer' }), this.size);

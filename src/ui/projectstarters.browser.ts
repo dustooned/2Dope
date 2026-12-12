@@ -73,7 +73,7 @@ await check('Every starter creates its advertised size/timing/workspace without 
     const tab=dialog().querySelector<HTMLElement>(`[data-purpose="${p.purpose}"]`)!;
     assert(tab.querySelector('svg[aria-hidden="true"]') && tab.getAttribute('aria-label')===category.label, 'category icon replaced its accessible name');
     const result = await finish(pending);
-    assert(result.width === p.width && result.height === p.height && result.frames === (p.seconds ? p.seconds * p.fps : 1) && result.workspace === p.workspace, `bad ${p.id}`);
+    assert(result.width === p.width && result.height === p.height && result.fps === p.fps && result.frames === (p.seconds ? p.seconds * p.fps : 1) && result.workspace === p.workspace, `bad ${p.id}`);
   }
 });
 await check('Drawing templates create editable art with non-exporting guides and survive reopen', async () => {

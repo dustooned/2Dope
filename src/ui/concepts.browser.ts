@@ -41,9 +41,9 @@ await check('Every Learn Animation starter brings its assignment, and its guide 
     const s = STARTERS.find(p => p.id === id)!;
     await files.newProject({ starter: id, purpose: 'learn', width: 640, height: 360, fps: s.fps, frames: s.seconds ? s.seconds * s.fps : 1, workspace: s.workspace, background: null });
     const p = app.project;
-    assert(p.assignment?.id === CONCEPT_ASSIGNMENTS[id].id && p.purpose === 'learn', `${id}: assignment or purpose missing`);
+    assert(p.assignment?.id === CONCEPT_ASSIGNMENTS[id].id && p.purpose === 'learn' && p.fps === 24, `${id}: wrong assignment, purpose or frame rate`);
     const guide = p.comp.layers.find(l => l.guide);
-    if (id === 'learn-hit-the-beat') { assert(!guide && p.length === 60, 'Hit the beat should be a 5-second shot with no guide'); continue; }
+    if (id === 'learn-hit-the-beat') { assert(!guide && p.length === 120, 'Hit the beat should be a 5-second shot with no guide'); continue; }
     assert(guide?.kind === 'comp' && guide.locked && !p.layer.guide, `${id}: guide missing or selected`);
     // grow the animation: the guide must still show on a later frame
     p.exposures = [{ drawing: p.exposures[0]!.drawing, length: 12 }];
@@ -57,6 +57,7 @@ await check('Every Learn Animation starter brings its assignment, and its guide 
 
 await check('Arc marks remain dark over the transparency grid with Story and other layers turned down', async () => {
   await files.newProject({ starter: 'learn-arcs', purpose: 'learn', width: 400, height: 640, workspace: 'animate', background: null });
+  assert(app.project.fps === 24, 'an assignment created without an explicit frame rate should start at 24 fps');
   app.setCanvasView({ transparency: true });
   app.setBoardAlpha(0);
   app.setShowLayers(false);

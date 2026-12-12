@@ -85,7 +85,7 @@ export const COMMANDS: readonly Command[] = [
   ...([1, 2, 3, 4] as const).map((n): Command => ({ id: `time.hold${n}`, label: `${n}`, name: `Hold for ${n}`, title: `Show this drawing for ${n} frame${n > 1 ? 's' : ''} (animators call it “on ${['ones', 'twos', 'threes', 'fours'][n - 1]}”)`, contexts: ['time'], order: n * 10, run: (a) => a.setExposure(n), isOn: (a) => a.currentHold === n })),
   { id: 'time.shorter', label: '−', name: 'One frame shorter', title: 'One frame shorter', contexts: ['time'], order: 50, run: (a) => a.changeHold(-1) },
   { id: 'time.longer', label: '+', name: 'One frame longer', title: 'One frame longer', contexts: ['time'], order: 60, run: (a) => a.changeHold(1) },
-  ...([['key', 'Key', 70], ['breakdown', 'Breakdown', 80], ['inbetween', 'In-between', 90]] as const).map(([r, label, order]): Command => ({ id: `time.${r}`, label, title: ROLE_TITLES[r], contexts: ['time'], order, run: (a) => a.setRole(r), isOn: (a) => a.currentRole === r })),
+  ...([['key', 'Key', 70, 'roleKey'], ['breakdown', 'Breakdown', 80, 'roleBreakdown'], ['inbetween', 'In-between', 90, 'roleInbetween']] as const).map(([r, label, order, icon]): Command => ({ id: `time.${r}`, label, icon, title: ROLE_TITLES[r], contexts: ['time'], order, run: (a) => a.setRole(r), isOn: (a) => a.currentRole === r })),
   { id: 'time.posetest', label: 'Pose test', title: 'Play only the drawings marked Key, each held until the next (Range sets keys and breakdowns). Exports are unchanged.', contexts: ['time'], order: 95, run: (a) => { installPoseTest(a); setPoseTest(a, poseTest() === 'off' ? 'keys' : 'off'); }, isOn: () => poseTest() !== 'off' },
 
   // Fill

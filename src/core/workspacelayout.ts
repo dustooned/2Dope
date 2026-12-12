@@ -82,3 +82,29 @@ export function readWorkspaceLayouts(value: unknown): WorkspaceLayouts {
   }
   return out;
 }
+
+/** Minimal's own tool column (device preference, outside project spaces): a short set per mode. */
+export const MINIMAL_TOOLS_KEY = '2dope.minimal.tools';
+export type MinimalTools = Partial<Record<Workspace, WorkspaceTool[]>>;
+/** The modes whose Minimal column has its own set; the others use their tool bar as it is. */
+export const MINIMAL_DEFAULT_TOOLS: MinimalTools = {
+  draw: ['brush', 'eraser', 'fill', 'color', 'select', 'layers'],
+  animate: ['brush', 'eraser', 'fill', 'color', 'select', 'layers', 'onion'],
+  board: ['brush', 'eraser', 'color'],
+};
+export function readMinimalTools(value: unknown): MinimalTools {
+  const v = obj(value), out: MinimalTools = {};
+  for (const ws of Object.keys(MINIMAL_DEFAULT_TOOLS) as Workspace[]) {
+    if (!Array.isArray(v[ws])) continue;
+    const allowed: readonly string[] = WORKSPACE_TOOLS[ws];
+    const tools = [...new Set((v[ws] as unknown[]).slice(0, 40).filter((x): x is WorkspaceTool => typeof x === 'string' && allowed.includes(x)))];
+    // there is always a way to draw
+    if (!tools.includes('brush')) tools.unshift('brush');
+    out[ws] = tools;
+  }
+  return out;
+}
+export function minimalTools(saved: MinimalTools, ws: Workspace): WorkspaceTool[] | null {
+  const d = MINIMAL_DEFAULT_TOOLS[ws];
+  return d ? [...(saved[ws] ?? d)] : null;
+}

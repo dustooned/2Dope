@@ -67,6 +67,7 @@ async function selectRect(x0: number, y0: number, x1: number, y1: number) {
   app.setFillMode('lasso');
   app.setSelectShape('rect');
   app.setSelectOp('new');
+  app.clearSpatialSelection();
   stroke([[x0, y0], [x1, y1]]);
   await settle();
 }
@@ -89,13 +90,14 @@ try {
   check('The Transform chip is the first selection action', !!chip('Transform') && !!chip('Deselect'));
 
   // 2. explicit shape and operation chips
-  const shapeNames = ['Freehand', 'Rectangle', 'Ellipse', 'Automatic'], opNames = ['New', 'Add', 'Subtract'];
+  const shapeNames = ['Automatic', 'Freehand', 'Rectangle', 'Ellipse'], opNames = ['Add', 'Remove'];
   check('Every shape and operation has its own chip', [...shapeNames, ...opNames].every((n) => chip(n)));
   chip('Ellipse')!.click(); await settle();
   check('Ellipse sets the shape directly and is the only pressed shape', app.selectShape === 'ellipse' && shapeNames.every((n) => chip(n)!.getAttribute('aria-pressed') === String(n === 'Ellipse')));
-  chip('Subtract')!.click(); await settle();
-  check('Subtract sets the operation directly and is the only pressed operation', app.selectOp === 'subtract' && opNames.every((n) => chip(n)!.getAttribute('aria-pressed') === String(n === 'Subtract')));
-  chip('New')!.click(); chip('Rectangle')!.click(); await settle();
+  chip('Remove')!.click(); await settle();
+  check('Remove sets the operation directly and is the only pressed operation', app.selectOp === 'subtract' && opNames.every((n) => chip(n)!.getAttribute('aria-pressed') === String(n === 'Remove')));
+  chip('Remove')!.click(); chip('Rectangle')!.click(); await settle();
+  check('Tapping Remove again goes back to a new selection', app.selectOp === 'new');
   check('Transform still starts from its chip', (() => { chip('Transform')!.click(); const on = app.transforming; app.cancelTransform(); return on; })());
 
   // 3. Brush across the boundary
@@ -298,6 +300,55 @@ try {
   notices.length = 0;
   app.beginAdjust('hsb');
   check('Adjust with nothing drawn inside the selection says so', !app.adjusting && notices.some((n) => n.startsWith('Nothing is drawn inside the selection')), { notices });
+
+  // press inside the selection with Select and drag: the art moves, lifting applies it
+  await fresh();
+  stroke(across(64)); await settle();
+  await selectRect(40, 8, 88, 120);
+  const moveStep = app.history.peekUndo();
+  stroke([[64, 64], [64, 94]]); await settle();
+  check('Dragging inside the selection moves the selected art, not the rest', alpha(64, 94) > 0 && alpha(64, 64) === 0 && alpha(30, 64) > 0 && alpha(30, 94) === 0, [alpha(64, 94), alpha(64, 64), alpha(30, 64), alpha(30, 94)]);
+  check('Lifting applies it as one undo step, the selection follows and Transform is not left open', !app.transforming && app.history.peekUndo() !== moveStep && app.history.peekUndo()?.label === 'Transform selection' && app.insideSelection(64, 125) && !app.insideSelection(64, 20));
+  app.undo(); await settle();
+  check('One Undo puts the art back', alpha(64, 64) > 0 && alpha(64, 94) === 0);
+  app.setSelectOp('add'); app.setSelectShape('rect');
+  stroke([[60, 60], [70, 70]]); await settle();
+  check('With Add on, a drag inside draws more selection instead of moving', !app.transforming && alpha(64, 64) > 0 && app.history.peekUndo()?.label !== 'Transform selection');
+  app.setSelectOp('new');
+
+  // Automatic: press, then slide sideways before lifting to close gaps in the lines
+  await fresh();
+  const lg = app.drawing.line.getContext('2d')!;
+  lg.fillStyle = '#000';
+  // a box from 30 to 90 with a 6 px gap in its top edge
+  lg.fillRect(30, 30, 25, 4); lg.fillRect(61, 30, 29, 4); lg.fillRect(30, 86, 60, 4); lg.fillRect(30, 30, 4, 60); lg.fillRect(86, 30, 4, 60);
+  app.setTool('fill'); app.setFillMode('lasso'); app.setSelectShape('auto'); app.setSelectOp('new');
+  app.autoGap = 0;
+  pointer('pointerdown', 60, 60); pointer('pointerup', 60, 60); await settle();
+  check('Automatic with no gap closing leaks through the gap', app.insideSelection(60, 60) && app.insideSelection(10, 10));
+  app.clearSpatialSelection();
+  const z = app.view.zoom;
+  pointer('pointerdown', 60, 60);
+  for (let k = 1; k <= 10; k++) pointer('pointermove', 60 + (k * 12) / z, 60);
+  pointer('pointerup', 60 + 120 / z, 60); await settle();
+  check('Sliding right closes the gap: only the inside of the box is selected', app.autoGap >= 6 && app.insideSelection(60, 60) && !app.insideSelection(10, 10), { gap: app.autoGap });
+  check('The gap setting is remembered for Automatic', JSON.parse(localStorage.getItem('2dope.select.autogap') ?? 'null') === app.autoGap);
+  app.autoGap = 4; localStorage.removeItem('2dope.select.autogap');
+
+  // Rectangle: a second finger while dragging makes a square
+  await fresh();
+  app.setTool('fill'); app.setFillMode('lasso'); app.setSelectShape('rect'); app.setSelectOp('new');
+  const touch = (type: string, x: number, y: number) => {
+    const r = canvas.getBoundingClientRect(), q = app.view.docToScreen(x, y);
+    canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 5, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: r.left + q.x, clientY: r.top + q.y }));
+  };
+  pointer('pointerdown', 20, 20); pointer('pointermove', 60, 40);
+  touch('pointerdown', 110, 110);
+  pointer('pointermove', 60, 42); pointer('pointerup', 60, 42); touch('pointerup', 110, 110); await settle();
+  check('A second finger turns the rectangle into a square', app.insideSelection(30, 55) && !app.insideSelection(30, 70) && app.insideSelection(55, 30), { a: app.insideSelection(30, 55) });
+  app.clearSpatialSelection();
+  pointer('pointerdown', 20, 20); pointer('pointermove', 60, 40); pointer('pointerup', 60, 40); await settle();
+  check('Without it the rectangle keeps its shape', app.insideSelection(30, 35) && !app.insideSelection(30, 55));
 
   // mask editing is never clipped by the artwork selection
   await fresh();

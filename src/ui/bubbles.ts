@@ -11,11 +11,13 @@ import { isPaintingWorkspace, optionsRow, toolChoice, type OptionsState } from '
 import { isCommandHidden, orderCommands } from '../core/commandprefs';
 import { commandById, commandName, commandPrefs, commandsFor, commandsIn, CONTEXT_NAMES, onCommandPrefsChange, orderRow, setHidden, setRowLayout, type Command, type CommandContext } from './commands';
 import { BarEditor } from './baredit';
-import { attachContextMenu } from './contextmenu';
+import { attachContextMenu, showContextMenu } from './contextmenu';
 import { onionHold } from './onionpop';
 import type { BoardView } from './board';
 import type { BalloonStyle } from '../lettering/spec';
-import { defaultWorkspaceLayout, WORKSPACE_NAMES, WORKSPACE_TOOLS, WORKSPACE_TOOL_NAMES, type WorkspaceTool } from '../core/workspacelayout';
+import { defaultWorkspaceLayout, MINIMAL_TOOLS_KEY, minimalTools, readMinimalTools, WORKSPACE_NAMES, WORKSPACE_TOOLS, WORKSPACE_TOOL_NAMES, type WorkspaceTool } from '../core/workspacelayout';
+const loadJSON = <T>(key: string): T | null => { try { const v = localStorage.getItem(key); return v === null ? null : JSON.parse(v) as T; } catch { return null; } };
+const saveJSON = (key: string, value: unknown): void => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* this session only */ } };
 import { captionFromDrawing } from '../captionconvert';
 import { el } from './dom';
 
@@ -131,7 +133,7 @@ export class Bubbles {
     // the interface level: a small menu that says what each choice shows (not a blind cycle)
     const menu = el('div', { class: 'bub-levelmenu', role: 'menu', hidden: '' });
     const choices: [UiLevel, string, string][] = [
-      ['clean', app.project.projectInterface ? 'Minimal' : 'Focus', 'Just the canvas and your tools'],
+      ['clean', 'Minimal', 'Just the canvas, a slim tool column and corner bubbles'],
       ['studio', 'Studio', 'A creative desk with brush rail and floating panels'],
       ['simple', 'Simple', 'Modes, tools and the timeline'],
       ['full', 'Classic', 'Classic panels and detailed timeline controls'],
@@ -139,7 +141,7 @@ export class Bubbles {
     const fill = () => {
       menu.replaceChildren(...choices.map(([id, name, what]) => {
         const b = el('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(this.level === id) });
-        b.append(el('strong', {}, id==='clean'&&this.app.project.projectInterface?'Minimal':name), el('span', {}, what));
+        b.append(el('strong', {}, name), el('span', {}, what));
         b.addEventListener('click', () => { menu.hidden = true; this.setLevel(id); });
         return b;
       }));
@@ -211,7 +213,7 @@ export class Bubbles {
     let left = 8, right = 8;
     if (painting || this.app.workspace === 'board') {
       const obstacles = [...this.stage.querySelectorAll<HTMLElement>('.sidebar:not(.compact)')];
-      if (this.app.workspaceLayouts[this.app.workspace].toolDock !== 'top') obstacles.push(this.tools);
+      if (this.app.workspaceLayouts[this.app.workspace].toolDock !== 'top' && !this.tools.classList.contains('in-corner')) obstacles.push(this.tools);
       for (const e of obstacles) {
         if (!e.offsetParent || e.hidden) continue;
         const r = e.getBoundingClientRect();
@@ -226,7 +228,7 @@ export class Bubbles {
     const stack = !painting && !narrow && mw > 0 && tw > 0 && mw + tw + 60 + 60 + 12 > s.width;
     if (stack !== this.stage.classList.contains('bub-stack')) this.stage.classList.toggle('bub-stack', stack);
     const studioHead=bottomOf(this.stage.querySelector<HTMLElement>('.studio-head'));
-    const tools = Math.max(studioHead,bottomOf(this.modes), this.app.workspaceLayouts[this.app.workspace].toolDock === 'top' ? bottomOf(this.tools) : 0);
+    const tools = Math.max(studioHead,bottomOf(this.modes), this.app.workspaceLayouts[this.app.workspace].toolDock === 'top' && !this.tools.classList.contains('in-corner') ? bottomOf(this.tools) : 0);
     if (!tools) {
       // Full level with its top bar: only the options row floats over the stage
       const ctx = bottomOf(this.ctx);
@@ -241,7 +243,7 @@ export class Bubbles {
     // on a phone the context row sits under the tools, and the layer label under that; elsewhere
     // the page is kept clear of the context row too (Timing's and Fill's rows reach the middle)
     const clear = Math.round(painting ? Math.max(studioHead,bottomOf(this.modes), bottomOf(this.stage.querySelector<HTMLElement>('.painting-header')!),
-      this.app.workspaceLayouts[this.app.workspace].toolDock === 'top' ? bottomOf(this.tools) : 0) + 8
+      this.app.workspaceLayouts[this.app.workspace].toolDock === 'top' && !this.tools.classList.contains('in-corner') ? bottomOf(this.tools) : 0) + 8
       : Math.max(tools + 8, bottomOf(this.ctx) + 6));
     const label = 0; // the layer label is kept clear by the fit itself
     this.stage.style.setProperty('--tools-bottom', `${painting ? clear : Math.round(tools + 6)}px`);
@@ -284,7 +286,7 @@ export class Bubbles {
     for (const x of LEVELS) document.body.classList.toggle(`ui-${x}`, x === l || (x === 'simple' && l === 'studio'));
     this.levelBtn.textContent = 'Interface';
     decorate(this.levelBtn, 'layout');
-    this.levelBtn.title = `Interface: ${l === 'clean' ? (this.app.project.projectInterface ? 'Minimal' : 'Focus') : l === 'studio' ? 'Studio' : l === 'simple' ? 'Simple' : 'Classic'}. Tap to choose how much shows; hold to reset the screen.`;
+    this.levelBtn.title = `Interface: ${l === 'clean' ? 'Minimal' : l === 'studio' ? 'Studio' : l === 'simple' ? 'Simple' : 'Classic'}. Tap to choose how much shows; hold to reset the screen.`;
     this.levelBtn.setAttribute('aria-label', this.levelBtn.title);
     if (remember) {
       this.app.saveProjectInterface();
@@ -367,23 +369,42 @@ export class Bubbles {
   }
 
   /** Edit this mode's tool bar: drag tools along it, off it, or onto it from the tray. */
+  /** Minimal has its own short tool column (outside project spaces, whose setup is the project's). */
+  private minimalSet(ws: Workspace): WorkspaceTool[] | null {
+    if (this.app.interfaceLevel !== 'clean' || this.app.project.projectInterface) return null;
+    return minimalTools(readMinimalTools(loadJSON<unknown>(MINIMAL_TOOLS_KEY)), ws);
+  }
+  /** The tools on this mode's bar: Minimal's column or the tool bar layout. */
+  barTools(ws: Workspace): WorkspaceTool[] {
+    return this.minimalSet(ws) ?? [...this.app.workspaceLayouts[ws].tools];
+  }
+  private setBarTools(ws: Workspace, tools: WorkspaceTool[], reset = false): void {
+    const a = this.app;
+    if (this.minimalSet(ws)) {
+      const saved = readMinimalTools(loadJSON<unknown>(MINIMAL_TOOLS_KEY));
+      if (reset) delete saved[ws]; else saved[ws] = tools;
+      saveJSON(MINIMAL_TOOLS_KEY, saved);
+    } else a.setWorkspaceLayouts({ ...a.workspaceLayouts, [ws]: { ...a.workspaceLayouts[ws], tools: reset ? defaultWorkspaceLayout(ws).tools : tools } });
+    this.sig = ''; this.update();
+  }
+
   editTools(): void {
     const a = this.app, ws = a.workspace;
     const allowed: readonly string[] = WORKSPACE_TOOLS[ws];
-    const save = (tools: string[]) => { a.setWorkspaceLayouts({ ...a.workspaceLayouts, [ws]: { ...a.workspaceLayouts[ws], tools: tools as WorkspaceTool[] } }); this.sig = ''; this.update(); };
+    const save = (tools: string[]) => this.setBarTools(ws, tools as WorkspaceTool[]);
     this.moreTools = false;
     this.editingTools = true;
     this.sig = '';
     this.update();
     this.barEdit.open({
-      name: `${WORKSPACE_NAMES[ws]} tools`,
+      name: `${this.minimalSet(ws) ? 'Minimal ' : ''}${WORKSPACE_NAMES[ws]} tools`,
       bar: () => this.tools,
       items: (bar) => [...bar.querySelectorAll<HTMLElement>(':scope > [data-tool-key]')].filter((x) => x.dataset.toolKey !== 'more'),
       idOf: (x) => x.dataset.toolKey!,
       available: () => this.toolsFor(ws, true).filter(([k]) => allowed.includes(k)).map(([k, label, icon]) => ({ id: k, label: WORKSPACE_TOOL_NAMES[k as WorkspaceTool] ?? label, icon: icon || 'palette' })),
-      shown: () => [...a.workspaceLayouts[ws].tools],
+      shown: () => this.barTools(ws),
       apply: save,
-      reset: () => save(defaultWorkspaceLayout(ws).tools),
+      reset: () => this.setBarTools(ws, [], true),
       keep: isPaintingWorkspace(ws) || ws === 'board' ? { brush: 'Brush stays on the bar, so there is always a way to draw.' } : undefined,
       notice: (t) => a.onNotice?.(t),
       onClose: () => { this.editingTools = false; this.sig = ''; this.update(); },
@@ -459,7 +480,7 @@ export class Bubbles {
     const a = this.app;
     return {
       workspace: a.workspace, tool: a.tool, fillMode: a.fillMode, smudging: a.smudging, adjusting: !!a.adjusting,
-      transforming: a.transforming, pointEditing: a.pointEditing, arranging: a.arrangingAssets, layersOpen: this.layersOpen, lettering: a.lettering, masking: a.pageMasksActive,
+      transforming: a.transforming && !a.quickMoving, pointEditing: a.pointEditing, arranging: a.arrangingAssets, layersOpen: this.layersOpen, lettering: a.lettering, masking: a.pageMasksActive,
     };
   }
 
@@ -533,7 +554,7 @@ export class Bubbles {
       const anim: [ToolKey, string, string][] = [['play', 'Play', 'play'], ['onion', 'Onion skin', 'onion'], ['prevdraw', 'Previous drawing', 'prev'], ['nextdraw', 'Next drawing', 'next'], ['insert', 'New drawing', 'newframe'], ['dup', 'Duplicate drawing', 'dupframe'], ['del', 'Delete drawing', 'delframe'], ['fx', 'Effects', 'fx'], ...VIEW_TOOLS];
       const all: [ToolKey, string, string][] = [...draw, ...(ws === 'animate' ? [assets] : []), ['color', 'Colour', ''], ['layers', 'Layers', 'layers'], ['reference', 'Reference', 'image'], ...anim];
       if (expanded) return all;
-      const pinned = this.app.workspaceLayouts[ws].tools;
+      const pinned = this.barTools(ws);
       return [...pinned.flatMap(id => all.filter(([k]) => k === id)), ['more', 'More tools', 'more']];
     }
     // Timing is for timing and review: no brushes; the canvas scrubs (drag) and plays (tap)
@@ -755,13 +776,13 @@ export class Bubbles {
     const shareMode = this.modes.querySelector<HTMLButtonElement>('[data-mode="share"]');
     if (shareMode) { shareMode.setAttribute('aria-pressed', String(sharing)); shareMode.hidden = ws === 'board' && !!this.hooks.story?.controlsInPanel && !sharing; }
     if ((sharing ? 'share' : ws) !== this.pillAt) { this.pillAt = sharing ? 'share' : ws; slidePill(this.modes); }
-    const paintingSig = `${sig}|${a.inkPaint.enabled}|${a.inkPaint.ink}|${a.autoPaintSupported}|${JSON.stringify(a.studentUI)}|${JSON.stringify(layout)}|${this.moreTools}|${this.editingTools}|${this.transformOptions}`;
+    const paintingSig = `${sig}|${a.inkPaint.enabled}|${a.inkPaint.ink}|${a.autoPaintSupported}|${JSON.stringify(a.studentUI)}|${JSON.stringify(layout)}|${JSON.stringify(this.barTools(ws))}|${this.moreTools}|${this.editingTools}|${this.transformOptions}`;
     if (paintingSig === this.sig) return;
     this.sig = paintingSig;
 
     // tool bubbles for this mode
     this.tools.replaceChildren();
-    const tools = drawWs ? this.toolsFor(ws) : [...layout.tools.flatMap(id => this.toolsFor(ws, true).filter(([k]) => k === id)), ['more', 'More tools', 'more'] as [ToolKey, string, string]];
+    const tools = drawWs ? this.toolsFor(ws) : [...this.barTools(ws).flatMap(id => this.toolsFor(ws, true).filter(([k]) => k === id)), ['more', 'More tools', 'more'] as [ToolKey, string, string]];
     if (drawWs && !this.editingTools && !tools.some(([k]) => k === cur)) {
       const active = this.toolsFor(ws, true).find(([k]) => k === cur); if (active) tools.splice(Math.max(0, tools.length - 1), 0, active);
     }
@@ -801,7 +822,7 @@ export class Bubbles {
       }
       b.addEventListener('click', () => this.pickTool(k, b));
       // right-click or hold a tool: edit the bar (the colour drags paint, Onion holds its own menu)
-      if (k !== 'color' && k !== 'onion' && k !== 'more') attachContextMenu(b, () => [{ label: 'Edit tool bar…', run: () => this.editTools() }, ...(k !== 'brush' || !drawWs ? [{ label: `Remove ${WORKSPACE_TOOL_NAMES[k as WorkspaceTool] ?? label} from the bar`, run: () => a.setWorkspaceLayouts({ ...a.workspaceLayouts, [ws]: { ...layout, tools: layout.tools.filter((t) => t !== k) } }) }] : [])]);
+      if (k !== 'color' && k !== 'onion' && k !== 'more') attachContextMenu(b, () => [{ label: 'Edit tool bar…', run: () => this.editTools() }, ...(k !== 'brush' || !drawWs ? [{ label: `Remove ${WORKSPACE_TOOL_NAMES[k as WorkspaceTool] ?? label} from the bar`, run: () => this.setBarTools(ws, this.barTools(ws).filter((t) => t !== k)) }] : [])]);
       this.tools.append(b);
     }
     this.extraTools.id = 'workspace-extra-tools'; this.extraTools.hidden = !this.moreTools;
@@ -972,30 +993,53 @@ export class Bubbles {
       }
       add(...this.cmd('fill.selection'), this.customizeChip('fill'));
     } else if (row === 'select') {
-      // how to select and how a new selection combines with this one
+      // How to select, in the order of Procreate's Selection bar, each with its name. Freehand takes
+      // taps as corners too, so Polygon only shows while it is the current shape.
       const shapes: [SelectShape, string, string, string][] = [
-        ['free', 'Freehand', 'Draw round what you want', 'lasso'],
-        ['poly', 'Polygon', 'Tap corners (drag to place one exactly); tap the first dot or press Enter to close', 'selpoly'],
-        ['rect', 'Rectangle', 'Drag a rectangle', 'selrect'],
-        ['ellipse', 'Ellipse', 'Drag an ellipse', 'selellipse'],
-        ['auto', 'Automatic', 'Tap an area between lines', 'selauto'],
+        ['auto', 'Automatic', 'Tap an area between lines; before lifting, slide right to close gaps it leaks through, left to follow the lines exactly', 'selauto'],
+        ['free', 'Freehand', 'Drag round what you want, or tap corners and tap the first dot to close', 'lasso'],
+        ['rect', 'Rectangle', 'Drag a rectangle; put a second finger down for a square', 'selrect'],
+        ['ellipse', 'Ellipse', 'Drag an ellipse; put a second finger down for a circle', 'selellipse'],
         ['color', 'Colour', 'Tap a colour; drag sideways before lifting to take more or fewer shades', 'palette'],
+        ['poly', 'Polygon', 'Tap corners (drag to place one exactly); tap the first dot or press Enter to close', 'selpoly'],
       ];
-      // one chip per choice, the current one pressed
-      const shapeChips = shapes.map(([k, label, title, icon]) => this.chip(label, `${label}: ${title.toLowerCase()}`, a.selectShape === k, () => a.setSelectShape(k), icon));
-      const ops = [['new', 'New', 'Start a new selection', 'selnew'], ['add', 'Add', 'Add to the selection', 'seladd'], ['subtract', 'Subtract', 'Take away from the selection', 'selsub']] as const;
-      const opChips = ops.map(([k, label, title, icon]) => this.chip(label, title, a.selectOp === k, () => a.setSelectOp(k), icon));
+      const named = (b: HTMLButtonElement, how?: string) => { b.classList.add('named'); if (how) b.classList.add(how); return b; };
+      const shapeChips = shapes.filter(([k]) => k !== 'poly' || a.selectShape === 'poly').map(([k, label, title, icon]) => named(this.chip(label, `${label}: ${title.toLowerCase()}`, a.selectShape === k, () => a.setSelectShape(k), icon), 'sel-how'));
+      // Add and Remove are toggles (as in Procreate); with neither on, a new selection replaces the old
+      const has = !!a.spatialSelection;
+      const opChip = (k: 'add' | 'subtract', label: string, title: string, icon: string) => named(this.chip(label, title, a.selectOp === k, () => a.setSelectOp(a.selectOp === k ? 'new' : k), icon), 'sel-how');
+      const ops = has ? [opChip('add', 'Add', 'Add: the next shape adds to the selection (Shift does it once)', 'seladd'), opChip('subtract', 'Remove', 'Remove: the next shape takes away from the selection (Alt does it once)', 'selsub')] : [];
       const sep = () => el('span', { class: 'bub-sep', 'aria-hidden': 'true' });
       // Fill in the selection with a gradient style starts a gradient edit here too
-      add(...this.gradChips(), ...shapeChips, sep(), ...opChips, sep());
+      add(...this.gradChips(), ...shapeChips, ...(ops.length ? [sep(), ...ops] : []));
       // a polygon or tapped path in progress: finish it, take back a corner, or drop it
       if (a.selectDraftPoints) {
-        add(this.chip('Close', `Close the shape into a selection (${a.selectDraftPoints} corner${a.selectDraftPoints === 1 ? '' : 's'}; needs 3). Enter does the same`, false, () => a.closeSelectDraft(), 'check'));
+        add(sep(), this.chip('Close', `Close the shape into a selection (${a.selectDraftPoints} corner${a.selectDraftPoints === 1 ? '' : 's'}; needs 3). Enter does the same`, false, () => a.closeSelectDraft(), 'check'));
         add(this.chip('Undo corner', 'Take back the last corner (Backspace)', false, () => a.undoSelectPoint(), 'undo'));
-        add(this.chip('Cancel', 'Drop the shape (Esc)', false, () => a.cancelSelectDraft(), 'close'), sep());
+        add(this.chip('Cancel', 'Drop the shape (Esc)', false, () => a.cancelSelectDraft(), 'close'));
       }
-      // the actions come from the command registry, minus the ones this device hides
-      add(...this.commandChips('select'));
+      // What to do with it: the everyday actions named on their own line, the rest under More.
+      // (Customize still chooses which of them this row shows.)
+      const chips = this.commandChips('select');
+      const customize = chips.pop()!;
+      const primary = new Set(['select.transform', 'select.duplicate', 'select.fill', 'select.invert', 'select.deselect', 'select.reselect', 'select.selectall', 'select.moveall', 'select.paste']);
+      const main = chips.filter((b) => primary.has(b.dataset.command ?? ''));
+      const rest = chips.filter((b) => !primary.has(b.dataset.command ?? ''));
+      for (const b of main) named(b);
+      main.find((b) => b.dataset.command === 'select.transform')?.classList.add('lead');
+      if (main.length || rest.length) add(el('span', { class: 'bub-break', 'aria-hidden': 'true' }), ...main);
+      if (rest.length) {
+        const more = named(this.chip('More', 'More for the selection: copy, cut, to a layer, delete, masks', false, (b) => {
+          const r = b.getBoundingClientRect();
+          showContextMenu(r.left, r.bottom + 4, rest.map((c) => ({ label: c.getAttribute('aria-label') ?? '', icon: c.dataset.icon, run: () => c.click(), danger: c.dataset.command === 'select.delete' })));
+        }, 'more'));
+        more.setAttribute('aria-haspopup', 'menu');
+        add(more);
+      }
+      // More sits beside it here, so Customize shows a gear rather than a second ⋯
+      decorate(customize, 'gear');
+      if (has && !a.selectDraftPoints) add(el('span', { class: 'bub-hint select-hint' }, 'Drag inside to move'));
+      add(customize);
     } else if (row === 'board') {
       const st = this.hooks.story;
       if (st && !st.controlsInPanel) {

@@ -1,5 +1,168 @@
 # 2Dope maintenance handoff
 
+## Minimal is lighter and works everywhere (2026-12-12, local, not committed)
+
+Request: keep the bubble interface for super-minimal use, make its controls smaller, give it the
+drawing essentials and keep it customizable. Found: the corner-bubble Minimal only ran in
+projects with a `projectInterface` (starters); every other project's "Focus" (`clean`) looked the
+same as Simple in Draw/Animate, because `body.painting-workspace .bub-modes{display:flex!important}`
+overrides the Focus rule (measured: 52 visible controls in both). Minimal's bubbles were 48px
+labelled pills, tools needed a popup, and the 13-chip Brush settings row still showed.
+
+- `ui/corners.ts`: active whenever the level is `clean`. Corners come from the project space, else
+  from this device (`2dope.minimal.corners`, `setCorner`, "Reset the corners"). With a `tools`
+  hook (main passes `#studio-tools`), the Tools corner becomes `.corner-dock`: the real tool bar
+  moved in (`in-corner`, a comment node marks its home; `body[data-minimal-tools]`), plus a mini
+  pill with Undo, Redo and a gear that opens the corner menu (Colour + Customize this space).
+  New option "Show the Brush settings row" (`2dope.minimal.brushRow`, body
+  `minimal-brush-row`).
+- `ui/bubbles.ts`: `measure` ignores the docked tool bar; level menus say Minimal, not Focus
+  (`settings.ts` too).
+- `style.css` "Minimal: compact bubbles" block: 40px round icon bubbles (names in title/aria),
+  38px tool column, 34px Undo/Redo, smaller menus; non-essential options rows
+  (`data-essential=false`) hidden unless the option is on; the options row and on-strip keep clear
+  of the column and bottom-left bubble; the scrub wheel sits above the bottom-right bubble.
+- projectinterface fixture: new check (plain project docks the tool bar, Undo/Redo, brush row
+  option, device corner choice returns the bar, leaving Minimal restores it).
+
+Checks: vitest 255 files, 2,098 passed, 2 skipped; build passed. Fixtures all passed:
+projectinterface 6, projectinterface-responsive 18, touchspaces 6, touchspaces-responsive 24,
+assignment 13, characterguides, classic 5, layerdelete, modalpanel, modeswitch 20,
+studentprofiles 28, tabfocus, quickmenu-responsive 34, workspacelayout-responsive 88,
+commandrow 69, selectionpaint 56, toolbars 37. In the app (127.0.0.1:5217) at 800×600 and
+375×812: column, Select row beside it, brush list opening from Brush, on-strip clear.
+
+Follow-up: Minimal's own short tool set. `core/workspacelayout.ts` adds `MINIMAL_TOOLS_KEY`
+(`2dope.minimal.tools`), `MINIMAL_DEFAULT_TOOLS` (Draw: brush, eraser, fill, color, select,
+layers; Animate adds onion; Story: brush, eraser, color), `readMinimalTools` (keeps Brush) and
+`minimalTools`. `ui/bubbles.ts` reads and writes the bar through `barTools`/`setBarTools`, which
+use that list in Minimal outside project spaces (project spaces keep their own workspaces);
+Edit tool bar, Remove from the bar and Reset act on it. Unit tests added (vitest 2,100 passed);
+toolbars 37, projectinterface 6, projectinterface-responsive 18, workspacelayout-responsive 88,
+commandrow 69, touchspaces-responsive 24, studentprofiles 28 passed; checked in the app.
+
+Gaps: Mode switching in Minimal is only
+via Menu or Customize this space. The interface-level redundancy (Studio vs Simple, three hiding
+systems) is still open.
+
+## Simpler Select and move (2026-12-12, local, not committed)
+
+Request: selecting and transforming was too tedious for pen and touch; follow the Procreate
+research (`../reference/2dope-research`: Selection toolbar, E4, I8/I9). Before this, moving
+selected art took Select → Transform → drag → Apply, and the Select bar was about 22 unlabelled
+icons that wrapped to two rows once something was selected.
+
+- `app.ts`: with Select, no draft, no Add/Remove and not Colour, a press inside the selection's
+  mask (`insideSelection`) starts Transform and its drag in one gesture (`quickMove`). Lifting
+  applies it (one "Transform selection" Undo step; the selection follows the art). Cancel
+  restores it. A tap that moved nothing with Automatic still selects the tapped area.
+  `quickMoving` keeps the Select bar up during the drag instead of flashing the Transform bar.
+- `ui/bubbles.ts` Select row: named shape chips in Procreate's order (Automatic, Freehand,
+  Rectangle, Ellipse, Colour); Polygon only shows while it is the current shape (Freehand already
+  takes taps as corners); Add and Remove are toggles shown once there is a selection (New is
+  "neither on"). A line break, then the registry actions: Transform (outlined as the lead),
+  Fill, Duplicate, Invert, Deselect, Reselect, Select all, Move all, Paste on the row; Copy, Cut,
+  Copy/Cut to layer, Delete and the mask commands under a More menu; Customize shows a gear.
+  Customize and hiding still work on the registry order (`commandChips('select')`).
+- `style.css` "Selection bar" block: wrapping two-line layout with names; at ≤600px the shapes,
+  Add/Remove and the secondary actions go icon-only (Transform and More keep names).
+- Manual (Draw → Select) and a 2026-12-12 UPDATES entry.
+
+Checks: `npx vitest run` 255 files, 2,098 passed, 2 skipped; `npm run build` passed;
+`git diff --check` clean. Headless fixtures: commandrow 69 (rewritten for the new bar: order,
+names, Add toggle, More contents, hide/Customize with Duplicate), selectionpaint 51 (new
+drag-inside-moves checks: art moves, one Undo step, selection follows, Add mode does not move),
+selectionedit 47 (Copy/Cut to layer via More), toolbars 37, inkpaint 27, quickmenu 34,
+quickmenu-responsive 34, touchspaces-responsive 24, vectorbrushes 46: all passed. In the app at
+127.0.0.1:5217: desktop mouse drag and 375×812 touch drag both moved the art and lit Undo.
+
+Follow-up the same day (I8 gestures):
+- Automatic is now a press-and-slide session like Colour (`wandG.kind: 'auto'`, `beginAuto`,
+  `autoAt`): the tap selects at once; sliding sideways sets gap closing 0–24 px (14 screen px
+  per px), shown as a notice and saved in `2dope.select.autogap` (separate from Fill's gap).
+  `fillMapOf` was split so `lineAlpha` is computed once per gesture.
+- Rectangle/Ellipse: a touch landing while the shape is being dragged sets `fillG.square`; the
+  end point becomes `squareEnd` (longest side) until lift. It applies with a pen or finger drag.
+- selectionpaint fixture: 56 passed (new: leak without gap closing, slide closes it, setting
+  saved; second finger makes a square, none keeps a rectangle).
+
+Gaps: not tried on a real iPad/pen. Pressing inside an existing Automatic selection moves it
+rather than re-selecting (Deselect first, or tap elsewhere); watch whether students trip on it. Feather and "Save/Load
+selection" from the Procreate bar are not built. Switching tools during Transform already
+applies it (existing behaviour, unchanged).
+
+## Overlaps, icons and shared motion (2026-12-12, local, not committed)
+
+Request: deep parse for problems, fix overlapping UI, add missing icons, refine UI motion.
+
+- Overlaps: `quickmenu.ts` treats `.scrub-wheel` as an obstacle; `onstrip.ts` moves the strip
+  right of the `.sidebar` rail when they overlap; toasts with only × keep it inside
+  (`style.css`); Timing at 701–1100px reserves the panel width on the stage column and the mode
+  bar goes icon-only; at ≤700px the Timing panel is a 50dvh bottom sheet.
+- Icons (`icons.ts`): easing shapes, Key/Breakdown/In-between roles, tracks, aspect shapes; used
+  in Motion easing and side buttons, the time commands, camera box presets, sheet size, Add media
+  and the empty storyboard.
+- Motion: "Shared UI motion" block at the end of `style.css` (duration tokens, rise/drop/sheet/
+  fade/leave keyframes for dialogs, popups, menus, sheets and toasts; opacity and translate only;
+  zeroed under reduced motion). Plain `ease` timings now use `var(--ease-out)`. `files.ts`
+  `leave()` fades a dismissed or timed-out toast (immediate under reduce motion).
+- Manual: 2026-12-12 UPDATES entry "Tidier screens and smoother motion".
+
+Checks: `npm test` 155 files, 1,256 passed, 1 skipped (run before the Select work); build passed.
+In-app overlap scan clean for Story, Draw, Animate, Timing and Motion at 1024×768 and Timing at
+375×812 (remaining phone hits are intended: the tool row's sticky More, full-screen Motion
+Inspector). Fixtures: quickmenu 34, quickmenu-responsive 34, onstrip 13, touchspaces 6,
+touchspaces-responsive 24, workspacelayout-responsive 88, workspacefixes-responsive 23,
+playbackrange-responsive 55, projectinterface-responsive 15, camerabox 9,
+camerabox-responsive 27, storyui-responsive 78: all passed.
+
+## Camera box clarity pass (2026-12-12, local, not committed)
+
+Polish after trying the camera box flow in the app. Problems found: on a small page the dialog
+defaulted to a 1920×1080 box (six times a 320×180 page, entirely off screen); Apply switched to
+Look through, which hides the box's handles, so the "drag it on the canvas" note had nothing to
+drag; "Match the window" duplicated the Shape menu; From the selection was disabled with no reason;
+and in the page view, dragging a camera frame moved it the opposite way (the inverse is only right
+while looking through).
+
+- `core/camerabox.ts`: `fitInPage` (largest box of a shape inside the page), `defaultWindow`
+  (1920×1080 when the page has room, else the largest 16:9 inside it), `boxWarning` (box bigger
+  than the page). Readout says "exports … from a … page" instead of "delivers … of a … page".
+- `ui/camerabox.ts`: intro sentence, "Export size" heading, Largest that fits replaces Match the
+  window, warning line, an "After you apply" three-step list (drag/resize the box, Auto-key for a
+  pan, Look through to check). Apply and Remove leave Look through off with the camera selected and
+  post a notice saying what to do next. From the selection is always enabled and explains itself.
+- `ui/inspector.ts` Camera tab: the same warning, plus a hint on dragging the box (or, while looking
+  through, how to get it back).
+- `compedit.ts`: a camera move in the page view adds the drag delta; looking through keeps the
+  inverse move. New unit test beside the existing look-through test.
+- Manual section and a 2026-12-12 UPDATES entry; dialog CSS in `style.css`.
+
+Checks: `npm test` 155 files, 1,256 passed and one skipped; `npm run build` passed; `git diff
+--check` passed. Browser (dev server 127.0.0.1:5217): camerabox fixture 9/9, including a new
+assertion that Apply leaves the camera selected with Look through off. camerabox-responsive 25/27:
+"Looking through the box dims the letterbox" fails at 768×1024 and 812×375. The same two fail with
+the old Apply behaviour restored, so this change did not cause them. Not investigated; the run may
+have been in a background pane. Real app in the Browser pane: the dialog shows the warning for a
+1920×1080 box on a 320×180 page; a 192×108 box shows with handles after Apply, with the notice; a
+drag moves it with the pointer (Position 106.6,62.8 → 186.1,102.5); the Inspector shows the hint.
+
+Not done: the view does not zoom to show a box larger than the visible page; no draft preview
+in the dialog; touch/iPad not checked. The collaborator's uncommitted assignment frame-rate edits
+were in the tree and left alone. Local `main` and `origin/main` have diverged (2 ahead, 2 behind,
+same messages, different hashes). Not touched.
+
+## Assignment frame-rate defaults (2026-12-11, local)
+
+All ten built-in assignments start at 24 fps. The New dialog reads the shared default from each
+assignment starter, and File UI uses it when creating an assignment without an explicit frame rate.
+Saved projects keep their existing timing. Hit the Beat starts with 120 frames for five seconds.
+Bouncing Ball and Slow In and Slow Out now teach two-frame holds on the 24 fps timeline.
+Updated starter and lesson regression checks, the manual and release notes.
+
+Checks: 1,254 tests passed and one skipped. The production build and `git diff --check` passed.
+Browser fixtures were blocked because the runner could not connect to headless Chrome.
+
 ## Learn Animation guide readability (2026-12-11, local)
 
 Reviewed all eight lessons in `core/concepts.ts` and tightened the briefs and checklists.

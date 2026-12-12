@@ -230,6 +230,20 @@ const P: Record<string, string> = {
   smooth: '<path d="M3 8l2-2.5 2 3 2-3 2 3 2-3 2 3"/><path d="M3 17c3-4.5 6-4.5 9 0s6 4.5 9 0"/>',
   print: '<path d="M6 9V3.5h12V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/><path d="M17.5 12h.01"/>',
   splitxy: '<path d="M3 8h9M9 5l3 3-3 3"/><path d="M17 12v9M14 18l3 3 3-3"/><path d="M17 3v5" stroke-dasharray="1 2.5"/><path d="M14 13H3" stroke-dasharray="1 2.5"/>',
+  // easing curves: time runs left to right, value bottom to top
+  easeLinear: '<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.2"/><circle cx="20" cy="4" r="1.2"/>',
+  easeIn: '<path d="M4 20C12 20 16 14 20 4"/><circle cx="4" cy="20" r="1.2"/><circle cx="20" cy="4" r="1.2"/>',
+  easeOut: '<path d="M4 20C8 10 12 4 20 4"/><circle cx="4" cy="20" r="1.2"/><circle cx="20" cy="4" r="1.2"/>',
+  easeInOut: '<path d="M4 20C12 20 12 4 20 4"/><circle cx="4" cy="20" r="1.2"/><circle cx="20" cy="4" r="1.2"/>',
+  easeHold: '<path d="M4 20H18V4H20"/><circle cx="4" cy="20" r="1.2"/><circle cx="20" cy="4" r="1.2"/>',
+  // drawing roles: a key is solid, a breakdown half filled, an in-between a small open dot
+  roleKey: '<path d="M12 4l8 8-8 8-8-8z" fill="currentColor"/>',
+  roleBreakdown: '<path d="M12 4l8 8-8 8-8-8z"/><path d="M12 4v16l-8-8z" fill="currentColor"/>',
+  roleInbetween: '<circle cx="12" cy="12" r="4"/>',
+  tracks: '<path d="M3 6h18M3 12h18M3 18h18"/><rect x="6" y="4" width="7" height="4" rx="1"/><rect x="11" y="10" width="8" height="4" rx="1"/><rect x="4" y="16" width="6" height="4" rx="1"/>',
+  aspectWide: '<rect x="2.5" y="7" width="19" height="10.5" rx="1.5"/>',
+  aspectTall: '<rect x="7" y="2.5" width="10.5" height="19" rx="1.5"/>',
+  aspectSquare: '<rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/>',
   scrubwheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3.5M21 12h-3.5M12 21v-3.5M3 12h3.5"/><path d="M17 6.2l1-1"/>',
 };
 

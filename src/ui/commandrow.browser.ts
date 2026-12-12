@@ -52,7 +52,7 @@ const drag = (x: number, y: number, toX: number, toY: number) => {
   pointer('pointerdown', x, y); pointer('pointermove', toX, toY); pointer('pointerup', toX, toY);
 };
 async function selectRect() {
-  app.setTool('fill'); app.setFillMode('lasso'); app.setSelectShape('rect'); app.setSelectOp('new');
+  app.setTool('fill'); app.setFillMode('lasso'); app.setSelectShape('rect'); app.setSelectOp('new'); app.clearSpatialSelection();
   pointer('pointerdown', 20, 20); pointer('pointermove', 100, 100); pointer('pointerup', 100, 100);
   await settle();
 }
@@ -70,8 +70,12 @@ function restore() {
   for (const k of [PASS_KEY, 'commandrow.saved', 'commandrow.results']) sessionStorage.removeItem(k);
 }
 
-const SHAPES = ['Freehand', 'Polygon', 'Rectangle', 'Ellipse', 'Automatic', 'Colour', 'New', 'Add', 'Subtract'];
-const WITH_SELECTION = ['Transform', 'Fill', 'Copy', 'Cut', 'Duplicate', 'Copy to layer', 'Cut to layer', 'Delete', 'Invert', 'Deselect'];
+// the Selection bar: named shapes (Add and Remove once there is a selection), then the everyday
+// actions, with the rest under More
+const SHAPES_EMPTY = ['Automatic', 'Freehand', 'Rectangle', 'Ellipse', 'Colour'];
+const SHAPES = [...SHAPES_EMPTY, 'Add', 'Remove'];
+const WITH_SELECTION = ['Transform', 'Fill', 'Duplicate', 'Invert', 'Deselect'];
+const IN_MORE = ['Copy', 'Cut', 'Copy to layer', 'Cut to layer', 'Delete', 'To mask', 'Draw mask'];
 const TRANSFORM_PRIMARY = ['Uniform', 'Freeform', 'Distort', 'Warp', 'Apply', 'Cancel', 'Transform options'];
 const TRANSFORM = [...TRANSFORM_PRIMARY, 'Snapping', 'Magnetics', '−', '+', '⟲45', '⟳45', 'Flip ↔', 'Flip ↕', 'Fit', 'Reset', 'Customize'];
 const hint = (text: string) => [...document.querySelectorAll('.bub-ctx .bub-hint')].some((s) => s.textContent === text);
@@ -153,27 +157,35 @@ try {
   if (!second) {
     // the row as the build before the registry drew it, plus Customize
     app.setTool('fill'); app.setFillMode('lasso'); await settle();
-    check('With nothing selected: shapes, operations, Move all, Select all, Draw mask, then Customize', labels().join() === [...SHAPES, 'Move all', 'Select all', 'Draw mask', 'Customize'].join(), labels());
+    check('With nothing selected: named shapes, Move all, Select all, More, then Customize', labels().join() === [...SHAPES_EMPTY, 'Move all', 'Select all', 'More', 'Customize'].join(), labels());
     await selectRect();
-    check('With a selection: the same action chips in the same order, then Customize', labels().join() === [...SHAPES, ...WITH_SELECTION, 'To mask', 'Draw mask', 'Customize'].join(), labels());
+    check('With a selection: shapes, Add, Remove, the everyday actions, More, then Customize', labels().join() === [...SHAPES, ...WITH_SELECTION, 'More', 'Customize'].join(), labels());
     check('Action chips keep their icons, titles and unpressed state', WITH_SELECTION.every((n) => { const b = chip(n)!; return !!b.querySelector('svg') && !!b.title && b.getAttribute('aria-pressed') === 'false'; }));
-    check('Shape and operation chips keep their pressed state', chip('Rectangle')!.getAttribute('aria-pressed') === 'true' && chip('New')!.getAttribute('aria-pressed') === 'true');
-    chip('Copy')!.click(); await settle();
-    check('Copy still copies, and Paste appears before Customize', app.hasArtClip && labels().slice(-4).join() === 'Paste,To mask,Draw mask,Customize');
+    check('Shapes and actions show their names; Transform leads', ['Rectangle', 'Add', 'Transform'].every((n) => getComputedStyle(chip(n)!.querySelector('.lbl')!).display !== 'none') && chip('Transform')!.classList.contains('lead'));
+    check('Shape chips keep their pressed state; Add and Remove start off', chip('Rectangle')!.getAttribute('aria-pressed') === 'true' && chip('Add')!.getAttribute('aria-pressed') === 'false' && chip('Remove')!.getAttribute('aria-pressed') === 'false');
+    chip('Add')!.click(); await settle();
+    check('Add is a toggle: on, then off again back to a new selection', app.selectOp === 'add' && chip('Add')!.getAttribute('aria-pressed') === 'true');
+    chip('Add')!.click(); await settle();
+    check('… and tapping it again turns it off', app.selectOp === 'new');
+    chip('More')!.click(); await settle();
+    const moreItems = [...document.querySelectorAll<HTMLButtonElement>('.ctxmenu button[role="menuitem"]')].map((b) => (b.textContent ?? '').trim());
+    check('More lists the other selection actions in their order', moreItems.join() === IN_MORE.join(), moreItems);
+    [...document.querySelectorAll<HTMLButtonElement>('.ctxmenu button[role="menuitem"]')].find((b) => b.textContent?.trim() === 'Copy')!.click(); await settle();
+    check('Copy from More still copies, and Paste joins the row before More', app.hasArtClip && labels().slice(-3).join() === 'Paste,More,Customize', labels());
     chip('Transform')!.click(); await settle();
     const transformRow = labels();
     check('Transform starts with modes and Apply/Cancel, with other controls folded', app.transforming && transformRow.join() === TRANSFORM_PRIMARY.join(), transformRow);
     app.cancelTransform(); await settle();
     const toolsBefore = tools();
 
-    // hide Copy from its hold / right-click menu
-    chip('Copy')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 100, clientY: 100 }));
+    // hide Duplicate from its hold / right-click menu
+    chip('Duplicate')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 100, clientY: 100 }));
     await settle();
-    const hide = menuItem('Hide “Copy” from this row');
+    const hide = menuItem('Hide “Duplicate” from this row');
     check('Right-click on a chip offers to hide it', !!hide);
     hide?.click(); await settle();
-    check('Hiding removes exactly that chip', labels().join() === [...SHAPES, ...WITH_SELECTION.filter((n) => n !== 'Copy'), 'Paste', 'To mask', 'Draw mask', 'Customize'].join(), labels());
-    check('The hidden set is saved on this device', JSON.parse(localStorage.getItem(COMMANDS_HIDDEN_KEY) ?? '{}').hidden?.join() === 'select.copy');
+    check('Hiding removes exactly that chip', labels().join() === [...SHAPES, ...WITH_SELECTION.filter((n) => n !== 'Duplicate'), 'Paste', 'More', 'Customize'].join(), labels());
+    check('The hidden set is saved on this device', JSON.parse(localStorage.getItem(COMMANDS_HIDDEN_KEY) ?? '{}').hidden?.join() === 'select.duplicate');
     app.setTool('fill'); app.setFillMode('lasso'); await settle();
     check('The tool bar is untouched', tools() === toolsBefore);
     chip('Transform')!.click(); await settle();
@@ -189,14 +201,14 @@ try {
     location.reload();
   } else {
     await selectRect();
-    check('After a reload Copy is still hidden', !chip('Copy') && !!chip('Cut') && !!chip('Customize'), labels());
+    check('After a reload Duplicate is still hidden', !chip('Duplicate') && !!chip('Fill') && !!chip('Customize'), labels());
 
-    // Customize lists every Select command and brings Copy back
+    // Customize lists every Select command and brings Duplicate back
     chip('Customize')!.click(); await settle();
-    check('Customize offers the hidden Copy in its tray, and only hidden commands', !!trayItem('select.copy') && !trayItem('select.transform'));
-    tapTray('select.copy'); await settle();
+    check('Customize offers the hidden Duplicate in its tray, and only hidden commands', !!trayItem('select.duplicate') && !trayItem('select.transform'));
+    tapTray('select.duplicate'); await settle();
     document.querySelector<HTMLButtonElement>('.bar-tray-done')!.click(); await settle();
-    check('Customize → Copy shows it again in its place', labels().join() === [...SHAPES, ...WITH_SELECTION, 'To mask', 'Draw mask', 'Customize'].join(), labels());
+    check('Customize → Duplicate shows it again in its place', labels().join() === [...SHAPES, ...WITH_SELECTION, 'More', 'Customize'].join(), labels());
 
     // App settings: Hidden controls lists it, Show applies with Apply, and profiles do not include it
     chip('Invert')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 100, clientY: 100 }));

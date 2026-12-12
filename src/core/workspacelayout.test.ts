@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultWorkspaceLayout, readWorkspaceLayouts, WORKSPACE_TOOLS } from './workspacelayout';
+import { defaultWorkspaceLayout, minimalTools, readMinimalTools, readWorkspaceLayouts, WORKSPACE_TOOLS } from './workspacelayout';
 
 describe('workspace layout preferences', () => {
   it('gives Draw painting tools and Animate asset access without sharing mutable defaults', () => {
@@ -86,3 +86,17 @@ describe('workspace layout preferences', () => {
   });
 });
 
+
+describe('Minimal tool column', () => {
+  it('has a short default set for Draw, Animate and Story only', () => {
+    expect(minimalTools({}, 'draw')).toEqual(['brush', 'eraser', 'fill', 'color', 'select', 'layers']);
+    expect(minimalTools({}, 'animate')).toContain('onion');
+    expect(minimalTools({}, 'time')).toBeNull();
+  });
+  it('reads a saved set, dropping unknown tools and keeping Brush', () => {
+    const saved = readMinimalTools({ draw: ['eraser', 'nope', 'eraser', 'pen'], time: ['play'] });
+    expect(saved.draw).toEqual(['brush', 'eraser', 'pen']);
+    expect(saved.time).toBeUndefined();
+    expect(minimalTools(saved, 'draw')).toEqual(['brush', 'eraser', 'pen']);
+  });
+});

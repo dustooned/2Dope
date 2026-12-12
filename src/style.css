@@ -492,6 +492,9 @@ button[aria-pressed='true'] {
 .toast span {
   flex: 1 1 200px;
 }
+/* a toast with only a close button keeps it on the message's line (no wide empty box) */
+.toast:not(:has(button:not(.x))) { flex-wrap: nowrap; }
+.toast:not(:has(button:not(.x))) span { flex: 1 1 auto; min-width: 0; }
 
 .toast .x {
   min-width: 34px;
@@ -1928,6 +1931,27 @@ body.ui-hidden .motion {
 /* Time: the exposure sheet gets the room */
 body.ws-time .panel {
   width: min(420px, 46vw);
+}
+/* Tablets: Timing keeps the exposure sheet open beside the stage, so give it its own room instead
+   of laying it over the stage's top-right tools and timing chips (phones keep the overlay) */
+@media (min-width: 701px) and (max-width: 1100px) {
+  body.ws-time.panel-open:not(.classic-space) .stage-col { margin-right: min(420px, 46vw); }
+  body.ws-time.panel-open:not(.classic-space) .panel { box-shadow: none; }
+  /* the narrower stage holds the mode icons, not their names (as on short screens) */
+  body.ws-time.panel-open:not(.classic-space) .bub-modes .lbl { display: none; }
+  body.ws-time.panel-open:not(.classic-space) .bub-modes .bub { width: 44px; padding: 0; }
+}
+/* Phones: a side strip 46% wide cut the exposure sheet's columns and hid half the stage (and
+   Simple has no Panel button to close it). Timing keeps the sheet open, so it becomes a
+   full-width sheet in the lower half and the stage and frame row share the upper half. */
+@media (max-width: 700px) {
+  body.ws-time.panel-open:not(.classic-space):not(.quick) .stage-col { margin-bottom: 50dvh; }
+  body.ws-time.panel-open:not(.classic-space):not(.quick) .panel {
+    top: auto; bottom: 0; left: 0; right: 0; width: 100%; height: 50dvh;
+    border-left: none; border-top: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
 }
 
 .menu-grid.three {
@@ -6175,7 +6199,7 @@ body.ws-motion .minspector:not([hidden]) { display: flex; }
 .flip-row .flip-snap { position: absolute; top: 18px; bottom: 0; width: 2px; margin-left: -1px; background: var(--key); box-shadow: 0 0 6px var(--key); pointer-events: none; z-index: 4; display: none; }
 .flip-row .flip-snap.show { display: block; }
 /* lift and drag: the picked-up drawing rises; the others slide aside */
-.flip-row .flip-cells.lifting .flip-cel:not(.held) { transition: left 150ms ease-out; }
+.flip-row .flip-cells.lifting .flip-cel:not(.held) { transition: left 150ms var(--ease-out); }
 .flip-row .flip-cel.lifted { z-index: 5; opacity: 1; box-shadow: inset 0 -3px 0 var(--kind), 0 0 0 2px var(--accent), 0 10px 22px rgba(0, 0, 0, .5); transition: none; }
 @media (prefers-reduced-motion: reduce) { .flip-row .flip-cells.lifting .flip-cel:not(.held) { transition: none; } }
 
@@ -6612,7 +6636,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .corner-space {position:absolute;inset:0;pointer-events:none;z-index:48;}
 .corner-space[hidden] {display:none;}
 .corner-space button,.corner-space select,.corner-space input,.corner-space summary {pointer-events:auto;touch-action:manipulation;}
-.corner-bubble {position:absolute;display:flex;align-items:center;gap:7px;min-width:48px;min-height:48px;padding:10px 14px;border:1px solid #ffffff38;border-radius:28px;background:var(--panel,#222735);color:inherit;box-shadow:0 5px 22px #0004;cursor:pointer;transition:transform 180ms ease,box-shadow 180ms ease;animation:corner-arrive 300ms ease both;}
+.corner-bubble {position:absolute;display:flex;align-items:center;gap:7px;min-width:48px;min-height:48px;padding:10px 14px;border:1px solid #ffffff38;border-radius:28px;background:var(--panel,#222735);color:inherit;box-shadow:0 5px 22px #0004;cursor:pointer;transition:transform 180ms var(--ease-out),box-shadow 180ms var(--ease-out);animation:corner-arrive 300ms var(--ease-out) both;}
 .corner-bubble:hover,.corner-bubble[aria-expanded=true] {transform:translateY(-3px);box-shadow:0 8px 25px #0006;}
 .corner-bubble:active {transform:scale(.94);}
 .corner-space [data-corner^=top] {top:64px;}
@@ -6620,7 +6644,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .corner-space [data-corner$=left] {left:max(12px,env(safe-area-inset-left));}
 .corner-space [data-corner$=right] {right:max(12px,env(safe-area-inset-right));}
 .corner-bubble svg {width:22px;height:22px;flex-shrink:0;}
-.corner-popup {position:absolute;pointer-events:auto;display:flex;flex-direction:column;gap:8px;width:min(290px,calc(100% - 24px));max-height:calc(100% - 150px);overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--panel,#222735);color:inherit;box-shadow:0 12px 40px #0006;animation:corner-arrive 180ms ease both;}
+.corner-popup {position:absolute;pointer-events:auto;display:flex;flex-direction:column;gap:8px;width:min(290px,calc(100% - 24px));max-height:calc(100% - 150px);overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--panel,#222735);color:inherit;box-shadow:0 12px 40px #0006;animation:corner-arrive 180ms var(--ease-out) both;}
 .corner-space .corner-popup[data-corner^=top] {top:120px;}
 .corner-space .corner-popup[data-corner^=bottom] {bottom:124px;}
 .corner-popup h3 {margin:0 0 6px;font-size:16px;}
@@ -6631,7 +6655,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .corner-popup summary {cursor:pointer;min-height:44px;padding:10px 0;}
 .corner-popup details button {width:100%;margin-top:8px;}
 .corner-popup button svg {width:20px;height:20px;}
-body.minimal-space .bub-tools,body.minimal-space .painting-header,body.minimal-space .quick-menu-trigger,body.minimal-space .paint-target {display:none!important;}
+body.minimal-space .bub-tools:not(.in-corner),body.minimal-space .painting-header,body.minimal-space .quick-menu-trigger,body.minimal-space .paint-target {display:none!important;}
 body.minimal-space.ws-board #board {display:flex!important;max-height:42vh;}
 body.minimal-space.gallery-open .corner-space,body.minimal-space.share-open .corner-space,body.minimal-space.presenting .corner-space,body.minimal-space.ui-hidden .corner-space {display:none;}
 @keyframes corner-arrive {from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
@@ -6673,7 +6697,7 @@ body.studio-space #stage>.bub-modes,body.studio-space #sidebar,body.studio-space
 body.studio-space #stage[data-tool-dock=top]>.bub-tools {display:flex!important;top:70px;left:92px;right:92px;max-width:none;width:auto;justify-content:center;flex-wrap:nowrap;overflow-x:auto;border-radius:18px;padding:5px;gap:4px;background:var(--panel);box-shadow:0 5px 20px #0003;}
 body.studio-space #stage[data-tool-dock=left]>.bub-tools {left:88px;top:136px;max-height:calc(100% - 240px);}
 body.studio-space #stage[data-tool-dock=right]>.bub-tools {right:88px;top:136px;max-height:calc(100% - 240px);}
-body.studio-space .bub-tools .bub {min-width:44px;min-height:44px;border-radius:12px;transition:background 160ms ease,box-shadow 160ms ease,transform 180ms ease;}
+body.studio-space .bub-tools .bub {min-width:44px;min-height:44px;border-radius:12px;transition:background 160ms var(--ease-out),box-shadow 160ms var(--ease-out),transform 180ms var(--ease-out);}
 body.studio-space .bub-tools .bub:hover {transform:translateY(-2px);}
 body.studio-space .bub-tools .bub:active {transform:scale(.93);}
 body.studio-space .bub-tools .bub[aria-pressed=true] {box-shadow:inset 0 -3px 0 var(--accent);}
@@ -6747,7 +6771,7 @@ body.classic-space .bub-tools .bub,body.classic-space .bub-ctx button {border-ra
 body.classic-space #panel .lc-icon {min-width:44px;min-height:44px;}
 body.classic-space.gallery-open .classic-launch,body.classic-space.share-open .classic-launch,body.classic-space.ui-hidden .classic-launch,body.classic-space.presenting .classic-launch {display:none!important;}
 @media(max-width:999px) {
- body.classic-space.panel-open #panel {position:fixed;z-index:160;right:8px;left:auto;top:60px;bottom:8px;width:min(var(--classic-width,300px),calc(100vw - 16px));max-height:calc(100dvh - 68px);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px #0008;animation:classic-drawer-in 180ms ease both;}
+ body.classic-space.panel-open #panel {position:fixed;z-index:160;right:8px;left:auto;top:60px;bottom:8px;width:min(var(--classic-width,300px),calc(100vw - 16px));max-height:calc(100dvh - 68px);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px #0008;animation:classic-drawer-in 180ms var(--ease-out) both;}
  body.classic-space[data-classic-edge=left].panel-open #panel {left:8px;right:auto;}
 }
 @keyframes classic-drawer-in {from{opacity:0;translate:8px 0}to{opacity:1;translate:0 0}}
@@ -6762,7 +6786,7 @@ body.minimal-space .flip-track-label .flip-kind {display:block;font-size:10px;al
 .flip-visibility .lbl {display:none;}.flip-visibility svg {width:22px;height:22px;}
 body.minimal-space .flip-track-add {display:inline-flex!important;}
 body.minimal-space .flip-scroll {max-height:var(--flipbook-h,min(var(--flip-tracks-height,194px),clamp(88px,24dvh,210px)));}
-body.minimal-space .flip-track {transition:background 160ms ease;}
+body.minimal-space .flip-track {transition:background 160ms var(--ease-out);}
 body.minimal-space .flip-track.active {background:color-mix(in srgb,var(--accent) 9%,transparent);}
 @media(prefers-reduced-motion:reduce) {body.classic-space #panel,body.minimal-space .flip-track{animation:none!important;transition:none!important;}}
 .reduce-motion body.classic-space #panel,.reduce-motion body.minimal-space .flip-track {animation:none!important;transition:none!important;}
@@ -6856,7 +6880,7 @@ body.studio-space.studio-short.studio-tools-open #stage[data-tool-dock]>.bub-too
 .assignment-list label:hover {background:color-mix(in srgb,var(--text,#fff) 7%,transparent);}
 .assignment-list input {width:22px;height:22px;flex-shrink:0;accent-color:var(--accent);}
 .assignment-list li.done span {opacity:.6;text-decoration:line-through;}
-.assignment-list li.done label {animation:assignment-tick 260ms ease-out;}
+.assignment-list li.done label {animation:assignment-tick 260ms var(--ease-out);}
 .assignment-all-done .assignment-progress-text {font-weight:600;}
 @media(max-height:600px) {.assignment-panel,.assignment-panel.assignment-intro {top:8px;translate:-50% 0;max-height:calc(100% - 16px);}}
 @keyframes assignment-in {from{opacity:0;scale:.96}to{opacity:1;scale:1}}
@@ -6873,5 +6897,98 @@ body.ui-hidden .assignment-entry,body.presenting .assignment-entry,body.gallery-
 /* Camera box dialog (ui/camerabox.ts) */
 .camera-box{width:min(560px,calc(100vw - 24px))}.camerabox-body{display:flex;flex-direction:column;gap:10px}.camerabox-title{margin:4px 0 0;font-weight:600}
 .camerabox-presets{display:flex;flex-wrap:wrap;gap:8px}.camerabox-presets button{min-height:44px;flex:1 1 auto}.camera-box footer button{min-height:44px}.camera-box footer{flex-wrap:wrap}.camera-box [hidden]{display:none}
+.camerabox-intro{margin:0;font-size:14px;line-height:1.4}.camerabox-steps{margin:0;padding-left:22px;color:var(--muted);font-size:13px;line-height:1.4;display:flex;flex-direction:column;gap:4px}.camera-box .camerabox-warning{margin:0;font-size:13px}
 .camerabox-readout{display:block;font-variant-numeric:tabular-nums;font-size:13px}.camerabox-note{color:var(--muted);font-size:12px;margin:0}.camerabox-warning{color:var(--warn,#e8a33c)}
 @media(max-width:600px){.camera-box{padding:14px}.camera-box .creation-fields{grid-template-columns:1fr 1fr}}
+
+/* ---- Shared UI motion (2026-12-12) ----
+   One set of timings for things that appear: dialogs, menus, popovers and notices. Only opacity
+   and a few pixels of travel move (no scaling), so hit targets and measured sizes never change.
+   Closing stays immediate. The OS setting zeroes the tokens; html.reduce-motion (the app's own
+   setting) already shortens every animation above. */
+:root {
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+}
+@keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ui-drop { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes ui-sheet { from { transform: translateY(24px); opacity: .6; } }
+@keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-leave { to { opacity: 0; transform: translateY(6px); } }
+/* :where keeps these at zero specificity, so a dialog or panel with its own entrance keeps it */
+:where(dialog[open]:not(.manual)) { animation: ui-rise var(--dur-base) var(--ease-out); }
+:where(dialog[open])::backdrop { animation: ui-fade var(--dur-base) var(--ease-out); }
+:where(.ctxmenu, .quick-menu-popup, .colorpop, .layerspop, .onion-pop, .canvas-view-pop, .gmenu, .bub-levelmenu):not([hidden]) { animation: ui-drop var(--dur-fast) var(--ease-out); }
+:where(.ctxmenu.sheet) { animation: ui-sheet var(--dur-slow) var(--ease-out); }
+:where(.toast) { animation: ui-rise var(--dur-base) var(--ease-out); }
+.toast.leaving { animation: ui-leave var(--dur-fast) var(--ease-in) forwards; pointer-events: none; }
+/* hover and press feedback shares the fast timing */
+:where(.bub, .bub-chip, .quick-menu-trigger, .camerabox-presets button) { transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+
+/* ---- Selection bar (2026-12-12) ----
+   Two lines like Procreate's: how to select (named shapes, Add and Remove) above, and what to do
+   with the selection below, with Transform first. Rarer actions sit under More. */
+.bub-ctx[data-row=select] { flex-wrap: wrap; justify-content: flex-start; align-items: center; }
+.bub-ctx[data-row=select] .bub-break { flex-basis: 100%; height: 0; }
+.bub-ctx[data-row=select] .bub-chip.icon.named { width: auto; min-height: 44px; padding-inline: 10px 12px; gap: 6px; border-radius: var(--radius-md); }
+.bub-ctx[data-row=select] .bub-chip.icon.named .lbl { display: inline; }
+.bub-ctx[data-row=select] .bub-chip.lead:not(:disabled) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* phones: one scrolling line; the shapes and Add/Remove keep their icons, the actions their names */
+@media (max-width: 600px) {
+  .bub-ctx[data-row=select] .bub-break { display: none; }
+  /* only Transform and More keep their names here, so the bar stays a few lines over the canvas */
+  .bub-ctx[data-row=select] .bub-chip.icon.named[data-command]:not(.lead) .lbl { display: none; }
+  .bub-ctx[data-row=select] .bub-chip.icon.named[data-command]:not(.lead) { width: 44px; padding: 0; justify-content: center; }
+  .bub-ctx[data-row=select] .bub-chip.icon.sel-how .lbl { display: none; }
+  .bub-ctx[data-row=select] .bub-chip.icon.sel-how { width: 44px; padding: 0; justify-content: center; }
+}
+.bub-ctx[data-row=select] .select-hint { font-size: 12px; color: var(--muted); padding-inline: 4px; white-space: nowrap; }
+@media (max-width: 600px) { .bub-ctx[data-row=select] .select-hint { display: none; } }
+
+/* ---- Minimal: compact bubbles and the tool bar in its corner (2026-12-12) ----
+   One minimal interface for every project. Corner bubbles are small round icons (their names
+   show on hover and to screen readers); the Tools corner holds the real tool bar as a slim
+   column with Undo, Redo and the corner menu, so a tool is one tap away and Edit tool bar
+   still decides what it holds. The long Brush settings row is off unless you turn it on. */
+body.minimal-space .corner-bubble { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; border-radius: 50%; gap: 0; font-size: 0; }
+body.minimal-space .corner-bubble svg { width: 20px; height: 20px; }
+body.minimal-space .corner-bubble.assignment-bubble { width: auto; border-radius: 20px; padding: 0 12px; gap: 6px; font-size: 13px; }
+body.minimal-space .corner-bubble:hover, body.minimal-space .corner-bubble[aria-expanded=true] { transform: translateY(-2px); }
+.corner-dock { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-height: calc(100% - 150px); }
+.corner-dock[data-corner^=bottom] { flex-direction: column-reverse; }
+.corner-dock > * { pointer-events: auto; }
+body.minimal-space .corner-dock .bub-tools.in-corner { position: static; display: flex !important; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 2px; width: auto; max-width: none; min-height: 0; max-height: 100%; overflow-x: hidden; overflow-y: auto; padding: 3px; border-radius: 22px; scrollbar-width: none; transform: none; }
+body.minimal-space .corner-dock .bub-tools.in-corner::-webkit-scrollbar { display: none; }
+body.minimal-space .corner-dock .bub-tools.in-corner > .bub { width: 38px; height: 38px; min-height: 38px; flex: 0 0 auto; padding: 0; }
+body.minimal-space .corner-dock .bub-tools.in-corner > .bub .ico, body.minimal-space .corner-dock .bub-tools.in-corner > .bub svg { width: 20px; height: 20px; }
+body.minimal-space .corner-dock .bub-tools.in-corner .lbl { display: none !important; }
+body.minimal-space .corner-dock .bub-tools.in-corner .bub-sep { width: 22px; height: 1px; margin: 2px 0; }
+body.minimal-space .corner-dock .bub-tools.in-corner [data-tool-key=more] { position: static; box-shadow: none; }
+.corner-mini { display: flex; flex-direction: column; gap: 2px; padding: 3px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px #0005; }
+.corner-mini button { width: 34px; height: 34px; min-height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: 0; }
+.corner-mini button svg { width: 18px; height: 18px; }
+/* the options row keeps clear of the tool column */
+body.minimal-space[data-minimal-tools$=left] .bub-ctx { left: max(var(--context-left, 8px), 64px) !important; }
+body.minimal-space[data-minimal-tools$=right] .bub-ctx { right: max(var(--context-right, 8px), 64px) !important; }
+/* Brush, Eraser, Vector and Smudge settings stay in the Brushes corner; Select, Transform,
+   Adjust and the other rows a tool cannot work without still show */
+body.minimal-space:not(.minimal-brush-row) .bub-ctx[data-essential=false] { display: none !important; }
+/* the scrub wheel sits above the bottom corner bubble instead of under it */
+body.minimal-space .scrub-wheel { bottom: calc(var(--flip-h, 0px) + 120px); }
+/* lighter menus */
+body.minimal-space .corner-popup { width: min(250px, calc(100% - 24px)); padding: 12px; gap: 6px; border-radius: 18px; }
+body.minimal-space .corner-popup button { min-height: 40px; }
+body.minimal-space .corner-popup-head { min-height: 52px; margin: -12px -12px 0; top: -12px; }
+.corner-check { display: flex !important; align-items: center; gap: 8px; min-height: 40px; }
+.corner-check input { width: auto !important; min-height: 0 !important; }
+@media (max-width: 480px) {
+  body.minimal-space .corner-bubble { padding: 0; font-size: 0; }
+  body.minimal-space .corner-dock .bub-tools.in-corner > .bub { width: 36px; height: 36px; min-height: 36px; }
+}
+/* the on-strip (Onion skin off…) starts right of the bottom-left bubble */
+body.minimal-space .onstrip { left: 62px; }

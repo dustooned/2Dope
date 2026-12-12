@@ -3,7 +3,7 @@ import { linkedScale, stepScale } from '../core/valueedit';
 import type { App } from '../app';
 import { isAnimated, keyFrames, valueAt, type Vec2 } from '../core/anim';
 import { BLEND_MODES, deliverySize, layerEnd, MAX_WINDOW, mismatchedWindows, PART_LABEL, PART_NAMES, partOf, PLAY_MODES, type BlendMode, type DrawingsLayer, type Layer, type PartName, type PlayMode } from '../core/comp';
-import { aspectOf, boxReadout, resizeWindow } from '../core/camerabox';
+import { aspectOf, boxReadout, boxWarning, resizeWindow } from '../core/camerabox';
 import { DITHER_METHODS, PALETTES } from '../core/dither';
 import { CAPTION_TARGET_NAMES, effectDef, effectPreview, keyableSettings, outlineTrail, param, plainName, TARGET_NAMES, temporalEffect, TEXTURE_STYLES, type EffectTarget, type LayerEffect } from '../core/effects';
 import { newSeed } from '../core/rng';
@@ -665,6 +665,9 @@ export class MotionInspector {
     // camera box: the window this camera delivers (static in this version: one size for the whole shot)
     const c = ed.comp, win = l.win;
     box.append(el('p', { class: 'hint camerabox-readout', 'aria-live': 'polite' }, boxReadout(win, { width: c.width, height: c.height }, deliverySize(c))));
+    const warn = boxWarning(win, { width: c.width, height: c.height });
+    if (warn) box.append(el('p', { class: 'hint camerabox-warning', role: 'note' }, warn));
+    if (win) box.append(el('p', { class: 'hint' }, ed.throughCamera ? 'Turn off Look through the camera to see the box on the page and drag it.' : 'Drag inside the dashed box on the canvas to move the shot, or a corner to resize. With Auto-key on, each move at a new frame keys a pan.'));
     if (win) {
       const shape = aspectOf(win), setSide = (side: 'w' | 'h') => (v: number) => { try { ed.setCameraWindow(l.id, resizeWindow(win, side, v, shape)); } catch (e) { this.app.onNotice?.((e as Error).message); } };
       this.number(box, 'Box width', win.w, setSide('w'), { min: 1, max: MAX_WINDOW, unit: 'px', focus: 'cam-win-w', disabled: l.locked });

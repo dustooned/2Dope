@@ -25,6 +25,13 @@ export class OnStrip {
     if (this.root.hidden) return;
     this.root.classList.remove('above');
     this.root.style.removeProperty('bottom');
+    this.root.style.removeProperty('left');
+    // the brush rail (size, opacity, undo, redo) can reach the bottom-left corner on short screens
+    const rail = this.stage.querySelector<HTMLElement>('.sidebar');
+    if (rail?.getClientRects().length && getComputedStyle(rail).display !== 'none') {
+      const s0 = this.stage.getBoundingClientRect(), rr = rail.getBoundingClientRect(), me = this.root.getBoundingClientRect();
+      if (rr.bottom > me.top - 4 && rr.left < me.right && rr.right > me.left) this.root.style.left = `${Math.round(rr.right - s0.left + 8)}px`;
+    }
     const ov = this.stage.querySelector<HTMLElement>('.canvas-overview');
     if (!ov?.getClientRects().length) return;
     const s = this.stage.getBoundingClientRect(), o = ov.getBoundingClientRect(), r = this.root.getBoundingClientRect();

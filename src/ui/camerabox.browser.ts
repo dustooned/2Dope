@@ -65,11 +65,12 @@ await check('Camera box dialog: shape lock, readout, Apply is one Undo step, Esc
   expect(dialog && field<HTMLSelectElement>('Camera').value === cam()!.id, 'dialog did not pick the selected camera');
   input('Shape', '16:9'); input('Window width (px)', '320'); await wait();
   expect(field('Window height (px)').value === '180', `16:9 lock gave ${field('Window height (px)').value}`);
-  expect(dialog.querySelector('.camerabox-readout')!.textContent === `Window 320×180 → delivers 320×180 (16:9) of a ${P}×${P} page`, dialog.querySelector('.camerabox-readout')!.textContent!);
+  expect(dialog.querySelector('.camerabox-readout')!.textContent === `Window 320×180 → exports 320×180 (16:9) from a ${P}×${P} page`, dialog.querySelector('.camerabox-readout')!.textContent!);
   for (const b of dialog.querySelectorAll<HTMLButtonElement>('button')) if (!b.hidden) expect(b.getBoundingClientRect().height >= 43.5, `${b.textContent} is under 44 px`);
   click('Apply camera box', dialog); await wait();
   expect(!document.querySelector('.camera-box'), 'dialog stayed open');
   expect(cam()!.win?.w === 320 && cam()!.win?.h === 180, JSON.stringify(cam()!.win));
+  expect(!app.editor.throughCamera && app.editor.primary?.id === cam()!.id, 'Apply should select the camera and leave its box on screen (not Look through)');
   app.undo(); await wait(); expect(!cam()!.win && !app.history.canUndo, 'Apply was not one step'); app.redo(); await wait();
   expect(cam()!.win?.w === 320, 'redo lost the box');
   box.show(); await wait(); document.querySelector('.camera-box')!.dispatchEvent(new Event('cancel', { cancelable: true })); await wait();

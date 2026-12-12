@@ -7,7 +7,7 @@ import { planVideo } from '../io/videoplan';
 import { planGif } from '../io/exportgif';
 import { planBlender } from '../io/blender';
 import { setKey, staticProp, type Vec2 } from './anim';
-import { aspectOf, boxReadout, lockWindow, resizeWindow } from './camerabox';
+import { aspectOf, boxReadout, boxWarning, defaultWindow, fitInPage, lockWindow, resizeWindow } from './camerabox';
 import {
   activeCamera, apply, cameraFrame, cameraLayer, compLength, deliverySize, drawingsLayer, frameContent, invert, mismatchedWindows,
   newComp, nullLayer, viewMatrix, type CameraLayer, type Comp,
@@ -266,7 +266,17 @@ describe('camera box: shapes and readout', () => {
     expect(lockWindow({ w: 1000, h: 300 }, '1:1')).toEqual({ w: 1000, h: 1000 });
   });
   it('says what the window decides', () => {
-    expect(boxReadout({ w: 1920, h: 1080 }, { width: SQ, height: SQ }, { width: 1920, height: 1080 })).toBe('Window 1920×1080 → delivers 1920×1080 (16:9) of a 4096×4096 page');
-    expect(boxReadout(undefined, { width: 400, height: 300 }, { width: 400, height: 300 })).toBe('No box: the camera frames the page → delivers 400×300 (4:3) of a 400×300 page');
+    expect(boxReadout({ w: 1920, h: 1080 }, { width: SQ, height: SQ }, { width: 1920, height: 1080 })).toBe('Window 1920×1080 → exports 1920×1080 (16:9) from a 4096×4096 page');
+    expect(boxReadout(undefined, { width: 400, height: 300 }, { width: 400, height: 300 })).toBe('No box: the camera frames the page → exports 400×300 (4:3) from a 400×300 page');
+  });
+  it('starts a new box inside the page and warns when a box is bigger than it', () => {
+    expect(defaultWindow({ width: SQ, height: SQ })).toEqual({ w: 1920, h: 1080 });
+    expect(defaultWindow({ width: 320, height: 180 })).toEqual({ w: 320, h: 180 });
+    expect(defaultWindow({ width: 640, height: 640 })).toEqual({ w: 640, h: 360 });
+    expect(fitInPage({ width: 1920, height: 1080 }, '9:16')).toEqual({ w: 608, h: 1080 });
+    expect(fitInPage({ width: 1000, height: 700 }, 'free')).toEqual({ w: 1000, h: 700 });
+    expect(boxWarning({ w: 1920, h: 1080 }, { width: SQ, height: SQ })).toBeNull();
+    expect(boxWarning(undefined, { width: 320, height: 180 })).toBeNull();
+    expect(boxWarning({ w: 1920, h: 1080 }, { width: 320, height: 180 })).toMatch(/bigger than the 320×180 page/);
   });
 });

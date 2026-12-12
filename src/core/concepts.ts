@@ -25,7 +25,7 @@ export const CONCEPT_ASSIGNMENTS: Record<ConceptId, ConceptText> = {
   'bouncing-ball': {
     id: 'sample-bouncing-ball', title: 'Bouncing ball',
     brief: 'See it: the ball moves farther between drawings as it falls. It squashes on impact and rises to a lower height with each bounce.\n'
-      + 'Try it: animate a drop and two smaller bounces in about 12 drawings. Start with the top and contact poses. Add in-betweens that bunch up near each high point. Stretch the ball on the fastest part of the fall.\n'
+      + 'Try it: animate a drop and two smaller bounces in about 12 drawings on twos (two frames per drawing at 24 fps). Start with the top and contact poses. Add in-betweens that bunch up near each high point. Stretch the ball on the fastest part of the fall.\n'
       + 'Check it: turn on onion skin to compare spacing. Play the bounce and watch that each squash touches the floor.',
     firstAction: 'Draw the first high point, the first floor contact and the top of the rebound.',
     items: ['Draw the high points and floor contacts', 'Each rebound reaches a lower height', 'Space drawings closer together near the high points', 'Squash on contact and stretch during fast movement', 'Hand in an MP4, a GIF and the editable project'],
@@ -52,10 +52,10 @@ export const CONCEPT_ASSIGNMENTS: Record<ConceptId, ConceptText> = {
   'learn-slow-in-out': {
     id: 'concept-slow-in-out', title: 'Slow in and slow out',
     brief: 'See it: with equal exposure lengths, small gaps between drawings look slow and large gaps look fast. The guide shows both on one path.\n'
-      + 'Try it: draw a ball at each key, then give each dot its own drawing. Keep the ball the same size and use the same hold for all nine drawings.\n'
+      + 'Try it: draw a ball at each key, then give each dot its own drawing. Keep the ball the same size and hold each of the nine drawings for two frames at 24 fps.\n'
       + 'Check it: onion skin shows the tight gaps near the keys. Hide the guide and play. The ball should leave slowly, speed through the middle and slow down on arrival.',
     firstAction: 'Draw the ball on Key 1 at the left end of the chart.',
-    items: ['Draw both keys on the squares', 'Centre the seven in-betweens on the dots', 'Give each drawing the same hold', 'Hide the guide and play the ease out and ease in', 'Hand in an MP4, a GIF and the editable project'],
+    items: ['Draw both keys on the squares', 'Centre the seven in-betweens on the dots', 'Hold each drawing for two frames', 'Hide the guide and play the ease out and ease in', 'Hand in an MP4, a GIF and the editable project'],
     outputs: ['video', 'gif', 'project'],
   },
   'learn-arcs': {
