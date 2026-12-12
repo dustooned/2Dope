@@ -17,6 +17,8 @@ export interface BarItem {
 export interface BarEditTarget {
   /** What the tray calls the bar: "Brush row", "Animate tools". */
   name: string;
+  /** One line on whose bar this is (which styles share it). */
+  hint?: string;
   /** The bar element (read again after every rebuild). */
   bar(): HTMLElement;
   /** The bar's editable items, in order. */
@@ -156,7 +158,7 @@ export class BarEditor {
     const avail = t.available();
     const name = (id: string) => avail.find((x) => x.id === id)?.label ?? id;
     const head = el('div', 'bar-tray-head');
-    head.append(el('strong', '', `Edit ${t.name}`), el('span', 'bar-tray-hint', 'Drag along the bar to move · drag off to remove · drag ＋ onto the bar, or tap it to put it back'));
+    head.append(el('strong', '', `Edit ${t.name}`), ...(t.hint ? [el('span', 'bar-tray-scope', t.hint)] : []), el('span', 'bar-tray-hint', 'Drag along the bar to move · drag off to remove · drag ＋ onto the bar, or tap it to put it back'));
     const add = el('div', 'bar-tray-items');
     add.setAttribute('aria-label', 'Add to the bar');
     const missing = avail.filter((x) => !shown.includes(x.id));

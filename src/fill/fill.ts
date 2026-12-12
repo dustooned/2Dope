@@ -246,6 +246,8 @@ export function fillFrom(map: FillMap, sx: number, sy: number, exact = false, se
 
 export interface Area {
   mask: Uint8Array;
+  /** Feathered: each selected pixel's weight, 0-255 (absent: every selected pixel is wholly in). */
+  soft?: Uint8Array;
   x0: number;
   y0: number;
   x1: number;

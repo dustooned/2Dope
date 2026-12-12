@@ -34,7 +34,11 @@ export function clearedPixels(d: Drawing, a: Area, docW: number): { rect: Rect; 
     const before = c.getContext('2d')!.getImageData(rect.x, rect.y, rect.w, rect.h);
     const after = new ImageData(new Uint8ClampedArray(before.data), rect.w, rect.h);
     for (let y = 0; y < rect.h; y++)
-      for (let x = 0; x < rect.w; x++) if (a.mask[(rect.y + y) * docW + rect.x + x]) after.data[(y * rect.w + x) * 4 + 3] = 0;
+      for (let x = 0; x < rect.w; x++) {
+        const i = (rect.y + y) * docW + rect.x + x;
+        // a feathered edge clears only its share
+        if (a.mask[i]) after.data[(y * rect.w + x) * 4 + 3] = a.soft ? Math.round(after.data[(y * rect.w + x) * 4 + 3]! * (1 - a.soft[i]! / 255)) : 0;
+      }
     return { c, before, after };
   });
   return { rect, steps };

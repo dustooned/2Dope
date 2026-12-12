@@ -1,6 +1,71 @@
 # 2Dope maintenance handoff
 
-## Minimal is lighter and works everywhere (2026-12-12, local, not committed)
+## Interface styles that differ, Transform pointer, Minimal mode button, Feather and Save/Load selection (2026-12-12, pushed)
+
+Request: fix the open UI items from the afac30e audit: Simple and Studio near-identical, no mode
+switch in Minimal, three overlapping hiding systems, tablet spacing, and the selection gaps against
+Procreate (Feather, Save/Load). Real iPad and pen testing is still the user's.
+
+- One rule for the tool bar: Minimal and Simple share the short bar (`2dope.minimal.tools`,
+  `minimalSet` in `ui/bubbles.ts` now covers `simple` too); Studio and Classic use the full
+  workspace layout; a project with its own `projectInterface` keeps its setup in every style.
+  `Bubbles.toolBarScope()` puts this in the Edit tool bar tray (`BarEditTarget.hint`,
+  `.bar-tray-scope`), and the level menu, App settings note and Ask controls (no more "Focus")
+  describe the styles this way.
+- Transform as Procreate's pointer: `pointer` icon (arrow) for the Transform tool, and
+  `transform` added after `select` in `MINIMAL_DEFAULT_TOOLS` (draw and animate). Saved short
+  bars keep their own list. Its sub-options were already there (Uniform, Freeform, Distort, Warp;
+  Snapping, Magnetics, Flip, Rotate 45, Fit, Reset under Transform options).
+- Simple: tool names under the icons from 600px wide (CSS block "Interface styles that differ");
+  `PaintingWorkspaceUI` ignores folded parts and hides the fold switches and Workspace button in
+  Simple and Minimal (`body.painting-no-folds`). Studio keeps them.
+- Minimal: `ui/corners.ts` adds a mode button (`.corner-mode`, current mode's icon) to the tool
+  dock's mini pill, opening a mode list (`modeList`); without the dock (Timing) the Tools corner
+  menu lists the modes. Menus from the dock open beside the column.
+- Canvas fit: `measure()` counts Studio's brush rail (not on short screens) and Minimal's docked
+  column as side obstacles, so the page no longer sits under them (tablet Studio, phone Minimal).
+- Selection: `fill/feather.ts` (`featherArea`, `selWeight`, `MAX_FEATHER` 64) and
+  `Area.soft` (0-255 weights). Fill (`paintMask` blends), Delete (`clearedPixels`), Copy/Cut/to
+  layer (`cutOut`) and Transform (`transformRegion` weight param) honour it; painting and
+  Adjustments inside a selection still clip hard. App: `featherSelection`, `selectionFeather`,
+  `openFeather` (slider `ui/featherpop.ts`), `saveSelection`, `loadSelection`,
+  `canLoadSelection` (one saved selection per project, in memory only). Commands
+  `select.feather` / `select.save` / `select.load` sit in Select · More (orders 190-210).
+- Fixtures: toolbars and workspacelayout start in Studio (they test the full bar, fold switches
+  and Edit workspace); commandrow reaches Transform through More tools and expects Feather and Save
+  selection in More; touchspaces skips the Canvas menu check when that button is hidden (it shows
+  only on touch screens, and headless Chrome has none). New checks: Simple short bar with names,
+  tool bar scope text, Studio keeps the full bar (toolbars 40); Minimal mode button and switch
+  (projectinterface); feathered Fill, hard edge again, Save then Load on another drawing
+  (selectionpaint 59). Unit tests: `fill/feather.test.ts`; `commands.test.ts` lists updated.
+
+Also in this pass: Simple keeps one fold switch, Brush controls (the size/opacity rail, for short
+tablet screens); tool names under the icons need 600px wide and 500px tall (a phone on its side
+keeps icons only); Ask's "Show me" opens More tools and points at a tool that is not on the bar
+(`pointOrMore` in `ui/ask.ts`; drawer buttons carry `data-ask`). More fixtures moved to Studio
+because they test the full bar or fold switches: flipbooksource, paintinglayout, playbackrange
+(set after `loadProject`, which resets the style). grainboil's 44 px check now scopes to the grain
+group (the dual brush's Mask/Add reuse `.grain-boil-seg`, so it counted 6; an older test bug).
+
+Checks: vitest 256 files, 2,104 passed, 2 skipped; build passed; `git diff --check` clean. Full
+browser suite (142 fixtures, headless): 127 passed on the first run; every failure was rerun after
+fixes and passes (askpoint 10, brushcontrols 26, commandrow 69, flipbooksource 30, grainboil 12,
+paintinglayout 16, playbackrange 55, playbackrange-responsive 55, spritesheet 10, studiotag 4,
+touchspaces 6, touchspaces-responsive 24, drawperf 3, toolbars 40, selectionpaint 59,
+projectinterface 6, projectinterface-responsive 18, workspacelayout-responsive 88), except two
+that fail without today's changes too: shareexport 3/1 (known since 2026-12-11, Escape sent to
+`document`) and motionfinish-responsive 65/1 (Touch Effects list, headless only; with the
+committed stylesheet it fails at all three sizes; passes in the Browser pane at 812×375). In the
+app (127.0.0.1:5217): Simple, Studio and Minimal at 1024×768, 768×1024 and 375×812; Minimal mode
+button and Timing menu; Transform from the short bar with its options row; feathered fill and
+Save/Load across drawings.
+
+Gaps: no real iPad or pen test. Feather does not soften brush strokes or Adjustments inside a
+selection (Fill, including its gradient edit step, does). The saved selection is not
+stored in the project file. Simple's tool bar on a phone still scrolls when the asset buttons
+take the row's right side.
+
+## Minimal is lighter and works everywhere (2026-12-12, pushed in afac30e)
 
 Request: keep the bubble interface for super-minimal use, make its controls smaller, give it the
 drawing essentials and keep it customizable. Found: the corner-bubble Minimal only ran in
@@ -45,7 +110,7 @@ Gaps: Mode switching in Minimal is only
 via Menu or Customize this space. The interface-level redundancy (Studio vs Simple, three hiding
 systems) is still open.
 
-## Simpler Select and move (2026-12-12, local, not committed)
+## Simpler Select and move (2026-12-12, pushed in afac30e)
 
 Request: selecting and transforming was too tedious for pen and touch; follow the Procreate
 research (`../reference/2dope-research`: Selection toolbar, E4, I8/I9). Before this, moving
@@ -91,7 +156,7 @@ rather than re-selecting (Deselect first, or tap elsewhere); watch whether stude
 selection" from the Procreate bar are not built. Switching tools during Transform already
 applies it (existing behaviour, unchanged).
 
-## Overlaps, icons and shared motion (2026-12-12, local, not committed)
+## Overlaps, icons and shared motion (2026-12-12, pushed in afac30e)
 
 Request: deep parse for problems, fix overlapping UI, add missing icons, refine UI motion.
 
@@ -116,7 +181,7 @@ touchspaces-responsive 24, workspacelayout-responsive 88, workspacefixes-respons
 playbackrange-responsive 55, projectinterface-responsive 15, camerabox 9,
 camerabox-responsive 27, storyui-responsive 78: all passed.
 
-## Camera box clarity pass (2026-12-12, local, not committed)
+## Camera box clarity pass (2026-12-12, pushed in afac30e)
 
 Polish after trying the camera box flow in the app. Problems found: on a small page the dialog
 defaulted to a 1920×1080 box (six times a 320×180 page, entirely off screen); Apply switched to

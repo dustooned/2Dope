@@ -14,6 +14,8 @@ const keys = [WORKSPACE_LAYOUT_KEY, STUDENT_PROFILES_KEY, '2dope.student.ui', '2
 const saved = keys.map(k => localStorage.getItem(k)); for (const k of keys) localStorage.removeItem(k);
 const stage = document.querySelector<HTMLElement>('#stage')!, canvas = document.querySelector<HTMLCanvasElement>('#canvas')!;
 const app = new App(canvas, stage); app.loadProject(new Project(128, 128)); app.project.comp.duration = 12; app.setWorkspace('draw');
+// the full tool bar, its fold switches and Edit workspace are Studio's (Simple keeps the short bar, all shown)
+app.interfaceLevel = 'studio';
 const flip = new FlipMode(app, stage), painting = new PaintingWorkspaceUI(app, flip, stage, () => refresh());
 const artwork = new ArtworkAssetsUI(app, document.querySelector('.painting-header')!);
 let quick: QuickMenu;

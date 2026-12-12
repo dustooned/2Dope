@@ -1,6 +1,7 @@
 import type { App } from '../app';
 import { CORNERS, BUBBLE_GROUPS, PROJECT_UI_DEFAULT, templateInterface, type BubbleGroup, type Corner } from '../core/projectinterface';
 import { WORKSPACE_NAMES } from '../core/workspacelayout';
+import { MODES } from '../core/modes';
 import { decorate } from './icons';
 import { el } from './dom';
 interface Hooks { /** The real (customizable) tool bar: Minimal docks it in the Tools corner. */ tools?: HTMLElement; brushes(a: HTMLElement): void; layers(a: HTMLElement): void; colour(a: HTMLElement): void; settings(a: HTMLElement): void; flip(on: boolean): void; story(): void; beforeOpen(): void; assignment?: HTMLButtonElement }
@@ -80,9 +81,13 @@ export class CornerBubbles {
     const mini = el('div', {class: 'corner-mini'});
     const undo = this.button('Undo', 'undo', () => this.app.undo()), redo = this.button('Redo', 'redo', () => this.app.redo());
     const more = this.button('Tools menu', 'gear', () => this.open(corner, more));
-    for (const [b, t] of [[undo, 'Undo'], [redo, 'Redo'], [more, 'Tools menu: Colour, Customize this space']] as const) b.title = t;
-    more.setAttribute('aria-expanded','false'); more.setAttribute('aria-haspopup','dialog');
-    mini.append(undo, redo, more);
+    // the mode is one tap away too: its icon shows where you are
+    const here = MODES.find(m => m.id === this.app.workspace) ?? MODES[1]!;
+    const mode = this.button(`Mode: ${here.label}`, here.icon, () => this.open(corner, mode, true));
+    mode.classList.add('corner-mode');
+    for (const [b, t] of [[undo, 'Undo'], [redo, 'Redo'], [mode, `Mode: ${here.label}. Tap to switch to Story, Draw, Animate, Timing or Motion`], [more, 'Tools menu: Colour, Customize this space']] as const) b.title = t;
+    for (const b of [mode, more]) { b.setAttribute('aria-expanded','false'); b.setAttribute('aria-haspopup','dialog'); }
+    mini.append(undo, redo, mode, more);
     dock.append(mini);
     return dock;
   }
@@ -102,7 +107,17 @@ export class CornerBubbles {
     b.onclick = () => { if (!this.app.strokeActive && !document.querySelector('dialog[open]') && !this.app.adjusting && !this.app.gradEditing) run(); }; return b;
   }
   close(focus = false): void { this.popup?.remove(); this.popup = null; this.trigger?.setAttribute('aria-expanded','false'); if(focus)this.trigger?.focus(); this.trigger = null; }
-  private open(corner: Corner, trigger: HTMLButtonElement): void {
+  /** The modes as a list: the current one marked. */
+  private modeList(p: HTMLElement): void {
+    const list = el('div', {class: 'corner-modes', role: 'group', 'aria-label': 'Mode'});
+    for (const m of MODES) {
+      const b = this.button(m.label, m.icon, () => { this.close(); this.app.setWorkspace(m.id, { user: true }); });
+      b.title = m.help; b.setAttribute('aria-pressed', String(m.id === this.app.workspace));
+      list.append(b);
+    }
+    p.append(list);
+  }
+  private open(corner: Corner, trigger: HTMLButtonElement, modesOnly = false): void {
     if (this.trigger === trigger) {this.close(true); return;}
     this.close(); this.hooks.beforeOpen(); this.trigger = trigger; trigger.setAttribute('aria-expanded','true');
     const p = el('section',{class:'corner-popup',role:'dialog','aria-label':'Creative space menu'}); p.dataset.corner = corner;
@@ -111,8 +126,11 @@ export class CornerBubbles {
     this.popup = p; this.root.append(p);
     const group = this.corners()[corner];
     const header=el('header',{class:'corner-popup-head'});
-    header.append(el('h3',{},group === 'setup' ? 'Make this space yours' : group.charAt(0).toUpperCase()+group.slice(1)),this.button('Close menu','close',()=>this.close(true)));
+    header.append(el('h3',{},modesOnly ? 'Mode' : group === 'setup' ? 'Make this space yours' : group.charAt(0).toUpperCase()+group.slice(1)),this.button('Close menu','close',()=>this.close(true)));
     p.append(header);
+    if (modesOnly) { p.classList.add('corner-popup-modes'); this.modeList(p); p.querySelector<HTMLElement>('[aria-pressed=true]')?.focus(); return; }
+    // without the tool column (Timing), the Tools corner carries the modes itself
+    if (group === 'tools' && !trigger.closest('.corner-dock')) this.modeList(p);
     const action = (label:string, icon:string, run:()=>void) => p.append(this.button(label,icon,()=>{this.close();run();}));
     if(group === 'tools' && trigger.closest('.corner-dock')) {
       action('Colour','palette',()=>this.hooks.colour(trigger));

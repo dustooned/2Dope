@@ -155,7 +155,7 @@ await check('App, Fixed: the same pen strokes on frames 0, 1 and 2 match', async
 
 await check('Studio: Grain on each frame has four 44 px buttons, one pressed, and saves with the brush', async () => {
   app.setBrush(grainy(1), false); await wait(60);
-  const btns = [...document.querySelectorAll<HTMLButtonElement>('.grain-boil-seg button')];
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('.grain-boil-seg[aria-labelledby="grain-boil-label"] button')];
   expect(btns.length === 4, `${btns.length} buttons`);
   for (const b of btns) { const r = b.getBoundingClientRect(); expect(r.height >= 44 && r.width >= 44, `${b.textContent} is ${r.width.toFixed(0)}x${r.height.toFixed(0)}`); }
   const pressed = () => btns.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent).join();

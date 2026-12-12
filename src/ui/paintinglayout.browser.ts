@@ -8,7 +8,7 @@ import { FlipMode } from './flipmode';
 const keys=['2dope.painting.layout.draw','2dope.painting.layout.animate','2dope.draw.view','2dope.animate.view','2dope.sheet.draw','2dope.sheet.animate','2dope.m3.--track-h','2dope.flip.mini'];
 const saved=keys.map(k=>localStorage.getItem(k));
 const stage=document.querySelector<HTMLElement>('#stage')!,column=document.querySelector<HTMLElement>('.stage-col')!;
-const app=new App(document.querySelector<HTMLCanvasElement>('#canvas')!,stage);app.loadProject(new Project(128,72));app.setWorkspace('animate');
+const app=new App(document.querySelector<HTMLCanvasElement>('#canvas')!,stage);app.loadProject(new Project(128,72));app.setWorkspace('animate');app.interfaceLevel='studio'; // the fold handles are Studio's
 const sheet=new TracksSheet(app,column,document.querySelector<HTMLElement>('#strip')!,()=>setTimeout(()=>app.refit(),0));
 const flip=new FlipMode(app,stage);
 const refresh=()=>{flip.update();sheet.update();assets.update();app.requestRender();};

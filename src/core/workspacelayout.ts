@@ -88,8 +88,9 @@ export const MINIMAL_TOOLS_KEY = '2dope.minimal.tools';
 export type MinimalTools = Partial<Record<Workspace, WorkspaceTool[]>>;
 /** The modes whose Minimal column has its own set; the others use their tool bar as it is. */
 export const MINIMAL_DEFAULT_TOOLS: MinimalTools = {
-  draw: ['brush', 'eraser', 'fill', 'color', 'select', 'layers'],
-  animate: ['brush', 'eraser', 'fill', 'color', 'select', 'layers', 'onion'],
+  // Select and Transform side by side, as in Procreate
+  draw: ['brush', 'eraser', 'fill', 'color', 'select', 'transform', 'layers'],
+  animate: ['brush', 'eraser', 'fill', 'color', 'select', 'transform', 'layers', 'onion'],
   board: ['brush', 'eraser', 'color'],
 };
 export function readMinimalTools(value: unknown): MinimalTools {

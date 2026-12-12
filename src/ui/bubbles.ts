@@ -133,10 +133,10 @@ export class Bubbles {
     // the interface level: a small menu that says what each choice shows (not a blind cycle)
     const menu = el('div', { class: 'bub-levelmenu', role: 'menu', hidden: '' });
     const choices: [UiLevel, string, string][] = [
-      ['clean', 'Minimal', 'Just the canvas, a slim tool column and corner bubbles'],
-      ['studio', 'Studio', 'A creative desk with brush rail and floating panels'],
-      ['simple', 'Simple', 'Modes, tools and the timeline'],
-      ['full', 'Classic', 'Classic panels and detailed timeline controls'],
+      ['clean', 'Minimal', 'Just the canvas, a short tool column and corner bubbles'],
+      ['simple', 'Simple', 'Mode tabs and the short tool bar, with names on the tools'],
+      ['studio', 'Studio', 'Every tool, a desk bar and a brush rail; hide parts as you like'],
+      ['full', 'Classic', 'Every tool, with docked panels and detailed timeline controls'],
     ];
     const fill = () => {
       menu.replaceChildren(...choices.map(([id, name, what]) => {
@@ -212,7 +212,8 @@ export class Bubbles {
     this.stage.style.setProperty('--edge-tool-width', `${this.tools.offsetWidth}px`);
     let left = 8, right = 8;
     if (painting || this.app.workspace === 'board') {
-      const obstacles = [...this.stage.querySelectorAll<HTMLElement>('.sidebar:not(.compact)')];
+      // Studio's brush rail and Minimal's tool column stand at the side too: the page fits beside them
+      const obstacles = [...this.stage.querySelectorAll<HTMLElement>('.sidebar:not(.compact), body:not(.studio-short) .studio-rail, body.minimal-space .corner-dock')];
       if (this.app.workspaceLayouts[this.app.workspace].toolDock !== 'top' && !this.tools.classList.contains('in-corner')) obstacles.push(this.tools);
       for (const e of obstacles) {
         if (!e.offsetParent || e.hidden) continue;
@@ -369,9 +370,10 @@ export class Bubbles {
   }
 
   /** Edit this mode's tool bar: drag tools along it, off it, or onto it from the tray. */
-  /** Minimal has its own short tool column (outside project spaces, whose setup is the project's). */
+  /** Minimal and Simple share one short tool bar; Studio and Classic use the full one
+   *  (the tool bar layout). A project with its own saved setup always uses that setup's. */
   private minimalSet(ws: Workspace): WorkspaceTool[] | null {
-    if (this.app.interfaceLevel !== 'clean' || this.app.project.projectInterface) return null;
+    if ((this.app.interfaceLevel !== 'clean' && this.app.interfaceLevel !== 'simple') || this.app.project.projectInterface) return null;
     return minimalTools(readMinimalTools(loadJSON<unknown>(MINIMAL_TOOLS_KEY)), ws);
   }
   /** The tools on this mode's bar: Minimal's column or the tool bar layout. */
@@ -388,6 +390,12 @@ export class Bubbles {
     this.sig = ''; this.update();
   }
 
+  /** Which tool bar an edit changes, in words: the rule behind what each style shows. */
+  toolBarScope(): string {
+    if (this.app.project.projectInterface) return 'Saved with this project, in every interface style.';
+    return this.minimalSet(this.app.workspace) ? 'The short tool bar: Minimal and Simple share it.' : 'The full tool bar: Studio and Classic share it.';
+  }
+
   editTools(): void {
     const a = this.app, ws = a.workspace;
     const allowed: readonly string[] = WORKSPACE_TOOLS[ws];
@@ -397,7 +405,8 @@ export class Bubbles {
     this.sig = '';
     this.update();
     this.barEdit.open({
-      name: `${this.minimalSet(ws) ? 'Minimal ' : ''}${WORKSPACE_NAMES[ws]} tools`,
+      name: `${WORKSPACE_NAMES[ws]} tools`,
+      hint: this.toolBarScope(),
       bar: () => this.tools,
       items: (bar) => [...bar.querySelectorAll<HTMLElement>(':scope > [data-tool-key]')].filter((x) => x.dataset.toolKey !== 'more'),
       idOf: (x) => x.dataset.toolKey!,
@@ -546,7 +555,7 @@ export class Bubbles {
   }
 
   private toolsFor(ws: Workspace, expanded = false): [ToolKey, string, string][] {
-    const draw: [ToolKey, string, string][] = [['brush', 'Brush', 'brush'], ['smudge', 'Smudge', 'smudge'], ['pen', 'Vector', 'pen'], ['eraser', 'Eraser', 'eraser'], ['eyedrop', 'Eyedropper', 'eyedrop'], ['fill', 'Bucket fill', 'fill'], ['select', 'Select', 'lasso'], ['transform', 'Transform', 'transform'], ['adjust', 'Adjustments', 'adjust'], ['letter', 'Letter (captions)', 'letter']];
+    const draw: [ToolKey, string, string][] = [['brush', 'Brush', 'brush'], ['smudge', 'Smudge', 'smudge'], ['pen', 'Vector', 'pen'], ['eraser', 'Eraser', 'eraser'], ['eyedrop', 'Eyedropper', 'eyedrop'], ['fill', 'Bucket fill', 'fill'], ['select', 'Select', 'lasso'], ['transform', 'Transform', 'pointer'], ['adjust', 'Adjustments', 'adjust'], ['letter', 'Letter (captions)', 'letter']];
     // Draw and Flip (the flipbook) draw with every tool; Flip's layers are pages' layers
     // Focus: what a flipbook needs
     const assets: [ToolKey, string, string] = ['assets', 'Move assets', 'freeform'];
@@ -851,6 +860,9 @@ export class Bubbles {
         const b = this.chip(WORKSPACE_TOOL_NAMES[k as WorkspaceTool] ?? label, TOOL_HELP[k] ?? PANEL_HELP[k] ?? label,
           k === cur, b => this.pickTool(k, b), icon || 'palette');
         b.dataset.extraTool = k;
+        // Ask's "Show me" finds a tool here too when it is not on the bar
+        if (['brush', 'eraser', 'pen', 'fill', 'select'].includes(k)) b.dataset.ask = `tool:${k}`;
+        else if (k === 'onion') b.dataset.ask = 'control:onion';
         if (ws === 'board' && !a.board && ['brush', 'eraser', 'color'].includes(k)) b.disabled = true;
         if (k === 'color') b.style.setProperty('--drawer-swatch', a.color);
         group.append(b);

@@ -362,6 +362,24 @@ try {
   const ma = (x: number) => px(mask.line, x, 64)[3]!;
   check('Painting a layer mask ignores the selection', app.editingMask && selected && ma(30) > 0 && ma(64) > 0 && ma(100) > 0, { editing: app.editingMask, selected, a: [ma(30), ma(64), ma(100)] });
   app.setMaskEditing(false);
+
+  // Feather: Fill fades at the softened edge; Delete clears only its share
+  await fresh();
+  await selectRect(40, 40, 88, 88);
+  app.featherSelection(12); await settle();
+  app.setColor('#00ff00');
+  app.fillSelectedArea(); await settle();
+  const fa = (x: number) => px(app.drawing.fill!, x, 64)[3]!;
+  check('Feather softens the selection edge for Fill', app.selectionFeather === 12 && fa(64) === 255 && fa(40) > 20 && fa(40) < 235 && fa(34) > 0 && fa(20) === 0, [fa(20), fa(34), fa(40), fa(64)]);
+  check('Feather 0 makes the edge hard again', (app.featherSelection(0), app.selectionFeather === 0 && !app.insideSelection(37, 64) && app.insideSelection(41, 64)));
+  // Save, then load on another drawing: the same region, with its feather
+  app.featherSelection(6);
+  app.saveSelection();
+  const first = app.drawing;
+  app.clearSpatialSelection(); app.flipAddFrame(true); await settle();
+  const can = app.canLoadSelection, other = app.drawing !== first;
+  app.loadSelection(); await settle();
+  check('Load selection brings the saved region to another drawing', can && other && !!app.spatialSelection && app.insideSelection(64, 64) && !app.insideSelection(10, 10) && app.selectionFeather === 6, { can, other, f: app.selectionFeather });
 } catch (e) {
   check(String(e), false);
 } finally {

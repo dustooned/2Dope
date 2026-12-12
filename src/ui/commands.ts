@@ -52,6 +52,9 @@ export const COMMANDS: readonly Command[] = [
   { id: 'select.delete', label: 'Delete', title: 'Remove what is selected', icon: 'trash', contexts: ['select'], order: 80, run: (a) => a.deleteSelectedArt(), isEnabled: selected },
   { id: 'select.invert', label: 'Invert', title: 'Select everything else', icon: 'invert', contexts: ['select'], order: 90, run: (a) => a.invertSelection(), isEnabled: selected },
   { id: 'select.deselect', label: 'Deselect', title: 'Drop the selection', icon: 'deselect', contexts: ['select'], order: 100, run: (a) => a.clearSpatialSelection(), isEnabled: selected },
+  { id: 'select.feather', label: 'Feather', title: 'Soften the edge of the selection, so Fill, Delete and moving it fade out at the edge', icon: 'smooth', contexts: ['select'], order: 190, run: (a) => a.openFeather?.(), isEnabled: selected, isOn: (a) => a.selectionFeather > 0 },
+  { id: 'select.save', label: 'Save selection', title: 'Keep this selection to load again on any drawing of this project', icon: 'save', contexts: ['select'], order: 200, run: (a) => a.saveSelection(), isEnabled: selected },
+  { id: 'select.load', label: 'Load selection', title: 'Select the region you saved, here on this drawing', icon: 'selmask', contexts: ['select'], order: 210, run: (a) => a.loadSelection(), isEnabled: (a) => a.canLoadSelection },
   // with nothing selected
   { id: 'select.tomask', label: 'To mask', title: 'Turn the selection into shape masks on this layer: the layer then shows only what is selected (edit and animate the outlines in Motion)', icon: 'tomask', contexts: ['select'], order: 150, run: (a) => a.selectionToMask(), isEnabled: selected },
   { id: 'select.frommask', label: 'Select mask', title: 'Select what the shape masks of this layer show on this frame', icon: 'selmask', contexts: ['select'], order: 160, run: (a) => a.selectFromMasks(), isEnabled: (a) => a.hasShapeMasks },

@@ -75,7 +75,7 @@ function restore() {
 const SHAPES_EMPTY = ['Automatic', 'Freehand', 'Rectangle', 'Ellipse', 'Colour'];
 const SHAPES = [...SHAPES_EMPTY, 'Add', 'Remove'];
 const WITH_SELECTION = ['Transform', 'Fill', 'Duplicate', 'Invert', 'Deselect'];
-const IN_MORE = ['Copy', 'Cut', 'Copy to layer', 'Cut to layer', 'Delete', 'To mask', 'Draw mask'];
+const IN_MORE = ['Copy', 'Cut', 'Copy to layer', 'Cut to layer', 'Delete', 'To mask', 'Draw mask', 'Feather', 'Save selection'];
 const TRANSFORM_PRIMARY = ['Uniform', 'Freeform', 'Distort', 'Warp', 'Apply', 'Cancel', 'Transform options'];
 const TRANSFORM = [...TRANSFORM_PRIMARY, 'Snapping', 'Magnetics', '−', '+', '⟲45', '⟳45', 'Flip ↔', 'Flip ↕', 'Fit', 'Reset', 'Customize'];
 const hint = (text: string) => [...document.querySelectorAll('.bub-ctx .bub-hint')].some((s) => s.textContent === text);
@@ -269,8 +269,9 @@ try {
     const at = (x: number, y: number) => [...g.getImageData(x, y, 1, 1).data];
     await settle();
     const tool = (key: string) => document.querySelector<HTMLButtonElement>(`.bub-tools [data-tool-key="${key}"]`);
-    if (!tool('transform')) tool('more')?.click();
-    tool('transform')!.click(); await settle();
+    // Transform is on Studio's full bar; the short bar (Simple) keeps it under More tools
+    if (!tool('transform')) { tool('more')?.click(); await settle(); }
+    (tool('transform') ?? document.querySelector<HTMLButtonElement>('[data-extra-tool="transform"]'))!.click(); await settle();
     check('Toolbar Transform opens on the ink bounds and keeps Brush as the return tool', app.transforming && app.tool === 'brush');
     chip('Transform options')!.click(); await settle();
     const edit = (selector: string, value: string) => {
@@ -306,8 +307,9 @@ try {
     app.fit();
     chip('Cancel')!.click(); await settle();
     check('Cancel restores the original pixels, with no selection or Undo step', at(57, 57)[2] === 255 && at(70, 64)[2] === 0 && !app.spatialSelection && !app.history.canUndo);
-    if (!tool('transform')) tool('more')?.click();
-    tool('transform')!.click(); await settle();
+    // Transform is on Studio's full bar; the short bar (Simple) keeps it under More tools
+    if (!tool('transform')) { tool('more')?.click(); await settle(); }
+    (tool('transform') ?? document.querySelector<HTMLButtonElement>('[data-extra-tool="transform"]'))!.click(); await settle();
     drag(57, 57, 70, 64);
     const beforeBrush = brushPanels;
     tool('brush')!.click(); await settle();

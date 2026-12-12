@@ -211,6 +211,7 @@ function flipCell(): number { return parseFloat(getComputedStyle(document.queryS
   ink.vectors = [{ id: 'ink', tool: 'pen', brush: { ...app.brush }, color: '#000000', seed: 1, points: [] }];
   vectorProject.exposures = [{ drawing: ink.id, length: 4 }, { drawing: blank.id, length: 4 }];
   app.loadProject(vectorProject); app.setWorkspace('animate'); app.setTool('pen');
+  bubbles.setLevel('studio', false); // the layout's tool bar (with Play) is Studio's; Simple has the short one
   app.setWorkspaceLayouts({ ...app.workspaceLayouts, animate: { ...app.workspaceLayouts.animate, tools: ['pen', 'play'] } });
   app.onFrameChange = () => { refresh(); bubbles.update(); };
   const playBubble = () => stage.querySelector<HTMLButtonElement>('[data-tool-key="play"]')!;

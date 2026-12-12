@@ -48,7 +48,7 @@ await check('Storyboard template creates a first panel and library reopening kee
  assert(app.board?.exposures.length===1,'no initial panel');app.setInterfaceLevel('simple');
  const id=files.current!.id;await files.openProject(id);assert(app.project.projectInterface?.level==='simple','library lost UI');
 });
-await check('Minimal works in any project: the tool bar docks in the Tools corner with Undo and Redo',()=>{
+await check('Minimal works in any project: the tool bar docks in the Tools corner with Undo, Redo and the mode',()=>{
  localStorage.removeItem('2dope.minimal.corners');localStorage.removeItem('2dope.minimal.brushRow');
  const stage=document.querySelector<HTMLElement>('#stage')!,tools=document.createElement('div');tools.className='bub-tools';tools.id='fixture-tools';stage.append(tools);
  const before=new Set(stage.querySelectorAll('.corner-space'));
@@ -60,7 +60,15 @@ await check('Minimal works in any project: the tool bar docks in the Tools corne
  assert(dock&&tools.parentElement===dock&&tools.classList.contains('in-corner'),'tool bar not docked');
  assert(!root.querySelector('.corner-bubble[aria-label="Tools"]')&&!!dock!.querySelector('[aria-label="Undo"]')&&!!dock!.querySelector('[aria-label="Redo"]'),'tools corner is still a bubble');
  assert(!document.body.classList.contains('minimal-brush-row'),'brush row on by default');
- dock!.querySelector<HTMLButtonElement>('[aria-label="Tools menu"]')!.click();
+ // the mode is one tap away: its button opens the modes, and picking one switches
+ const mode=dock!.querySelector<HTMLButtonElement>('.corner-mode')!;
+ assert(mode&&mode.getAttribute('aria-label')==='Mode: Draw','mode button');mode.click();
+ const modes=[...root.querySelectorAll<HTMLButtonElement>('.corner-modes button')];
+ assert(modes.map(b=>b.textContent).join()==='Story,Draw,Animate,Timing,Motion'&&modes[1]!.getAttribute('aria-pressed')==='true','mode list');
+ modes[2]!.click();assert(app.workspace==='animate'&&root.querySelector('.corner-mode')?.getAttribute('aria-label')==='Mode: Animate','mode switch');
+ app.setWorkspace('draw');
+ const dock2=root.querySelector<HTMLElement>('.corner-dock[data-corner=top-left]')!;
+ dock2.querySelector<HTMLButtonElement>('[aria-label="Tools menu"]')!.click();
  const box=root.querySelector<HTMLInputElement>('.corner-check input')!;box.checked=true;box.dispatchEvent(new Event('change'));
  assert(document.body.classList.contains('minimal-brush-row')&&localStorage.getItem('2dope.minimal.brushRow')==='1','brush row option');
  const sel=root.querySelector<HTMLSelectElement>('[aria-label="This corner opens"]')!;sel.value='colour';sel.dispatchEvent(new Event('change'));

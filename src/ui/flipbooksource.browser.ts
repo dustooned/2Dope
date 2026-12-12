@@ -20,7 +20,7 @@ const sidebar = new Sidebar(app, document.querySelector<HTMLElement>('#sidebar')
 const sheet = new TracksSheet(app, document.querySelector<HTMLElement>('.stage-col')!, stripRoot, () => app.refit());
 const painting = new PaintingWorkspaceUI(app, flip, stage, () => refresh());
 const assets = new ArtworkAssetsUI(app, document.querySelector<HTMLElement>('.painting-header')!);
-const bubbles = new Bubbles(app, stage, { brushLibrary() {}, colorPanel() {}, layers() {}, layerCards() {}, fit: () => app.refit(), editShape() {}, flip: { on: () => flip.on, set: on => flip.set(on) } }); bubbles.setLevel('simple', false);
+const bubbles = new Bubbles(app, stage, { brushLibrary() {}, colorPanel() {}, layers() {}, layerCards() {}, fit: () => app.refit(), editShape() {}, flip: { on: () => flip.on, set: on => flip.set(on) } }); bubbles.setLevel('studio', false); // the fold switches (Toggle tools...) are Studio's
 function refresh() { painting.update(); sheet.update(); strip.update(); assets.update(); bubbles.update(); sidebar.update(); }
 app.onFrameChange = () => { flip.update(); refresh(); }; app.onCompChange = refresh; app.onToolChange = refresh; app.onBrushChange = refresh; app.editor.onChange = refresh; app.history.onChange = refresh;
 app.onWorkspaceChange = () => { sheet.restore(); flip.update(); refresh(); }; flip.onChange = refresh; app.onFlipKey = e => flip.onKey(e);

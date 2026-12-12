@@ -44,6 +44,15 @@ async function load(): Promise<AskEntry[]> {
   return catalog;
 }
 
+/** Point at a control; a tool left off a short tool bar is under More tools, so open that first. */
+function pointOrMore(selector: string, done: (found: boolean) => void): void {
+  if (pointAt(selector)) { done(true); return; }
+  const more = findOnScreen('.bub-tools [data-tool-key="more"][aria-expanded="false"]');
+  if (!more || !/data-ask="(tool|control):/.test(selector)) { done(false); return; }
+  more.click();
+  later(() => done(pointAt(selector)));
+}
+
 /** What "Show me" does for an entry, or null when it only tells you where to look. */
 function action(app: App, hooks: AskHooks, e: AskEntry): { label: string; run: () => void } | null {
   const point = (e as Partial<ControlEntry>).point;
@@ -52,12 +61,11 @@ function action(app: App, hooks: AskHooks, e: AskEntry): { label: string; run: (
     if (page && !hooks.showSettings) return null;
     return { label: 'Show me', run: () => {
       if (page) hooks.showSettings!(page);
-      later(() => {
-        if (pointAt(point.selector)) return;
+      later(() => pointOrMore(point.selector, (found) => {
         // App settings says its own reason when it cannot open
-        if (page) return;
+        if (found || page) return;
         app.onNotice?.(app.uiHidden ? 'The interface is hidden: four-finger tap or Shift+Tab shows it.' : `${e.name} is not on screen here. Find it: ${e.where}.`);
-      });
+      }));
     } };
   }
   // an option-row command that is on screen now can be pointed at
@@ -78,7 +86,7 @@ function action(app: App, hooks: AskHooks, e: AskEntry): { label: string; run: (
   if (e.kind === 'tool') {
     return { label: 'Use it', run: () => {
       if (e.id === 'select') { app.setTool('fill'); app.setFillMode('lasso'); } else app.setTool(e.id as 'brush' | 'eraser' | 'pen' | 'fill');
-      later(() => pointAt(`[data-ask="tool:${e.id}"]`));
+      later(() => pointOrMore(`[data-ask="tool:${e.id}"]`, () => {}));
     } };
   }
   if (e.kind === 'manual') return { label: 'Read', run: () => hooks.showManual(e.id) };

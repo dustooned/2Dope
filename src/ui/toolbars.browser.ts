@@ -19,7 +19,8 @@ const app = new App(canvas, stage);
 app.loadProject(new Project(160, 120));
 app.setWorkspace('draw');
 const bubbles = new Bubbles(app, stage, { brushLibrary() {}, colorPanel() {}, layers() {}, layerCards() {}, fit: () => app.refit(), editShape() {} });
-bubbles.setLevel('simple', false);
+// the full tool bar is Studio's (and Classic's); Minimal and Simple share the short one
+bubbles.setLevel('studio', false);
 const refresh = () => bubbles.update();
 app.onFrameChange = refresh; app.onToolChange = refresh; app.history.onChange = refresh; app.onEyedrop = refresh;
 const settle = (ms = 120) => new Promise<void>((r) => setTimeout(r, ms));
@@ -197,6 +198,15 @@ try {
   ev('pointerup', canvas, cx, cy, 'touch', 51); await settle();
   closeContextMenu();
   app.setPenPrefs({ ...app.penPrefs, touchHold: 'eyedropper' });
+
+  // Simple shares Minimal's short tool bar (Studio and Classic keep the full one), with names showing
+  const full = tools().join();
+  bubbles.setLevel('simple', false); await settle();
+  const short = tools().join(), named = getComputedStyle(tool('brush').querySelector('.lbl')!).display !== 'none' || innerWidth < 600;
+  check('Simple shows the short tool bar, with names on the tools', short === 'brush,eraser,fill,color,select,transform,layers' && named, { short, named });
+  check('Edit tool bar says which styles share the bar', bubbles.toolBarScope().includes('Minimal and Simple'));
+  bubbles.setLevel('studio', false); await settle();
+  check('Studio keeps the full tool bar', tools().join() === full && bubbles.toolBarScope().includes('Studio and Classic'), tools());
 } catch (e) { check(String(e), false); }
 for (const k of Object.keys(localStorage)) if (k.startsWith('2dope.')) localStorage.removeItem(k);
 for (const [k, v] of saved) localStorage.setItem(k, v);

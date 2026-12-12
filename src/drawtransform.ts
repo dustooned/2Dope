@@ -152,7 +152,7 @@ export function paintTransform(x: TransformState, W: number, H: number, interpol
   x.region = region;
   if (!region) return rasterized;
   const put = (canvas: HTMLCanvasElement, base: ImageData) =>
-    canvas.getContext('2d')!.putImageData(new ImageData(transformRegion(base.data, W, H, a.mask, m, region, interpolation, warp ? warp.inverse : undefined), region.w, region.h), region.x, region.y);
+    canvas.getContext('2d')!.putImageData(new ImageData(transformRegion(base.data, W, H, a.mask, m, region, interpolation, warp ? warp.inverse : undefined, a.soft), region.w, region.h), region.x, region.y);
   put(x.d.line, x.baseLine);
   if (x.baseFill && x.d.fill) put(x.d.fill, x.baseFill);
   if (warp) {

@@ -212,6 +212,8 @@ const P: Record<string, string> = {
   fxSpotblur: '<circle cx="8" cy="9" r="4"/><circle cx="16" cy="14" r="5" stroke-dasharray="2 2"/><circle cx="8" cy="18" r="2"/>',
   fxGradient: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16" stroke-dasharray="1 3"/><path d="M4 14h16" stroke-dasharray="2 2"/><path d="M4 18h16"/>',
   fxDrawon: '<path d="M3 18c3-9 7 3 11-6"/><path d="M17 9l4-3" stroke-dasharray="1.5 2.5"/>',
+  // Transform as a tool: the arrow pointer (Selection is the lasso beside it)
+  pointer: '<path d="M6 3.5l12.5 7-5.4 1.4 3.2 5.6-2.4 1.4-3.2-5.6L6.6 17.2z"/>',
   lasso: '<path d="M7 17c-3-1.5-4-4-3-6.5C5.5 6 10 4 14.5 4.5S21 8 20 11.5 14 17 10 16.5"/><path d="M7 17c.5 1.5-.5 3-2 3.5"/>',
   // option-row commands and the 2026-12 tools
   align: '<path d="M4 3v18"/><rect x="7.5" y="5" width="12" height="5" rx="1"/><rect x="7.5" y="14" width="7" height="5" rx="1"/>',

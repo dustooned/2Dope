@@ -127,7 +127,7 @@ export class AppSettingsUI {
     for (const [value, label] of AUTOHIDE_CHOICES) { const o = el('option', '', label); o.value = value; autoHide.append(o); }
     autoHide.value = this.app.autoHide; autoRow.append(el('span', '', 'Auto-hide interface'), autoHide);
     const levelSection = el('section', 'settings-interface');
-    levelSection.append(el('h3','','Interface'),pref(levelRow,'interface.level'),el('p','menu-note','Focus shows just the canvas and your tools, Simple adds the modes and timeline, and Full is the classic layout.'),
+    levelSection.append(el('h3','','Interface'),pref(levelRow,'interface.level'),el('p','menu-note','Minimal and Simple share a short tool bar: Minimal is the canvas with corner bubbles, Simple adds mode tabs and names on the tools. Studio and Classic share the full tool bar: Studio is a desk you can fold away, Classic docks the panels. A project made with its own setup keeps that setup in every style.'),
       pref(autoRow,'interface.autoHide'),el('p','menu-note','Draw and Animate only, on this device. With a pause chosen, the first touch after hiding brings the controls back and draws nothing. While the pen is down hides them only during a stroke. Escape also brings them back.'));
     // device-only keyboard access, like auto-hide: choosing a profile leaves it alone
     const tabFocus = switchRow({ id: 'set-tabfocus', label: 'Tab moves between controls', help: 'For keyboard and screen reader use', checked: this.app.tabMovesFocus });

@@ -89,7 +89,7 @@ describe('workspace layout preferences', () => {
 
 describe('Minimal tool column', () => {
   it('has a short default set for Draw, Animate and Story only', () => {
-    expect(minimalTools({}, 'draw')).toEqual(['brush', 'eraser', 'fill', 'color', 'select', 'layers']);
+    expect(minimalTools({}, 'draw')).toEqual(['brush', 'eraser', 'fill', 'color', 'select', 'transform', 'layers']);
     expect(minimalTools({}, 'animate')).toContain('onion');
     expect(minimalTools({}, 'time')).toBeNull();
   });

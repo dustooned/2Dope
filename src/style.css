@@ -6992,3 +6992,31 @@ body.minimal-space .corner-popup-head { min-height: 52px; margin: -12px -12px 0;
 }
 /* the on-strip (Onion skin off…) starts right of the bottom-left bubble */
 body.minimal-space .onstrip { left: 62px; }
+
+/* Interface styles that differ (2026-12-12): Simple is the short tool bar with names on the tools
+   and every part shown (no fold switches); Studio and Classic keep the full kit. */
+.bar-tray-scope { font-size: 12px; font-weight: 600; color: var(--accent, currentColor); }
+body.painting-no-folds .painting-folds > :not(.painting-brush-handle), body.painting-no-folds .painting-views > [aria-label='Edit workspace'] { display: none !important; }
+/* names sit under the icons, so the short bar still fits a tablet held upright (a phone on its
+   side keeps the icons only: the height is the canvas's) */
+@media (min-width: 600px) and (min-height: 500px) {
+  body.ui-simple:not(.ui-studio):not(.minimal-space) .stage:not([data-tool-dock=left]):not([data-tool-dock=right]) .bub-tools .bub:not(.bub-color) { width: 58px; height: 52px; min-height: 52px; padding: 4px 2px 3px; flex-direction: column; justify-content: center; gap: 2px; border-radius: var(--radius-md); font-size: 10.5px; line-height: 1.1; }
+  body.ui-simple:not(.ui-studio):not(.minimal-space) .stage:not([data-tool-dock=left]):not([data-tool-dock=right]) .bub-tools .bub:not(.bub-color) .lbl { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.ui-simple:not(.ui-studio):not(.minimal-space) .stage:not([data-tool-dock=left]):not([data-tool-dock=right]) .bub-tools .bub-color { width: 44px; height: 44px; align-self: center; }
+}
+/* Minimal: the mode button in the tool corner and its list */
+.corner-mini .corner-mode { color: var(--state-text, var(--accent)); box-shadow: inset 0 0 0 1.5px var(--state-line, var(--accent)); }
+.corner-modes { display: grid; gap: 2px; }
+.corner-modes button[aria-pressed=true] { background: var(--state-bg); color: var(--state-text); border-color: var(--state-line); }
+.corner-popup-modes { min-width: 168px; }
+/* a menu from the tool column opens beside it, never over it */
+body.minimal-space[data-minimal-tools$=left] .corner-space .corner-popup[data-corner=top-left] { left: calc(max(12px, env(safe-area-inset-left)) + 54px); top: 64px; }
+body.minimal-space[data-minimal-tools$=right] .corner-space .corner-popup[data-corner=top-right] { right: calc(max(12px, env(safe-area-inset-right)) + 54px); top: 64px; }
+body.minimal-space[data-minimal-tools=bottom-left] .corner-space .corner-popup[data-corner=bottom-left] { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
+body.minimal-space[data-minimal-tools=bottom-right] .corner-space .corner-popup[data-corner=bottom-right] { right: calc(max(12px, env(safe-area-inset-right)) + 54px); }
+/* Feather: a slim slider under the Select row */
+.feather-pop { position: absolute; z-index: 30; left: 50%; top: 72px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); box-shadow: 0 8px 24px #0005; animation: corner-arrive 160ms var(--ease-out) both; max-width: calc(100% - 16px); }
+.feather-pop[hidden] { display: none; }
+.feather-label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+.feather-label input { width: min(220px, 40vw); accent-color: var(--accent); }
+.feather-value { min-width: 42px; font-variant-numeric: tabular-nums; font-weight: 400; opacity: .8; }

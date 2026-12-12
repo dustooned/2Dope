@@ -34,6 +34,7 @@ import { MaskEditor } from './maskedit';
 import { insidePath, masksAt, MAX_MASKS, newShapeMask, nextMaskName, type MaskPath } from './core/shapemask';
 import { areaOutlines, pathOutlines } from './core/maskconvert';
 import { maskCoverage } from './view/shapemask';
+import { featherArea } from './fill/feather';
 import { brushMask, DEFAULT_FILL, fillFrom, leftoverHoles, polygonMask, prepareFill, type Area, type FillMap, type FillOptions } from './fill/fill';
 import { currentProfile, type Profile } from './core/device';
 import { editPoint, rippleComp, rippleExposures } from './core/ripple';
@@ -208,7 +209,9 @@ interface LiveStroke {
 }
 
 /** A temporary spatial selection and the drawing context it belongs to. */
-interface SpatialSel { project: Project; comp: string; layer: string; drawing: Drawing; frame: number; area: Area; points: [number, number][]; exact?: boolean }
+interface SpatialSel { project: Project; comp: string; layer: string; drawing: Drawing; frame: number; area: Area; points: [number, number][]; exact?: boolean;
+  /** Feathered: the hard selection it was softened from, and by how much (page px). */
+  base?: Area; feather?: number }
 
 interface AutoPaintStroke { color: string; selection: Uint8Array | null; mask: Drawing | null }
 
@@ -1371,6 +1374,45 @@ export class App {
   get canReselect(): boolean {
     const s = this.lastSpatial;
     return !!s && !this.spatialSelection && s.project === this.project && s.comp === this.project.comp.id && s.layer === this.project.activeLayer && s.frame === this.frame && s.drawing === this.drawing && !this.blankPage;
+  }
+
+  /** How soft the selection's edge is now (page px; 0 = hard). */
+  get selectionFeather(): number { return this.spatialSelection ? this.spatial?.feather ?? 0 : 0; }
+
+  /** Feather: soften the selection's edge by `px` (0 hardens it again). Fill, Delete, Copy, Cut
+   *  and moving it then fade at the edge. Opens its slider through `openFeather`. */
+  featherSelection(px: number): void {
+    const s = this.spatial;
+    if (!s || !this.spatialSelection || this.xf || this.strokeActive) return;
+    const base = s.base ?? s.area;
+    const area = featherArea(base, px, this.docW, this.docH);
+    s.area = area; s.exact = true;
+    if (area === base) { delete s.base; delete s.feather; } else { s.base = base; s.feather = Math.round(px); }
+    this.requestRender();
+    this.onToolChange();
+  }
+  openFeather: (() => void) | null = null;
+
+  /** The selection kept by Save selection: one per project, loadable on any drawing. */
+  private savedSel: { project: Project; area: Area; base?: Area; feather?: number; points: [number, number][] } | null = null;
+  get canLoadSelection(): boolean { return !!this.savedSel && this.savedSel.project === this.project && !this.blankPage && !this.xf; }
+  saveSelection(): void {
+    const s = this.spatial;
+    if (!s || !this.spatialSelection) return;
+    this.savedSel = { project: this.project, area: s.area, base: s.base, feather: s.feather, points: s.points.map(p => [p[0], p[1]]) };
+    this.onNotice?.('Selection saved. Load it on any drawing of this project (Select · More · Load selection).');
+    this.onToolChange();
+  }
+  /** Load the saved selection on this drawing (to edit the same region on another frame). */
+  loadSelection(): void {
+    const k = this.savedSel;
+    if (!k || !this.canLoadSelection || this.strokeActive) return;
+    if (this.spatialSelection) this.lastSpatial = this.spatial;
+    this.spatial = { project: this.project, comp: this.project.comp.id, layer: this.project.activeLayer, drawing: this.drawing, frame: this.frame,
+      area: k.area, points: k.points.map(p => [p[0], p[1]]), exact: true, ...(k.base ? { base: k.base, feather: k.feather } : {}) };
+    if (this.tool !== 'fill' || this.fillMode !== 'lasso') { this.setTool('fill'); this.setFillMode('lasso'); }
+    this.requestRender();
+    this.onToolChange();
   }
 
   /** Bring back the selection Deselect dropped. */
@@ -2590,7 +2632,11 @@ export class App {
     const rect = { x: a.x0, y: a.y0, w: a.x1 - a.x0 + 1, h: a.y1 - a.y0 + 1 };
     const img = canvas.getContext('2d')!.getImageData(rect.x, rect.y, rect.w, rect.h);
     for (let y = 0; y < rect.h; y++)
-      for (let x = 0; x < rect.w; x++) if (!a.mask[(rect.y + y) * this.docW + rect.x + x]) img.data[(y * rect.w + x) * 4 + 3] = 0;
+      for (let x = 0; x < rect.w; x++) {
+        const i = (rect.y + y) * this.docW + rect.x + x, o = (y * rect.w + x) * 4 + 3;
+        if (!a.mask[i]) img.data[o] = 0;
+        else if (a.soft) img.data[o] = Math.round(img.data[o]! * a.soft[i]! / 255);
+      }
     return img;
   }
 
@@ -2771,10 +2817,10 @@ export class App {
     const d = this.drawing;
     if (!this.residency.isReady(d)) { this.onNotice?.('This drawing is still loading. Try again in a moment.'); return; }
     const before = planeCanvas(d, 'fill').getContext('2d')!.getImageData(0, 0, this.docW, this.docH);
-    this.paintMask(d, area.mask, area, this.rgbOf(this.color), this.gradFor(area));
+    this.paintMask(d, area.mask, area, this.rgbOf(this.color), this.gradFor(area), area);
     this.touchFill(d);
     if (this.fillStyle !== 'solid') {
-      this.startGradEdit(d, area, before, area, this.defaultGrad(area), null, 'Gradient fill selected area');
+      this.startGradEdit(d, area, before, area, this.defaultGrad(area), area, 'Gradient fill selected area');
       return;
     }
     this.pushFill('Fill selected area', [this.fillEntry(d, before, area)]);
@@ -3449,11 +3495,13 @@ export class App {
 
   /** Paint mask pixels (inside `box`) in one colour on a drawing's fill plane; returns the changed box. */
   private paintMask(d: Drawing, mask: Uint8Array, box: Box4, rgb: number, grad: Grad | null = null, sel?: Area | null): void {
-    const selMask = sel !== undefined ? sel?.mask : this.fillG?.selection?.mask;
+    const selection = sel !== undefined ? sel : this.fillG?.selection;
+    const selMask = selection?.mask, soft = selection?.soft;
     const target = planeCanvas(d, 'fill');
     const tg = target.getContext('2d')!;
     const rect = { x: box.x0, y: box.y0, w: box.x1 - box.x0 + 1, h: box.y1 - box.y0 + 1 };
     const img = tg.getImageData(rect.x, rect.y, rect.w, rect.h);
+    const before = soft ? img.data.slice() : img.data;
     const [r, g, b] = [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255];
     const c2 = this.rgbOf(this.color2);
     const [r2, g2, b2] = [(c2 >> 16) & 255, (c2 >> 8) & 255, c2 & 255];
@@ -3472,7 +3520,13 @@ export class App {
           img.data[o + 1] = g;
           img.data[o + 2] = b;
         }
-        img.data[o + 3] = 255;
+        const w = soft ? soft[i]! / 255 : 1;
+        if (w < 1) {
+          // a feathered edge: the new colour goes over what was there at the edge's weight
+          const oldA = before[o + 3]! / 255, outA = w + oldA * (1 - w);
+          for (let k = 0; k < 3; k++) img.data[o + k] = outA > 0 ? (img.data[o + k]! * w + before[o + k]! * oldA * (1 - w)) / outA : 0;
+          img.data[o + 3] = Math.round(outA * 255);
+        } else img.data[o + 3] = 255;
       }
     }
     putPixels(target, rect, img);

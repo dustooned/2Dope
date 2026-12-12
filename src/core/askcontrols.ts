@@ -33,7 +33,7 @@ export function controlEntries(): ControlEntry[] {
     control('onion', 'Onion skin', 'See the drawings before and after faintly', 'ghost previous next drawing light table', 'the Onion button in the Draw, Animate or Timing tools (O)', '[data-ask="control:onion"]'),
     ...MODES.map((m): ControlEntry => control(`mode.${m.id}`, `${m.label} mode`, m.help, 'workspace screen switch', 'the mode buttons at the top', `[data-ask="workspace:${m.id}"]`)),
     pref('profiles.profile', 'Student profiles', 'Save and choose a whole setup', 'profile setup student class save settings', 'Profiles'),
-    pref('interface.level', 'Interface level', 'Focus, Simple or Full', 'layout simple full focus bars', 'Interface'),
+    pref('interface.level', 'Interface level', 'Minimal, Simple, Studio or Classic', 'layout minimal simple studio classic full focus bars', 'Interface'),
     pref('interface.autoHide', 'Auto-hide interface', 'Hide the controls while you draw', 'autohide hide disappear fullscreen clean screen toolbar', 'Interface'),
     pref('interface.tabFocus', 'Tab moves between controls', 'Use Tab to move through buttons instead of opening Quick Animate', 'keyboard tab focus accessibility screen reader navigate ada', 'Interface'),
     pref('display.textSize', 'Text size', 'Bigger text in menus, settings, the manual and Share', 'text size font bigger larger zoom low vision read magnify ada', 'Display'),

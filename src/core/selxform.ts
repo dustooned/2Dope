@@ -106,6 +106,8 @@ export function unionRect(a: Rect | null, b: Rect | null): Rect | null {
 export function transformRegion(
   src: Uint8ClampedArray, w: number, h: number, mask: Uint8Array, m: Mat, region: Rect,
   interpolation: Interpolation = 'bilinear', inverseSample?: InverseSample,
+  /** A feathered selection's weights (0-255): the edge lifts partly and partly stays. */
+  weight?: Uint8Array,
 ): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(region.w * region.h * 4);
   const inv = invert(m);
@@ -115,7 +117,7 @@ export function transformRegion(
     const i = py * w + px;
     if (!mask[i]) return 0;
     const o = i * 4;
-    const a = src[o + 3]! / 255;
+    const a = (src[o + 3]! / 255) * (weight ? weight[i]! / 255 : 1);
     return k === 3 ? a : (src[o + k]! / 255) * a;
   };
   for (let y = 0; y < region.h; y++) {
@@ -124,8 +126,9 @@ export function transformRegion(
       const si = (gy * w + gx) * 4;
       // what stays: unselected pixels, premultiplied
       let r = 0, g = 0, b = 0, a = 0;
-      if (!mask[gy * w + gx]) {
-        a = src[si + 3]! / 255;
+      const stay = !mask[gy * w + gx] ? 1 : weight ? 1 - weight[gy * w + gx]! / 255 : 0;
+      if (stay > 0) {
+        a = (src[si + 3]! / 255) * stay;
         r = (src[si]! / 255) * a; g = (src[si + 1]! / 255) * a; b = (src[si + 2]! / 255) * a;
       }
       const point = inverseSample?.(gx + 0.5, gy + 0.5);

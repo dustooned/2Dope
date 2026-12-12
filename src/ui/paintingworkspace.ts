@@ -107,8 +107,12 @@ export class PaintingWorkspaceUI {
     document.body.classList.toggle('painting-workspace', active);
     this.header.hidden = this.footer.hidden = !active;
     const essential = active && (this.app.transforming || !!this.app.adjusting || this.app.pointEditing || this.app.arrangingAssets || this.app.gradEditing || this.app.guideEdit || (this.app.tool === 'fill' && this.app.fillMode === 'lasso'));
+    // Simple shows every part: folding parts away is Studio's (and Classic's) job. Only the size
+    // and opacity rail can still fold there, for a short tablet screen.
+    const simple = this.app.interfaceLevel === 'simple' || this.app.interfaceLevel === 'clean';
+    document.body.classList.toggle('painting-no-folds', active && simple);
     for (const [key, handle] of this.handles) {
-      const folded = active && this.prefs[ws][key];
+      const folded = active && (!simple || key === 'brush') && this.prefs[ws][key];
       document.body.classList.toggle(`painting-${key}-folded`, folded);
       handle.hidden = !active; handle.disabled = key === 'options' && !!essential;
       const shown = !folded || (key === 'options' && !!essential);
