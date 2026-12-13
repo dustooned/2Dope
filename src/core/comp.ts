@@ -440,6 +440,19 @@ export function activeAt(l: Layer, compFrame: number, comps: ReadonlyMap<string,
   return l.visible && compFrame >= l.in && compFrame < layerEnd(l, comps, parentFps);
 }
 
+/**
+ * The layer to paint on while a caption layer is selected (paint on a caption's own layer would
+ * move and scale with it): the first paintable drawing layer showing at this frame, looking below
+ * the caption first, then above. Null when there is none.
+ */
+export function paintLayerForCaption(c: Comp, captionId: string, compFrame: number, comps: ReadonlyMap<string, Comp>): DrawingsLayer | null {
+  const at = c.layers.findIndex((l) => l.id === captionId);
+  for (const l of [...c.layers.slice(at + 1), ...c.layers.slice(0, Math.max(0, at))]) {
+    if (l.kind === 'drawings' && !l.caption && !l.title && !l.adjust && !l.guide && !l.notes && !l.locked && activeAt(l, compFrame, comps, c.fps)) return l;
+  }
+  return null;
+}
+
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 /**

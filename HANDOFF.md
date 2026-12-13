@@ -1,5 +1,21 @@
 # 2Dope maintenance handoff
 
+## Captions keep their own layer (2026-12-12, pushed)
+
+Report: scaling a new caption also scaled other drawing. Cause: the new caption layer stays
+selected, so later strokes and fills landed on it and followed its transform. `App.beginStroke` now
+calls `leaveCaptionLayer`: it switches to the drawing layer under the caption (else above, via
+`paintLayerForCaption` in `core/comp.ts`), or makes one under it, and says so in a notice. Also the
+Brush/Eraser/Vector button now leaves the Letter tool instead of opening the brush library.
+
+Checks: vitest 158 files, 1,267 passed, 1 skipped (new `core/captionlayer.test.ts`); build passed;
+in the Browser pane on 127.0.0.1:5217 a stroke after adding a caption went to the drawing layer,
+also after picking Brush while in Letter. Browser fixture suite not run.
+
+Gaps: paint already on a caption layer in saved projects stays there. Only strokes and fills
+(`beginStroke`) switch; paste, shapes and images into a selected caption layer were not checked.
+In Draw, the caption is hidden with the other layers once you are on the drawing layer (Others).
+
 ## Bloat cleanup (2026-12-12, pushed)
 
 Older handoff entries moved to `docs/archive/HANDOFF-history.md` (this file: 706 KB to about 23 KB);

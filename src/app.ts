@@ -42,7 +42,7 @@ import { editPoint, rippleComp, rippleExposures } from './core/ripple';
 import { SYMMETRY_NAMES } from './core/onstates';
 import { MAX_MARKERS, markerAt, rippleMarkers, withMarker, type Marker } from './core/markers';
 import { durationLabel, frameLabel, type FrameFormat } from './core/timecode';
-import { compLayer, compLength, drawingsLayer, frameContent, invert, newComp, opacityAt, partOf, PART_LABEL, vectorTweenAt, worldMatrix, type BlendMode, type Comp, type CompLayer, type DrawingsLayer, type Layer, type PartName } from './core/comp';
+import { compLayer, compLength, drawingsLayer, frameContent, invert, newComp, opacityAt, paintLayerForCaption, partOf, PART_LABEL, vectorTweenAt, worldMatrix, type BlendMode, type Comp, type CompLayer, type DrawingsLayer, type Layer, type PartName } from './core/comp';
 import { tweenStrokes } from './core/vectortween';
 import { LetterTool } from './lettertool';
 import { captionValue, MAX_CAPTION_CHARS, type BalloonStyle, type CaptionKey, type CaptionSpec, type CaptionTrack } from './lettering/spec';
@@ -6708,10 +6708,37 @@ export class App {
     return false;
   }
 
+  /** Paint never goes on a caption's layer: switch to the art layer, or make one under the caption. */
+  private leaveCaptionLayer(): void {
+    if (this.project.isPlaceholder || this.editingMask || (this.guideEdit && this.guide.mode !== 'off')) return;
+    const caption = this.project.layer;
+    if (caption.kind !== 'drawings' || !caption.caption) return;
+    const comp = this.project.comp;
+    let target = paintLayerForCaption(comp, caption.id, this.frame, this.project.comps);
+    if (!target) {
+      const drawing = this.project.newDrawing(), id = this.project.newId('L');
+      const made = drawingsLayer(id, `Drawing ${id.slice(1)}`, [{ drawing: drawing.id, length: Math.max(1, comp.fps) }], this.project.width, this.project.height, comp.width, comp.height);
+      made.start = made.in = this.frame;
+      if (!this.editor.edit('Add drawing layer', (c) => { c.layers.splice(c.layers.findIndex((l) => l.id === caption.id) + 1, 0, made); })) {
+        this.project.drawings.delete(drawing.id);
+        return;
+      }
+      target = made;
+    }
+    this.focusLayer(target.id);
+    this.editor.select(target.id);
+    this.blankPage = false;
+    this.onCompChanged();
+    this.onFrameChange();
+    this.requestRender();
+    this.onNotice?.(`Drawing on “${target.name}”. A caption keeps its own layer.`);
+  }
+
   private beginStroke(e: PointerEvent): void {
     if (this.titlePaintBlocked(true)) return;
     if (this.gradEdit) this.applyGradEdit();
     this.pausePlayback();
+    this.leaveCaptionLayer();
     if (!this.project.isPlaceholder && this.project.layer.locked) {
       this.onNotice?.(`“${this.project.layer.name}” is locked. Unlock it in Layers to draw on it.`);
       return;

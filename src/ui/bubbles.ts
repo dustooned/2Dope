@@ -603,7 +603,7 @@ export class Bubbles {
       case 'adjust': if (!a.adjusting) a.beginAdjust('hsb'); break;
       case 'transform': a.toggleDrawTransform(); break;
       case 'brush': case 'pen': case 'eraser':
-        if (a.tool === k && !arranging && !transforming && !(k === 'brush' && a.smudging)) this.hooks.brushLibrary(b);
+        if (a.tool === k && !a.lettering && !arranging && !transforming && !(k === 'brush' && a.smudging)) this.hooks.brushLibrary(b);
         else { a.setTool(k as Tool); if (k === 'brush') a.setSmudging(false); }
         break;
       case 'smudge':
