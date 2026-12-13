@@ -1,6 +1,44 @@
 # 2Dope maintenance handoff
 
-## Interface styles that differ, Transform pointer, Minimal mode button, Feather and Save/Load selection (2026-12-12, pushed)
+## Feather in painting and Adjustments, saved selection in the file, phone tool row (2026-12-12, pushed)
+
+- Feather now reaches painting: a feathered selection's weights (`Area.soft`) are passed as the
+  stroke clip, so the raster engine, smudge and vector clipping use them. A stroke clip reads
+  1 as "wholly selected" and 2-255 as an edge weight (`brush/clip.ts` `maskCanvas`;
+  `featherArea` drops weights under 2 so 1 never means a faint edge). `core/vectorclip.ts` and
+  `core/vectorstyle.ts` treat any non-zero clip as inside (vector lines clip at the feather's
+  outer edge, not softened). Adjustments: `keepOutside` takes the soft weights and keeps only
+  that share of the change at the edge.
+- Save selection is stored with the project: `Project.savedSelection` / `ProjectFile.savedSelection`
+  (new `core/savedselection.ts`): the hard outline as run lengths inside its box, the feather and
+  the outline points; the feather is recomputed on load. Validated against the canvas on read
+  (`readSavedSelection`), dropped when artwork is resized, additive (no schema bump). Selections
+  over 200,000 runs stay for the session only (the notice says so). Save marks autosave dirty.
+- Phone tool row (`Bubbles.placePaintingRows`): under 600 px wide, when the Draw/Animate tool row
+  would scroll beside the asset buttons it gets its own line under them (`tools-own-row`) and, if
+  still too long, packs edge to edge without separators (`tools-tight`); buttons stay 44 px. Draw's
+  eight tools fit at 375/390 px; Animate's nine still scroll by one; 320 px scrolls.
+- Effects panel: in a short window that is not a phone or touch tablet (max-height 480, wider
+  than 760 without a coarse pointer, or wider than 1024) it starts at the top and uses the full
+  height. This was the cause of the old `motionfinish-responsive` failure at 812×375 headless.
+- `tests/shareexport.html`: Escape now goes to the Share panel (where focus is in the app) and the
+  test waits for Share to close; this was the old 3/1 failure, a test bug.
+
+Checks: vitest 257 files, 2,108 passed, 2 skipped (new savedselection 2, keepOutside soft edge,
+io saved-selection round trip); build passed; `git diff --check` clean. Full browser suite
+(headless): 140 of 142; spritesheet and studiotag failed in the full run (as in the previous full
+run) and pass alone (10/10, 4/4), so they look order- or load-sensitive, not investigated. New or
+changed checks: selectionpaint 61 (brush fades at a feathered edge; saved selection reloads from
+the project file), workspacelayout-responsive 90 (phone tool row), touchspaces-responsive 28,
+shareexport 4/4, motionfinish-responsive 66/66. In the Browser pane: phone 375×812 Draw shows all
+eight tools on their own row; tablet 768×1024 unchanged.
+
+Gaps: no real iPad or pen test. Animate's nine short-bar tools still scroll by one button on a
+375 px phone, and every short bar scrolls at 320 px. Vector lines are clipped, not faded, at a
+feathered edge.
+
+
+## Interface styles that differ, Transform pointer, Minimal mode button, Feather and Save/Load selection (2026-12-12, pushed in f4c3522)
 
 Request: fix the open UI items from the afac30e audit: Simple and Studio near-identical, no mode
 switch in Minimal, three overlapping hiding systems, tablet spacing, and the selection gaps against
@@ -60,10 +98,9 @@ app (127.0.0.1:5217): Simple, Studio and Minimal at 1024×768, 768×1024 and 375
 button and Timing menu; Transform from the short bar with its options row; feathered fill and
 Save/Load across drawings.
 
-Gaps: no real iPad or pen test. Feather does not soften brush strokes or Adjustments inside a
-selection (Fill, including its gradient edit step, does). The saved selection is not
-stored in the project file. Simple's tool bar on a phone still scrolls when the asset buttons
-take the row's right side.
+Gaps (at the time; the three below were addressed in the next section): no real iPad or pen test.
+Feather did not soften brush strokes or Adjustments inside a selection. The saved selection was
+not stored in the project file. Simple's tool bar on a phone scrolled beside the asset buttons.
 
 ## Minimal is lighter and works everywhere (2026-12-12, pushed in afac30e)
 

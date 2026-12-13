@@ -28,7 +28,8 @@ export function featherArea(base: Area, px: number, w: number, h: number): Area 
   let bx0 = w, by0 = h, bx1 = -1, by1 = -1;
   for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
     const v = Math.round(a[y * rw + x]! * 255);
-    if (v < 1) continue;
+    // weights start at 2: a stroke clip reads 1 as "wholly selected" (an unfeathered mask)
+    if (v < 2) continue;
     const i = (y0 + y) * w + x0 + x;
     soft[i] = v; mask[i] = 1;
     const gx = x0 + x, gy = y0 + y;

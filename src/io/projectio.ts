@@ -70,6 +70,7 @@ export function captureProject(project: Project, opt: CaptureOptions = { mode: '
     name: project.name,
     purpose: project.purpose,
     projectInterface: project.projectInterface ? structuredClone(project.projectInterface) : undefined,
+    savedSelection: project.savedSelection ? structuredClone(project.savedSelection) : undefined,
     created: project.created,
     fps: project.comps.get(main)?.fps ?? 12,
     width: project.width,
@@ -160,6 +161,7 @@ export function captureProject(project: Project, opt: CaptureOptions = { mode: '
         savedBy: APP_VERSION,
         name: base.name,
         ...(base.projectInterface ? { projectInterface: base.projectInterface } : {}),
+        ...(base.savedSelection ? { savedSelection: base.savedSelection } : {}),
         ...(base.characterGuides ? { characterGuides: base.characterGuides } : {}),
         ...(base.assignment ? { assignment: base.assignment } : {}),
         ...(base.purpose ? { purpose: base.purpose } : {}),
@@ -204,6 +206,7 @@ export function loadProjectFile(file: ProjectFile): Loaded {
   project.name = file.name;
   project.purpose = file.purpose;
   project.projectInterface = file.projectInterface ? structuredClone(file.projectInterface) : undefined;
+  project.savedSelection = file.savedSelection ? structuredClone(file.savedSelection) : undefined;
   project.characterGuides = file.characterGuides ? structuredClone(file.characterGuides) : undefined;
   project.assignment = file.assignment ? structuredClone(file.assignment) : undefined;
   project.created = file.created;

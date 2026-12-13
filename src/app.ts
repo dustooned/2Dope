@@ -35,6 +35,7 @@ import { insidePath, masksAt, MAX_MASKS, newShapeMask, nextMaskName, type MaskPa
 import { areaOutlines, pathOutlines } from './core/maskconvert';
 import { maskCoverage } from './view/shapemask';
 import { featherArea } from './fill/feather';
+import { decodeSelection, encodeSelection, type SavedSelection } from './core/savedselection';
 import { brushMask, DEFAULT_FILL, fillFrom, leftoverHoles, polygonMask, prepareFill, type Area, type FillMap, type FillOptions } from './fill/fill';
 import { currentProfile, type Profile } from './core/device';
 import { editPoint, rippleComp, rippleExposures } from './core/ripple';
@@ -1393,19 +1394,33 @@ export class App {
   }
   openFeather: (() => void) | null = null;
 
-  /** The selection kept by Save selection: one per project, loadable on any drawing. */
-  private savedSel: { project: Project; area: Area; base?: Area; feather?: number; points: [number, number][] } | null = null;
-  get canLoadSelection(): boolean { return !!this.savedSel && this.savedSel.project === this.project && !this.blankPage && !this.xf; }
+  /** The selection kept by Save selection: one per project, loadable on any drawing. It is saved
+   * with the project (`project.savedSelection`); this is the decoded copy. */
+  private savedSel: { project: Project; from?: SavedSelection; area: Area; base?: Area; feather?: number; points: [number, number][] } | null = null;
+  private savedSelection(): App['savedSel'] {
+    const p = this.project, k = this.savedSel;
+    if (k && k.project === p && (!p.savedSelection || k.from === p.savedSelection)) return k;
+    const f = p.savedSelection, base = f && decodeSelection(f, this.docW, this.docH);
+    if (!f || !base) return k && k.project === p ? k : null;
+    const area = f.feather ? featherArea(base, f.feather, this.docW, this.docH) : base;
+    return this.savedSel = { project: p, from: f, area, ...(f.feather ? { base, feather: f.feather } : {}), points: f.points.map(q => [q[0], q[1]]) };
+  }
+  get canLoadSelection(): boolean { return !!this.savedSelection() && !this.blankPage && !this.xf; }
   saveSelection(): void {
     const s = this.spatial;
     if (!s || !this.spatialSelection) return;
-    this.savedSel = { project: this.project, area: s.area, base: s.base, feather: s.feather, points: s.points.map(p => [p[0], p[1]]) };
-    this.onNotice?.('Selection saved. Load it on any drawing of this project (Select · More · Load selection).');
+    const points = s.points.map(p => [p[0], p[1]] as [number, number]);
+    const from = encodeSelection(s.base ?? s.area, this.docW, s.feather ?? 0, points) ?? undefined;
+    this.project.savedSelection = from;
+    this.savedSel = { project: this.project, from, area: s.area, base: s.base, feather: s.feather, points };
+    this.onNotice?.(from ? 'Selection saved with the project. Load it on any drawing (Select · More · Load selection).'
+      : 'Selection saved until you close the project (it is too detailed to keep in the file). Load it on any drawing (Select · More · Load selection).');
+    this.onDocChanged();
     this.onToolChange();
   }
   /** Load the saved selection on this drawing (to edit the same region on another frame). */
   loadSelection(): void {
-    const k = this.savedSel;
+    const k = this.savedSelection();
     if (!k || !this.canLoadSelection || this.strokeActive) return;
     if (this.spatialSelection) this.lastSpatial = this.spatial;
     this.spatial = { project: this.project, comp: this.project.comp.id, layer: this.project.activeLayer, drawing: this.drawing, frame: this.frame,
@@ -1941,7 +1956,7 @@ export class App {
     const dab = this.smudge?.dab ?? document.createElement('canvas');
     // a selection is a stencil for smudging too (fixed at pen-down)
     const sel = this.spatialSelection;
-    const clip = sel ? (this.smudgeClip = maskCanvas(sel.mask, this.docW, this.docH, this.smudgeClip ?? undefined)) : null;
+    const clip = sel ? (this.smudgeClip = maskCanvas(sel.soft ?? sel.mask, this.docW, this.docH, this.smudgeClip ?? undefined)) : null;
     this.smudge = { id: e.pointerId, d, canvas, before: canvas.getContext('2d')!.getImageData(0, 0, this.docW, this.docH), last: { x: p.x, y: p.y }, box: { x0: p.x, y0: p.y, x1: p.x, y1: p.y }, dab, clip };
     this.onStrokeState(true);
   }
@@ -2878,6 +2893,8 @@ export class App {
     kind: 'hsb' | 'blur'; d: Drawing; rect: Rect | null; planes: { c: HTMLCanvasElement; before: ImageData }[]; vectors: StrokeRecord[]; hsb: HSB; blur: number;
     /** The selection it is limited to (a copy), or null for the whole drawing. */
     mask: Uint8Array | null;
+    /** A feathered selection's weights: the edge changes partly. */
+    soft?: Uint8Array;
     /** The vector lines, split on the selection edge; only parts inside change colour. */
     parts: { rec: StrokeRecord; inside: boolean }[];
   } | null = null;
@@ -2942,7 +2959,8 @@ export class App {
     }
     void this.residency.pin(d);
     const planes = rect ? [d.line, d.fill].filter((c): c is HTMLCanvasElement => !!c).map((c) => ({ c, before: c.getContext('2d')!.getImageData(rect.x, rect.y, rect.w, rect.h) })) : [];
-    this.adjusting = { kind, d, rect, planes, vectors: d.vectors, hsb: { ...NO_HSB }, blur: 0, mask, parts };
+    const soft = this.spatialSelection?.soft;
+    this.adjusting = { kind, d, rect, planes, vectors: d.vectors, hsb: { ...NO_HSB }, blur: 0, mask, parts, ...(soft ? { soft: soft.slice() } : {}) };
     this.onToolChange();
   }
 
@@ -2965,7 +2983,7 @@ export class App {
       const out = new ImageData(p.before.width, p.before.height);
       if (a.kind === 'hsb') applyHSB(p.before.data, out.data, a.hsb);
       else applyBlur(p.before.data, out.data, p.before.width, p.before.height, a.blur);
-      if (a.mask) keepOutside(out.data, p.before.data, a.mask, this.docW, a.rect!);
+      if (a.mask) keepOutside(out.data, p.before.data, a.mask, this.docW, a.rect!, a.soft);
       p.c.getContext('2d')!.putImageData(out, a.rect!.x, a.rect!.y);
     }
     if (a.kind === 'hsb') a.d.vectors = isNoHSB(a.hsb) ? a.vectors : a.parts.map((p) => (p.inside ? { ...p.rec, color: adjustHex(p.rec.color, a.hsb) } : p.rec));
@@ -6756,7 +6774,9 @@ export class App {
     const canvas = planeCanvas(drawing, plane);
     this.raster.bind(canvas);
     // a selection is a stencil for the artwork; a layer mask is painted whole
-    const clip = this.editingMask ? null : this.spatialSelection?.mask.slice() ?? null;
+    // a feathered selection clips by its weights (2-255 at the edge, see brush/clip.ts)
+    const sel = this.editingMask ? null : this.spatialSelection;
+    const clip = sel ? (sel.soft ?? sel.mask).slice() : null;
     const record: StrokeRecord = {
       id: newStrokeId(),
       tool,

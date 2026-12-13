@@ -42,7 +42,9 @@
       (await until(() => doc.querySelector('.share-go:not([disabled])'), 'GIF could not be made: ' + doc.querySelector('.share-status')?.textContent)).click();
       const save = await until(() => doc.querySelector('.share-save'), 'no GIF to save', 60000);
       const b = new Uint8Array(await (await fetch(save.href)).arrayBuffer());
-      doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(600);
+      // Escape goes where a person's focus is: inside Share (it listens on its own panel)
+      doc.querySelector('.share:not([hidden])').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await until(() => !doc.querySelector('.share:not([hidden])'), 'Escape did not close Share'); await wait(300);
       return { open, size: [b[6] | (b[7] << 8), b[8] | (b[9] << 8)] };
     };
     const solo = await exportGif();

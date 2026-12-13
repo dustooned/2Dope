@@ -11,7 +11,7 @@ import { selectionClip, vectorBounds, type VectorClip } from './vectorstyle';
 /** Is this point's pixel selected? Off the page is never selected. */
 function selected(mask: Uint8Array, width: number, height: number, x: number, y: number): boolean {
   const px = Math.floor(x), py = Math.floor(y);
-  return px >= 0 && py >= 0 && px < width && py < height && mask[py * width + px] === 1;
+  return px >= 0 && py >= 0 && px < width && py < height && mask[py * width + px]! > 0; // a feathered clip (2-255) counts as selected
 }
 
 /**

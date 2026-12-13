@@ -1,6 +1,7 @@
 import { readVideo, VIDEO_MAX_SECONDS, VIDEO_PATH, type VideoSpec } from '../core/video';
 import { readProjectInterface, type ProjectInterface } from '../core/projectinterface';
 import { readCharacterGuides } from '../core/characterguides';
+import { readSavedSelection } from '../core/savedselection';
 import { readAssignment } from '../core/assignment';
 import { readPurpose, type ProjectPurpose } from '../core/projectstarter';
 import { migrateStoryComp } from '../core/story';
@@ -252,6 +253,8 @@ export interface ProjectFile {
   characterGuides?: import('../core/characterguides').CharacterGuides;
   /** Optional starting category; older readers may omit these export suggestions. */
   projectInterface?: ProjectInterface;
+  /** Save selection's outline and feather (optional; older readers ignore it). */
+  savedSelection?: import('../core/savedselection').SavedSelection;
   purpose?: ProjectPurpose;
   sounds?: Record<string, { name: string; path: string; duration: number }>;
   /** Fonts embedded for captions (format 10). */
@@ -881,6 +884,7 @@ export function validateProjectFile(rawIn: unknown): ProjectFile {
     savedBy: typeof raw.savedBy === 'string' ? raw.savedBy.slice(0, 80) : 'unknown',
     name: typeof raw.name === 'string' ? raw.name.slice(0, 120) : 'Untitled',
     ...(readProjectInterface(raw.projectInterface) ? { projectInterface: readProjectInterface(raw.projectInterface) } : {}),
+    ...(readSavedSelection(raw.savedSelection, width, height) ? { savedSelection: readSavedSelection(raw.savedSelection, width, height) } : {}),
     ...(readPurpose(raw.purpose) ? { purpose: readPurpose(raw.purpose) } : {}),
     ...(readCharacterGuides(raw.characterGuides) ? { characterGuides: readCharacterGuides(raw.characterGuides) } : {}),
     ...(readAssignment(raw.assignment) ? { assignment: readAssignment(raw.assignment) } : {}),

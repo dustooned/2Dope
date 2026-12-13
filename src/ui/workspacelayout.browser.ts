@@ -79,6 +79,17 @@ try {
   check('Storage failure leaves the draft open and live/profile preferences unchanged', !!dialog() && !app.workspaceLayouts.draw.tools.includes('reference') && !JSON.parse(localStorage.getItem(STUDENT_PROFILES_KEY)!).profiles[0].setup.workspaces.draw.tools.includes('reference')); click('Cancel');
   const portable = await captureProject(app.project).settle();
   check('Workspace changes preserve artwork, History and portable project content', app.project === project && app.frame === frame && app.history.peekUndo() === history && docs === 0 && !JSON.stringify(portable.file).includes('Workspace test') && !('workspaces' in portable.file));
+  if (innerWidth < 600) {
+    // a phone: Simple's short Draw bar gets its own line under the asset buttons, every tool in view
+    dialog()?.close(); bubbles.setLevel('simple', false); app.setWorkspace('draw'); refresh(); for (let i = 0; i < 5; i++) await settle();
+    const t = stage.querySelector<HTMLElement>('.bub-tools')!, h = stage.querySelector<HTMLElement>('.painting-header')!, tools = [...t.querySelectorAll<HTMLButtonElement>('button')];
+    const inView = (b: HTMLElement) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + .5 && r.right <= t.getBoundingClientRect().right + .5; };
+    check('A phone gives the short Draw bar its own line under the asset buttons, every tool in view at 44 px',
+      (h.offsetParent === null || t.getBoundingClientRect().top >= h.getBoundingClientRect().bottom) && tools.every(b => b.getBoundingClientRect().width >= 44)
+      // eight 44 px tools need 360 px: a 320 px phone scrolls the row
+      && (innerWidth < 370 || (t.scrollWidth <= t.clientWidth + 1 && tools.every(inView))));
+    bubbles.setLevel('studio', false);
+  }
 } catch (e) { check(e instanceof Error ? e.stack ?? e.message : String(e), false); }
 finally { quick.close(false); dialog()?.close(); dialog()?.remove(); keys.forEach((k, i) => { if (saved[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, saved[i]!); }); }
 document.querySelector('#summary')!.textContent = `${passed} passed, ${failed} failed · mode-first workspaces · ${innerWidth}×${innerHeight}`;

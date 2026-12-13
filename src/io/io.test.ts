@@ -248,6 +248,13 @@ describe('project schema', () => {
     expect(validateProjectFile(sample()).drawings.d2!.role).toBeUndefined();
   });
 
+  it('keeps a saved selection that fits the canvas and drops one that does not', () => {
+    const sel = { x0: 10, y0: 20, x1: 12, y1: 21, runs: [1, 4, 1], feather: 8, points: [[10, 20], [12, 21]] as [number, number][] };
+    const p = { ...sample(), savedSelection: sel };
+    expect(parseProjectFile(stringifyProjectFile(validateProjectFile(p))).savedSelection).toEqual(sel);
+    expect(validateProjectFile({ ...sample(), savedSelection: { ...sel, x1: 5000 } }).savedSelection).toBeUndefined();
+  });
+
   it('keeps exposure notes (trimmed, capped) and drops empty ones', () => {
     const p = sample();
     ex(p)[0]!.note = '  walks in  ';

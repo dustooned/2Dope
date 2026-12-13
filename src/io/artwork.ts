@@ -139,6 +139,7 @@ export async function resizeArtwork(bundle: ArtworkPackage, width: number, heigh
   if (blocked) throw new Error(`This artwork uses a ${from.width}×${from.height} canvas and ${blocked}. Open it as a project to keep its original size.`);
   const scale = mode === 'fit' ? Math.min(width/from.width,height/from.height) : 1;
   const dx = Math.round((width - from.width*scale) / 2), dy = Math.round((height - from.height*scale) / 2);
+  delete file.savedSelection; // its pixels belong to the old canvas size
   if(file.characterGuides){const c=file.characterGuides.canvas ?? {width:from.width,height:from.height,scale:1,x:0,y:0};file.characterGuides.canvas={...c,scale:c.scale*scale,x:c.x*scale+dx,y:c.y*scale+dy};}
   const shift = (prop: { value: unknown; keys?: { v: unknown }[] } | undefined) => {
     if (!prop) return;

@@ -14,7 +14,7 @@ export function anySelected(mask: Uint8Array, width: number, rect: { x: number; 
   return false;
 }
 
-/** 1-bit alpha canvas of a document mask (255 inside, 0 outside). Reused per stroke. */
+/** Alpha canvas of a document mask: 1 is wholly inside (255), 2-255 a feathered edge's weight, 0 outside. Reused per stroke. */
 export function maskCanvas(mask: Uint8Array, width: number, height: number, into?: HTMLCanvasElement): HTMLCanvasElement {
   const c = into ?? document.createElement('canvas');
   if (c.width !== width || c.height !== height) {
@@ -24,7 +24,7 @@ export function maskCanvas(mask: Uint8Array, width: number, height: number, into
   const g = c.getContext('2d')!;
   const img = g.createImageData(width, height);
   const px = img.data;
-  for (let i = 0, n = Math.min(mask.length, width * height); i < n; i++) if (mask[i]) px[i * 4 + 3] = 255;
+  for (let i = 0, n = Math.min(mask.length, width * height); i < n; i++) { const v = mask[i]!; if (v) px[i * 4 + 3] = v === 1 ? 255 : v; }
   g.putImageData(img, 0, 0);
   return c;
 }

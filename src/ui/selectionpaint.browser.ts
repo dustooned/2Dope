@@ -1,6 +1,8 @@
 /** A selection as a painting stencil: the real App and Bubbles, an in-memory project, no library/autosave. */
 import { App } from '../app';
 import { Project } from '../core/project';
+import { captureProject, loadProjectFile } from '../io/projectio';
+import { parseProjectFile, stringifyProjectFile } from '../io/schema';
 import { Bubbles } from './bubbles';
 
 // device preferences this page changes, put back exactly as they were at the end
@@ -371,6 +373,11 @@ try {
   app.fillSelectedArea(); await settle();
   const fa = (x: number) => px(app.drawing.fill!, x, 64)[3]!;
   check('Feather softens the selection edge for Fill', app.selectionFeather === 12 && fa(64) === 255 && fa(40) > 20 && fa(40) < 235 && fa(34) > 0 && fa(20) === 0, [fa(20), fa(34), fa(40), fa(64)]);
+  // a brush stroke across the feathered edge fades there too
+  app.featherSelection(12); brush(); stroke(across(64)); await settle();
+  const la = (x: number) => px(app.drawing.line, x, 64)[3]!;
+  check('A brush stroke fades at a feathered edge', la(64) > 240 && la(40) > 20 && la(40) < 235 && la(20) === 0, [la(20), la(40), la(64)]);
+  app.setTool('fill'); app.setFillMode('lasso');
   check('Feather 0 makes the edge hard again', (app.featherSelection(0), app.selectionFeather === 0 && !app.insideSelection(37, 64) && app.insideSelection(41, 64)));
   // Save, then load on another drawing: the same region, with its feather
   app.featherSelection(6);
@@ -380,6 +387,13 @@ try {
   const can = app.canLoadSelection, other = app.drawing !== first;
   app.loadSelection(); await settle();
   check('Load selection brings the saved region to another drawing', can && other && !!app.spatialSelection && app.insideSelection(64, 64) && !app.insideSelection(10, 10) && app.selectionFeather === 6, { can, other, f: app.selectionFeather });
+  // the saved selection travels in the project file: reopen it and load again
+  app.clearSpatialSelection();
+  const { file } = await captureProject(app.project, { mode: 'archive' }).settle();
+  app.loadProject(loadProjectFile(parseProjectFile(stringifyProjectFile(file))).project); await settle();
+  const reopened = app.canLoadSelection;
+  app.loadSelection(); await settle();
+  check('A saved selection is kept in the project file and loads after reopening', reopened && app.insideSelection(64, 64) && !app.insideSelection(10, 10) && app.selectionFeather === 6, { reopened, f: app.selectionFeather });
 } catch (e) {
   check(String(e), false);
 } finally {

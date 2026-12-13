@@ -67,4 +67,11 @@ describe('keepOutside', () => {
     const block = (x: number, y: number) => out[(y * 2 + x) * 4];
     expect([block(0, 0), block(1, 0), block(0, 1), block(1, 1)]).toEqual([10, 10, 10, 200]);
   });
+
+  it('keeps only a feathered edge pixel\'s share of the change', () => {
+    const mask = new Uint8Array(4).fill(1), soft = new Uint8Array([255, 128, 2, 0]);
+    const before = new Uint8ClampedArray(16).fill(0), out = new Uint8ClampedArray(16).fill(200);
+    keepOutside(out, before, mask, 4, { x: 0, y: 0, w: 4, h: 1 }, soft);
+    expect([out[0], out[4], out[8]]).toEqual([200, 100, 2]);
+  });
 });

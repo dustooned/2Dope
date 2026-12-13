@@ -129,7 +129,7 @@ export function insideVectorClips(rec:StrokeRecord,x:number,y:number):boolean {
 /** Existing whole-path selection, extended to a clipped mark whose entire restriction is
  * selected. Its hidden centreline may legitimately extend beyond the active stencil. */
 export function vectorSelected(rec:StrokeRecord,mask:Uint8Array,w:number,h:number):boolean {
-  const inside=(x:number,y:number)=>{const px=Math.floor(x),py=Math.floor(y);return px>=0 && py>=0 && px<w && py<h && mask[py*w+px]===1;};
+  const inside=(x:number,y:number)=>{const px=Math.floor(x),py=Math.floor(y);return px>=0 && py>=0 && px<w && py<h && mask[py*w+px]!>0;};
   if(!rec.points.length)return false;
   if(rec.points.every(p=>inside(p.x,p.y)))return true;
   return (rec.clips ?? []).some(clip=>{

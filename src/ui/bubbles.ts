@@ -270,14 +270,23 @@ export class Bubbles {
     const top = compact ? 8 : Math.round(this.modes.getBoundingClientRect().bottom - s.top + 4);
     this.stage.style.setProperty('--mode-top', '8px');
     this.stage.style.setProperty('--ph-top', `${top}px`);
-    this.stage.style.setProperty('--pt-top', `${top}px`);
     const shown = !!header && !header.hidden && header.offsetParent !== null;
     const natural = header ? [...header.children].filter((e): e is HTMLElement => e instanceof HTMLElement && !e.hidden).reduce((sum, e) => sum + e.getBoundingClientRect().width + 6, 6) : 0;
     const width = shown ? Math.min(natural, Math.max(100, s.width * (compact ? .25 : .45))) : 0;
     this.stage.style.setProperty('--asset-header-width', `${Math.round(width)}px`);
     this.stage.style.setProperty('--ph-left', `${Math.round(s.width - width - (compact ? 60 : 8))}px`);
-    this.stage.style.setProperty('--pt-left', `${compact ? Math.round(this.modes.getBoundingClientRect().right - s.left + 8) : 8}px`);
-    this.stage.style.setProperty('--tool-row-right', `${Math.round(compact ? width + 68 : width ? width + 16 : 8)}px`);
+    // a tool row that would scroll beside the asset buttons (a phone) gets its own row under them
+    // (and, if it still would, packs its buttons edge to edge: each stays 44 px to tap; nine
+    // Animate tools still scroll by one on a 375 px phone)
+    const kids = [...this.tools.children] as HTMLElement[], seps = kids.filter(e => e.classList.contains('bub-sep')).length;
+    const tight = kids.filter(e => !e.classList.contains('bub-sep')).reduce((sum, e) => sum + e.getBoundingClientRect().width, 8);
+    const roomy = tight + seps * 5 + (kids.length - 1) * 4;
+    const drop = !compact && shown && this.stage.dataset.toolDock === 'top' && roomy > s.width - width - 24 && s.width < 600;
+    this.tools.classList.toggle('tools-own-row', drop);
+    this.tools.classList.toggle('tools-tight', drop && roomy > s.width - 12);
+    this.stage.style.setProperty('--pt-left', `${compact ? Math.round(this.modes.getBoundingClientRect().right - s.left + 8) : drop ? 6 : 8}px`);
+    this.stage.style.setProperty('--pt-top', `${drop ? Math.round(top + header.offsetHeight + 6) : top}px`);
+    this.stage.style.setProperty('--tool-row-right', `${Math.round(drop ? 6 : compact ? width + 68 : width ? width + 16 : 8)}px`);
     this.stage.style.setProperty('--dock-top', `${Math.round(top + (shown ? header.offsetHeight : 44) + 6)}px`);
   }
 

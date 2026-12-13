@@ -154,12 +154,18 @@ export function applyBlur(src: Uint8ClampedArray, dst: Uint8ClampedArray, w: num
 /**
  * Limit an adjusted block to a selection: pixels of `out` whose document pixel is not selected
  * (mask 1 = selected) go back to `before`. `rect` places the block in a document `width` wide.
+ * With `soft` (a feathered selection's weights, 0-255), the edge keeps only its share of the change.
  */
-export function keepOutside(out: Uint8ClampedArray, before: Uint8ClampedArray, mask: Uint8Array, width: number, rect: { x: number; y: number; w: number; h: number }): void {
+export function keepOutside(out: Uint8ClampedArray, before: Uint8ClampedArray, mask: Uint8Array, width: number, rect: { x: number; y: number; w: number; h: number }, soft?: Uint8Array): void {
   for (let y = 0; y < rect.h; y++)
     for (let x = 0; x < rect.w; x++) {
-      if (mask[(rect.y + y) * width + rect.x + x] === 1) continue;
+      const at = (rect.y + y) * width + rect.x + x;
       const i = (y * rect.w + x) * 4;
+      if (mask[at] === 1) {
+        const w = soft ? soft[at]! / 255 : 1;
+        if (w < 1) for (let k = 0; k < 4; k++) out[i + k] = before[i + k]! + (out[i + k]! - before[i + k]!) * w;
+        continue;
+      }
       out[i] = before[i]!;
       out[i + 1] = before[i + 1]!;
       out[i + 2] = before[i + 2]!;

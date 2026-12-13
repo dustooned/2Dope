@@ -7020,3 +7020,14 @@ body.minimal-space[data-minimal-tools=bottom-right] .corner-space .corner-popup[
 .feather-label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
 .feather-label input { width: min(220px, 40vw); accent-color: var(--accent); }
 .feather-value { min-width: 42px; font-variant-numeric: tabular-nums; font-weight: 400; opacity: .8; }
+
+/* a phone: the Draw/Animate tool row takes its own line under the asset buttons; when it still
+   would scroll, the buttons sit edge to edge (each keeps its 44 px) */
+body.painting-workspace .bub-tools.tools-tight { gap: 0; }
+body.painting-workspace .bub-tools.tools-tight > .bub-sep { display: none; }
+
+/* a short window that is not a phone or touch tablet (a laptop browser made short): the floating
+   Effects panel uses the full height, so its effect list keeps room to scroll */
+@media (max-height: 480px) and (min-width: 1025px), (max-height: 480px) and (min-width: 761px) and (not (any-pointer: coarse)) {
+  .fxpanel { top: 8px; max-height: calc(100dvh - 16px); }
+}

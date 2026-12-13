@@ -105,6 +105,8 @@ export class Project {
   name = 'Untitled';
   /** Starting category for export suggestions only; never limits editing. */
   projectInterface?: import('./projectinterface').ProjectInterface;
+  /** The selection kept by Save selection (outside History; loadable on any drawing). */
+  savedSelection?: import('./savedselection').SavedSelection;
   purpose?: import('./projectstarter').ProjectPurpose;
   created = new Date().toISOString();
   readonly drawings = new Map<string, Drawing>();
