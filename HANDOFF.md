@@ -8,8 +8,7 @@ Older handoff entries moved to `docs/archive/HANDOFF-history.md` (this file: 706
 `getKeyMap`, `lassoFill` and `toVtt` (the last two were reached only by their tests, which went with
 them) and five unused CSS rules or selectors. Test-only helpers such as `computeFill` stay.
 
-Not done: `opentype.js` might be replaceable by `fontkit` (not tried); the clean
-`.claude/worktrees/dreams-tracks` worktree (177 MB) and `.rea-work/` (34 MB) are untouched.
+Not done: `opentype.js` might be replaceable by `fontkit` (not tried); `.rea-work/` (34 MB) is untouched. The clean `dreams-tracks` worktree (177 MB) was removed after the push; its branch remains.
 Checks: `npm test` 157 files, 1,264 passed, 1 skipped; build passed; `git diff --check` clean;
 Markdown links resolve (history file not checked). The browser suite was not run. 157 is every
 tracked test file here; the 257 in older entries matches these plus the 100 in the
