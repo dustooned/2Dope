@@ -3,7 +3,7 @@ import { EASED, joinProp, splitProp, valueAt, type Key, type Prop, type Side, ty
 import type { Comp, Layer } from './comp';
 import { DITHER_METHODS, PALETTES, readDitherColors } from './dither';
 
-export const PRESET_FORMAT = '2dope-preset', PRESET_VERSION = 1, MAX_PRESET_BYTES = 1024 * 1024;
+export const PRESET_FORMAT = '2dope-preset', MAX_PRESET_BYTES = 1024 * 1024;
 export type MotionProperty = 'position' | 'scale' | 'rotation' | 'opacity' | 'zoom';
 export type Preset = { format: typeof PRESET_FORMAT; version: 1 | 2; id: string; name: string } &
   ({ kind: 'effects'; effects: LayerEffect[] } | { kind: 'motion'; fps: number; duration: number; camera: boolean; props: Partial<Record<MotionProperty, Prop>> });

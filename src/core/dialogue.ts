@@ -118,10 +118,3 @@ export function toSrt(cues: readonly Cue[], fps: number, offset = 0): string {
     .map((c, i) => `${i + 1}\r\n${stamp(c.start - offset, fps, ',')} --> ${stamp(c.end - offset, fps, ',')}\r\n${cueText(c)}\r\n`)
     .join('\r\n');
 }
-
-/** Cues as WebVTT (.vtt) for web video players; speakers become voice tags. */
-export function toVtt(cues: readonly Cue[], fps: number, offset = 0): string {
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const body = cues.map((c) => `${stamp(c.start - offset, fps, '.')} --> ${stamp(c.end - offset, fps, '.')}\n${c.who ? `<v ${esc(c.who)}>` : ''}${esc(c.text)}\n`);
-  return ['WEBVTT\n', ...body].join('\n');
-}

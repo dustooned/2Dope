@@ -10,8 +10,6 @@ function load(): KeyMap {
   try { return readKeyMap(JSON.parse(localStorage.getItem(KEYMAP_STORE) ?? 'null')); } catch { return {}; }
 }
 
-export function getKeyMap(): KeyMap { return map; }
-
 /** Keep a new map on this device. Returns false when the browser could not save it. */
 export function setKeyMap(next: KeyMap): boolean {
   map = readKeyMap(next);

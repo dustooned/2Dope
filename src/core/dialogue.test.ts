@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardCues, boardSpeakers, cleanSpeaker, cueAt, formatDialogue, parseDialogue, splitPanel, toSrt, toVtt } from './dialogue';
+import { boardCues, boardSpeakers, cleanSpeaker, cueAt, formatDialogue, parseDialogue, splitPanel, toSrt } from './dialogue';
 
 describe('panel dialogue lines', () => {
   it('reads speakers and keeps free text from older projects', () => {
@@ -50,13 +50,9 @@ describe('panel dialogue lines', () => {
     expect(boardSpeakers([...ex, { drawing: 'd', length: 1, dialogue: 'a: again' }])).toEqual(['A', 'B']);
   });
 
-  it('writes SRT and WebVTT subtitles', () => {
+  it('writes SRT subtitles', () => {
     const cues = boardCues([{ drawing: 'a', length: 24, dialogue: 'Sam: <hi> & bye' }, { drawing: 'b', length: 36, dialogue: 'Wind' }], 0);
     expect(toSrt(cues, 24)).toBe('1\r\n00:00:00,000 --> 00:00:01,000\r\nSam: <hi> & bye\r\n\r\n2\r\n00:00:01,000 --> 00:00:02,500\r\nWind\r\n');
-    const vtt = toVtt(cues, 24);
-    expect(vtt.startsWith('WEBVTT\n')).toBe(true);
-    expect(vtt).toContain('00:00:01.000 --> 00:00:02.500\nWind');
-    expect(vtt).toContain('<v Sam>&lt;hi&gt; &amp; bye');
     expect(toSrt(boardCues([{ drawing: 'a', length: 30, dialogue: 'x' }], 30), 30, 30)).toContain('00:00:00,000 --> 00:00:01,000');
   });
 });

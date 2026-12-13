@@ -290,57 +290,6 @@ export function polygonMask(points: readonly (readonly [number, number])[], w: n
   return x1 < 0 ? null : { mask, x0, y0: top, x1, y1: bottom };
 }
 
-/**
- * Every closed area inside the lasso, as one fill. An area counts when at least `minInside` of
- * it lies inside the loop, so the background (or an area leaking through a big gap) is left out.
- */
-export function lassoFill(map: FillMap, poly: Area, minInside = 0.9, maxRegions = 2000): FillResult | null {
-  const { w, h, barrier, dist, want } = map;
-  const visited = new Uint8Array(w * h);
-  const out = new Uint8Array(w * h);
-  let count = 0;
-  let bx0 = w;
-  let by0 = h;
-  let bx1 = -1;
-  let by1 = -1;
-  let regions = 0;
-  for (let y = poly.y0; y <= poly.y1 && regions < maxRegions; y++) {
-    for (let x = poly.x0; x <= poly.x1; x++) {
-      const i = y * w + x;
-      if (!poly.mask[i] || visited[i] || barrier[i]) continue;
-      // only seed from pixels clear of the lines, so gaps stay closed for every area
-      if (dist && dist[i]! <= want) continue;
-      const r = fillFrom(map, x, y, true);
-      if (!r) continue;
-      regions++;
-      let inside = 0;
-      for (let yy = r.y0; yy <= r.y1; yy++) {
-        for (let xx = r.x0; xx <= r.x1; xx++) {
-          const j = yy * w + xx;
-          if (!r.mask[j]) continue;
-          visited[j] = 1;
-          if (poly.mask[j]) inside++;
-        }
-      }
-      if (inside / r.count < minInside) continue;
-      for (let yy = r.y0; yy <= r.y1; yy++) {
-        for (let xx = r.x0; xx <= r.x1; xx++) {
-          const j = yy * w + xx;
-          if (r.mask[j] && !out[j]) {
-            out[j] = 1;
-            count++;
-          }
-        }
-      }
-      bx0 = Math.min(bx0, r.x0);
-      by0 = Math.min(by0, r.y0);
-      bx1 = Math.max(bx1, r.x1);
-      by1 = Math.max(by1, r.y1);
-    }
-  }
-  return count ? { mask: out, x0: bx0, y0: by0, x1: bx1, y1: by1, count } : null;
-}
-
 // ---------------------------------------------------------------------------------------------
 // Leftover brush: scrub over specks the fill missed
 

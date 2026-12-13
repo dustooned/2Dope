@@ -150,7 +150,7 @@ menus and responsive layout. Only untouched old Motion toolbar defaults migrate 
 
 Story export and subtitles (2026-10-30): `core/dialogue.ts` reads a panel's existing `dialogue`
 caption as subtitle lines ("Speaker: words", one per line; no schema change), shares a panel's
-frames between its lines (`splitPanel`/`boardCues`), and writes SRT/WebVTT. `ui/board.ts` edits
+frames between its lines (`splitPanel`/`boardCues`), and writes SRT. `ui/board.ts` edits
 the lines per card (`dialogueBlock`); `main.ts` shows the cue under the canvas; `boardtimeline.ts`
 shows them on blocks. `io/animatic.ts` paints an animatic frame (board only, or the shot with its
 board via `CompositeOptions.guide`/`onlyGuide`) plus burned-in subtitles, and hands

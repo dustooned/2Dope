@@ -310,11 +310,6 @@ export function masksKey(masks: readonly ShapeMask[] | undefined, lf: number): s
   return now.map(m => `${m.mode[0]}${m.inverted ? 'i' : ''}${r(m.feather)},${r(m.expansion)},${r(m.opacity)}:${[...m.path.points, ...m.path.inH, ...m.path.outH].map(v => `${r(v[0])} ${r(v[1])}`).join(' ')}`).join('|');
 }
 
-/** Are any masks keyed (does the layer look different from frame to frame)? */
-export function masksAnimated(masks: readonly ShapeMask[] | undefined): boolean {
-  return !!masks?.some(m => m.visible && (m.path.keys.length > 1 || m.feather.keys.length > 1 || m.expansion.keys.length > 1 || m.opacity.keys.length > 1));
-}
-
 // ---------------------------------------------------------------------------------------------
 // Reading (files, paste): strict, throws on anything malformed
 
@@ -389,9 +384,4 @@ export function readShapeMasks(v: unknown): ShapeMask[] | undefined {
     };
   });
   return out.length ? out : undefined;
-}
-
-/** Copies with fresh ids (duplicate or paste a layer). */
-export function copyShapeMasks(masks: readonly ShapeMask[]): ShapeMask[] {
-  return masks.map(m => ({ ...structuredClone(m), id: newMaskId() }));
 }

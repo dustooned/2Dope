@@ -2,7 +2,7 @@
 
 2026-10-15 · design only · not an application feature
 
-Preview: [local review copy](../../timeline-design-preview.html). Editable inline source: `C:\Users\dusto\.codex\visualizations\2026\10\15\01a13dd1-cb7e-7621-aad1-e96932098649\2dope-shared-timeline.html`. The root-level review copy is a generated standalone wrapper; edit the source and regenerate it, not 2Dope application files.
+Preview: [local review copy](../../../timeline-design-preview.html). Editable inline source: `C:\Users\dusto\.codex\visualizations\2026\10\15\01a13dd1-cb7e-7621-aad1-e96932098649\2dope-shared-timeline.html`. The root-level review copy is a generated standalone wrapper; edit the source and regenerate it, not 2Dope application files.
 
 ## What to review
 

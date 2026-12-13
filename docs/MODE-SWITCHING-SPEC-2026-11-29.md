@@ -7,7 +7,7 @@ stage, Draw/Animate/Timing share one view, `1`–`4` are holds and Alt+←/→ m
 is called by more than the mode row, there is no animation-assist state).
 
 Read with [DRAW-ENTRY-MOTION-2026-11-29.md](DRAW-ENTRY-MOTION-2026-11-29.md) (what moves and when)
-and [UI-EXPERIENCE-REVIEW-2026-11-29.md](UI-EXPERIENCE-REVIEW-2026-11-29.md) (layout).
+and [UI-EXPERIENCE-REVIEW-2026-11-29.md](archive/UI-EXPERIENCE-REVIEW-2026-11-29.md) (layout).
 
 ## Why this exists
 

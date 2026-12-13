@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brushMask, DEFAULT_FILL, fillFrom, lassoFill, leftoverHoles, polygonMask, prepareFill } from './fill';
+import { brushMask, DEFAULT_FILL, fillFrom, leftoverHoles, polygonMask, prepareFill } from './fill';
 
 const W = 120;
 const H = 80;
@@ -29,7 +29,7 @@ describe('prepared fill map', () => {
   });
 });
 
-describe('lasso fill', () => {
+describe('lasso outline', () => {
   it('polygonMask covers the inside of a loop', () => {
     const p = polygonMask(
       [
@@ -44,41 +44,6 @@ describe('lasso fill', () => {
     expect(p.mask[20 * W + 20]).toBe(1);
     expect(p.mask[5 * W + 5]).toBe(0);
     expect([p.x0, p.y0, p.x1, p.y1]).toEqual([10, 10, 49, 39]);
-  });
-
-  it('fills both cells inside the loop and leaves the background outside', () => {
-    const map = prepareFill(twoCells(), W, H, DEFAULT_FILL);
-    const loop = polygonMask(
-      [
-        [4, 4],
-        [116, 4],
-        [116, 76],
-        [4, 76],
-      ],
-      W,
-      H,
-    )!;
-    const r = lassoFill(map, loop)!;
-    expect(r.mask[40 * W + 30]).toBe(1);
-    expect(r.mask[40 * W + 80]).toBe(1);
-    expect(r.mask[2 * W + 2]).toBe(0); // the page around the box reaches outside the loop
-  });
-
-  it('a loop around one cell fills only that cell', () => {
-    const map = prepareFill(twoCells(), W, H, DEFAULT_FILL);
-    const loop = polygonMask(
-      [
-        [5, 5],
-        [57, 5],
-        [57, 75],
-        [5, 75],
-      ],
-      W,
-      H,
-    )!;
-    const r = lassoFill(map, loop)!;
-    expect(r.mask[40 * W + 30]).toBe(1);
-    expect(r.mask[40 * W + 80]).toBe(0);
   });
 });
 

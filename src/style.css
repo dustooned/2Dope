@@ -680,11 +680,6 @@ button.role-inbetween[aria-pressed='true'] {
   font: inherit;
 }
 
-.exp-readout {
-  min-width: 44px;
-  text-align: center;
-}
-
 /* Side panel tabs */
 
 .panel {
@@ -5268,7 +5263,6 @@ body.arranging-assets .sidebar, body.arranging-assets .painting-brush-handle { d
 .transform-fields label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
 .transform-fields input { width: 76px; min-height: 44px; padding: 0 6px; }
 @media (max-width: 700px) { .bub-ctx[data-row=transform] .bub-row-title { display: none; } }
-.bub-tool-drawer .bub-drawer-hint { flex-basis: 100%; margin: -2px 0 4px; font-size: 12px; color: var(--muted); }
 body.painting-workspace .painting-views .painting-handle.folded { opacity: 0.75; border-style: dashed; }
 body.painting-workspace .painting-folds { display: inline-flex; flex: 0 0 auto; gap: 4px; padding: 3px; border-radius: var(--radius-md); background: var(--panel-2); }
 body.painting-workspace .painting-folds .painting-handle[hidden] { display: none !important; }
@@ -5429,7 +5423,6 @@ body.ui-full.ws-motion:not(.ui-hidden):not(.quick) .bub-ctx, body.ui-full.ws-tim
 /* Motion assistants stay together; filters never compete with the transport for room. */
 .motion-workspace-tools { gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
 .motion-search { min-width: 120px; width: clamp(120px, 22vw, 240px); min-height: 36px; }
-.motion-tools { font-weight: 650; }
 .fx-search { flex: 0 0 auto; min-height: 40px; width: 100%; box-sizing: border-box; }
 .motion-search, .fx-search { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel); color: var(--text); font: inherit; font-size: 12px; padding: 8px 10px; }
 .motion-search::placeholder, .fx-search::placeholder { color: var(--muted); }
@@ -6577,7 +6570,7 @@ input.onion-opacity[type="range"] { min-height: 24px; }
 .share-flash-warning ul { padding-left: 18px; }
 
 /* Display → Text size: reading surfaces scale; the canvas and timelines keep their size (pointer maths stays exact) */
-html.text-scaled :is(dialog, #menu, .share-side, .toasts, .ctx-tip) { zoom: var(--text-scale); }
+html.text-scaled :is(dialog, #menu, .share-side, .toasts) { zoom: var(--text-scale); }
 html.text-scaled dialog[open] { max-width: calc((100vw - 24px) / var(--text-scale)) !important; max-height: calc((100dvh - 24px) / var(--text-scale)) !important; }
 html.text-scaled #menu { max-height: calc((100dvh - 24px) / var(--text-scale)); overflow-y: auto; }
 
@@ -6898,7 +6891,7 @@ body.ui-hidden .assignment-entry,body.presenting .assignment-entry,body.gallery-
 .camera-box{width:min(560px,calc(100vw - 24px))}.camerabox-body{display:flex;flex-direction:column;gap:10px}.camerabox-title{margin:4px 0 0;font-weight:600}
 .camerabox-presets{display:flex;flex-wrap:wrap;gap:8px}.camerabox-presets button{min-height:44px;flex:1 1 auto}.camera-box footer button{min-height:44px}.camera-box footer{flex-wrap:wrap}.camera-box [hidden]{display:none}
 .camerabox-intro{margin:0;font-size:14px;line-height:1.4}.camerabox-steps{margin:0;padding-left:22px;color:var(--muted);font-size:13px;line-height:1.4;display:flex;flex-direction:column;gap:4px}.camera-box .camerabox-warning{margin:0;font-size:13px}
-.camerabox-readout{display:block;font-variant-numeric:tabular-nums;font-size:13px}.camerabox-note{color:var(--muted);font-size:12px;margin:0}.camerabox-warning{color:var(--warn,#e8a33c)}
+.camerabox-readout{display:block;font-variant-numeric:tabular-nums;font-size:13px}.camerabox-warning{color:var(--warn,#e8a33c)}
 @media(max-width:600px){.camera-box{padding:14px}.camera-box .creation-fields{grid-template-columns:1fr 1fr}}
 
 /* ---- Shared UI motion (2026-12-12) ----
