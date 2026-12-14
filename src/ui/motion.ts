@@ -348,7 +348,10 @@ export class MotionPanel {
     extra.addEventListener('toggle', () => {
       try { localStorage.setItem('2dope.motion.extra', extra.open ? '1' : '0'); } catch { /* optional */ }
     });
-    this.bar.append(heading, menus, this.anchors.root, workspace, extra);
+    // one row for finding and picking; the easing settings sit at its end and open below it
+    const filters = el('div', { class: 'motion-filters' });
+    filters.append(workspace, extra);
+    this.bar.append(heading, menus, this.anchors.root, filters);
     this.scroll.append(this.grid);
     root.append(this.bar, this.scroll);
     this.scroll.style.setProperty('--mleft-w', `${this.leftW}px`);

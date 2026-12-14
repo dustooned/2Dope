@@ -177,7 +177,7 @@ export class CornerBubbles {
     const style=el('select',{'aria-label':'Interface style'});
     for(const [value,label] of [['clean','Minimal'],['studio','Studio'],['simple','Simple'],['full','Classic']] as const)style.append(el('option',{value},label));style.value=this.app.interfaceLevel;
     style.onchange=()=>this.app.setInterfaceLevel(style.value as App['interfaceLevel']);details.append(el('label',{},'Interface style'),style);
-    const settings=this.button('Tools and workspace layout','layout',()=>{this.close();this.hooks.settings(trigger);});
+    const settings=this.button('Customize screen','layout',()=>{this.close();this.hooks.settings(trigger);});
     const space=!!this.app.project.projectInterface;
     const save=space?this.button('Use this setup by default','save',()=>{try {localStorage.setItem(PROJECT_UI_DEFAULT,JSON.stringify(this.app.captureProjectInterface()));this.app.onNotice?.('Your setup is now the default for new projects.');}catch{this.app.onNotice?.('Could not save your default. Free browser storage and try again.');}}):null;
     const reset=space?this.button('Restore template UI','reset',()=>{const setup=templateInterface(this.app.project.purpose??'draw');this.app.project.projectInterface=setup;this.app.studentUI=setup.ui;this.app.workspaceLayouts=setup.workspaces;this.app.setInterfaceLevel(setup.level);this.app.onToolChange();})

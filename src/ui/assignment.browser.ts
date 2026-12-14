@@ -23,7 +23,7 @@ corners=new CornerBubbles(app,stage,{assignment:assignment.entry('corner-bubble 
 new StudioUI(app,stage,{assignment:assignment.entry('studio-assignment'),beforeOpen:()=>{layers.close();assignment.close();},brushes(){},layers:a=>layers.toggle(a),colour(){},settings(){},share(){}});
 let tab:ClassicLayout['tab']='layers';
 const showTab=(name:ClassicLayout['tab'])=>{tab=name;for(const n of ['layers','brush','xsheet'])document.querySelector<HTMLElement>('#tab-'+n)!.hidden=name!==n;};
-const classic=new ClassicUI(app,panel,stage,{assignment:assignment.entry('classic-assignment'),showTab,tab:()=>tab,dockLayers:()=>{},panel:open=>document.body.classList.toggle('panel-open',open),panelOpen:()=>document.body.classList.contains('panel-open'),settings(){},timeline:()=>flip.set(true)});
+const classic=new ClassicUI(app,panel,stage,{assignment:assignment.entry('classic-assignment'),showTab,tab:()=>tab,dockLayers:()=>{},panel:open=>document.body.classList.toggle('panel-open',open),panelOpen:()=>document.body.classList.contains('panel-open'),settings(){},timeline:()=>flip.set(true),timelineShown:()=>true});
 
 let passed=0,failed=0;
 const assert=(v:unknown,m:string)=>{if(!v)throw Error(m);};const settle=(ms=120)=>new Promise(r=>setTimeout(r,ms));

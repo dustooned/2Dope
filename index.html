@@ -69,6 +69,7 @@
       </section>
       <section class="menu-panel" id="mg-interface" aria-label="Interface and device" hidden>
         <div class="menu-grid">
+          <button type="button" data-menu="customize" data-icon="layout" title="Left-handed, what shows on screen and the tool bars">Customize screen</button>
           <button type="button" data-menu="settings" data-icon="gear" title="App settings: student profiles, tools, drawing options, QuickMenu and gestures">App settings</button>
           <button type="button" data-menu="backout" title="Leave the precomp you are in" hidden>⤴ Back out of comp</button>
           <button type="button" data-menu="bar" title="Show or hide the toolbar">Toolbar on/off</button>
@@ -130,19 +131,12 @@
         </label>
         <div class="group icons" role="group" aria-label="More">
           <button type="button" id="ripple-btn" data-ask="control:ripple" data-icon="ripple" title="Ripple (Shift+R): a change moves everything after it, on every timeline. Hold Alt to flip it for one edit.">Ripple</button>
-          <button type="button" id="panel-toggle" data-icon="panel" title="Brush settings and X-sheet">Panel</button>
           <button type="button" id="enter-quick" data-icon="quick" title="Quick Animate: just the canvas, a slim strip and the essentials (Tab)">Quick</button>
           <button type="button" id="export-seq" data-icon="export" title="Share: watch the movie, then make a video, GIF, pictures, storyboard, Blender package or project backup">Share</button>
           <button type="button" id="bar-collapse" data-icon="collapse" title="Shrink the toolbar to the menu button" aria-label="Hide toolbar">Hide</button>
         </div>
       </div>
     </header>
-    <nav class="focusbar" aria-label="Workspace layout">
-      <span id="focus-context"></span>
-      <button id="focus-tools" type="button" data-icon="panel" aria-expanded="true">Tools</button>
-      <button id="focus-timeline" type="button" aria-expanded="true" data-icon="time" aria-controls="strip board motion splitter">Timeline</button>
-      <button id="focus-export" type="button" data-icon="export">Share</button>
-    </nav>
     <main class="workspace">
       <div class="stage-col">
         <div id="stage" class="stage">

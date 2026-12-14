@@ -186,9 +186,20 @@ export class LayerCards {
     const r = a.getBoundingClientRect();
     const w = Math.min(300, window.innerWidth - 16);
     this.root.style.width = `${w}px`;
-    this.root.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w))}px`;
-    this.root.style.top = `${Math.min(r.bottom + 8, window.innerHeight - 160)}px`;
-    this.root.style.maxHeight = `${Math.max(160, window.innerHeight - (r.bottom + 8) - 12)}px`;
+    // as tall as its layers need, up to the whole screen: under the button when it fits there,
+    // otherwise moved up (never squeezed into what is left below) and stood beside the button
+    this.root.style.maxHeight = `${window.innerHeight - 16}px`;
+    const height = this.root.offsetHeight;
+    const fits = height <= window.innerHeight - r.bottom - 16;
+    const top = fits ? r.bottom + 8 : Math.max(8, window.innerHeight - height - 8);
+    let left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w));
+    if (!fits) {
+      if (r.left + r.width / 2 < window.innerWidth / 2 && r.right + 8 + w <= window.innerWidth - 8) left = r.right + 8;
+      else if (r.left - 8 - w >= 8) left = r.left - w - 8;
+    }
+    this.root.style.left = `${left}px`;
+    this.root.style.top = `${top}px`;
+    this.root.style.maxHeight = `${window.innerHeight - top - 8}px`;
   }
 
   /** The drawing a layer shows at the playhead (a still layer always shows its one drawing). */

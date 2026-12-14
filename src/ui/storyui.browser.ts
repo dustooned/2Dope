@@ -152,8 +152,9 @@ await check('A long panel list allocates thumbnails only around the viewport', a
   const thumbnails = [...document.querySelectorAll<HTMLCanvasElement>('.story-panel-nav canvas')]; expect(thumbnails.length === 80 && thumbnails.filter(c => c.width > 0).length < 20, 'offscreen thumbnail pixels retained');
   b.exposures = saved; board.update(); app.goPanel(0); await wait();
 });
+const oneShare = () => (document.querySelector<HTMLElement>('.bub-modes [data-mode=share]')!.offsetHeight > 0) !== (button('Share storyboard').offsetHeight > 0);
 await check('Story has one Share entry and an explicit sketch context', () => {
-  expect(document.querySelector<HTMLElement>('.bub-modes [data-mode=share]')!.hidden && button('Share storyboard').offsetHeight > 0, 'duplicated Share controls');
+  expect(oneShare(), 'Story needs exactly one visible Share: the mode bar tab, or the panel button in Minimal');
   expect(document.querySelector('.story-canvas-status')!.textContent?.includes('Panel 1'), 'sketch context missing');
 });
 await check('Wide screens put sketch and writing side by side; compact screens retain usable bounds', () => {
@@ -183,7 +184,7 @@ await check('The dock toggle moves Story under the canvas and back, remembered o
 });
 await check('Leaving Story restores regular modes, Share and canvas layout', async () => {
   app.setWorkspace('draw'); await wait(); expect(!document.querySelector<HTMLElement>('.bub-modes [data-mode=share]')!.hidden && getComputedStyle(document.querySelector('.story-canvas-status')!).display === 'none', 'Story UI leaked into Draw');
-  app.setWorkspace('board'); await wait(); expect(app.project.activeLayer === app.board!.id && document.querySelector<HTMLElement>('.bub-modes [data-mode=share]')!.hidden, 'return lost Story ownership');
+  app.setWorkspace('board'); await wait(); expect(app.project.activeLayer === app.board!.id && oneShare(), 'return lost Story ownership');
 });
 await check('Import: numbered pictures become panels in number order; each page of a PDF becomes a panel', async () => {
   app.setWorkspace('board'); if (!app.board) app.createBoard(); await wait();

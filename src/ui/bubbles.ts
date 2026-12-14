@@ -51,6 +51,8 @@ export interface BubbleHooks {
   /** Hold the interface button: put the whole screen back to its starting layout. */
   resetUi?: () => void;
   editWorkspace?: (anchor: HTMLElement) => void;
+  /** The one page with every show and hide switch. */
+  customize?: (anchor: HTMLElement) => void;
 }
 
 /**
@@ -145,6 +147,12 @@ export class Bubbles {
         b.addEventListener('click', () => { menu.hidden = true; this.setLevel(id); });
         return b;
       }));
+      if (this.hooks.customize) {
+        const more = el('button', { type: 'button', role: 'menuitem', class: 'bub-levelmenu-more' });
+        more.append(el('strong', {}, 'Customize screen…'), el('span', {}, 'Left-handed, what shows, tool bars'));
+        more.addEventListener('click', () => { menu.hidden = true; this.hooks.customize!(this.levelBtn); });
+        menu.append(more);
+      }
     };
     // a tap opens the menu; holding it (about half a second) resets the screen
     let held = 0, didHold = false;
@@ -792,7 +800,7 @@ export class Bubbles {
     setTimeout(() => this.measure(), 0);
     for (const b of this.modes.querySelectorAll<HTMLButtonElement>('[data-ws]')) b.setAttribute('aria-pressed', String(!sharing && b.dataset.ws === ws));
     const shareMode = this.modes.querySelector<HTMLButtonElement>('[data-mode="share"]');
-    if (shareMode) { shareMode.setAttribute('aria-pressed', String(sharing)); shareMode.hidden = ws === 'board' && !!this.hooks.story?.controlsInPanel && !sharing; }
+    shareMode?.setAttribute('aria-pressed', String(sharing));
     if ((sharing ? 'share' : ws) !== this.pillAt) { this.pillAt = sharing ? 'share' : ws; slidePill(this.modes); }
     const paintingSig = `${sig}|${a.inkPaint.enabled}|${a.inkPaint.ink}|${a.autoPaintSupported}|${JSON.stringify(a.studentUI)}|${JSON.stringify(layout)}|${JSON.stringify(this.barTools(ws))}|${this.moreTools}|${this.editingTools}|${this.transformOptions}`;
     if (paintingSig === this.sig) return;

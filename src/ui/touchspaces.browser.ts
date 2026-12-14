@@ -15,7 +15,7 @@ const showTab=(name:ClassicLayout['tab'])=>{tab=name;for(const n of ['layers','b
 app.onToolChange=()=>{bubbles.update();flip.update();layers.update();};app.onWorkspaceChange=()=>{bubbles.update();flip.update();};app.onFrameChange=()=>{flip.update();layers.update();};app.editor.onChange=()=>{flip.update();layers.update();};
 new CornerBubbles(app,stage,{beforeOpen:()=>layers.close(),brushes(){},layers:a=>layers.toggle(a),colour(){},settings(){},flip:on=>flip.set(on),story(){}});
 new StudioUI(app,stage,{beforeOpen:()=>layers.close(),brushes(){},layers:a=>layers.toggle(a),colour(){},settings(){},share(){}});
-classic=new ClassicUI(app,panel,stage,{showTab,tab:()=>tab,dockLayers:on=>layers.dock(on?document.querySelector('#tab-layers'):null),panel:open=>document.body.classList.toggle('panel-open',open),panelOpen:()=>document.body.classList.contains('panel-open'),settings(){},timeline:()=>flip.set(true)});
+classic=new ClassicUI(app,panel,stage,{showTab,tab:()=>tab,dockLayers:on=>layers.dock(on?document.querySelector('#tab-layers'):null),panel:open=>document.body.classList.toggle('panel-open',open),panelOpen:()=>document.body.classList.contains('panel-open'),settings(){},timeline:()=>flip.set(true),timelineShown:()=>true});
 const p=new Project(128,128);p.projectInterface=templateInterface('animation');app.loadProject(p);app.setWorkspace('animate');document.body.classList.add('ws-animate','painting-workspace');app.addFlipTrack();app.addFlipTrack();flip.set(true);
 let passed=0,failed=0;
 const assert=(v:unknown,m:string)=>{if(!v)throw Error(m);};const settle=()=>new Promise(r=>setTimeout(r,100));

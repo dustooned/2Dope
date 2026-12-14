@@ -5,7 +5,7 @@ import { decorate, iconSvg } from './icons';
 import { el } from './dom';
 
 
-const OPTIONS: [keyof CanvasView, string, string][] = [
+export const VIEW_OPTIONS: [keyof CanvasView, string, string][] = [
   ['transparency', 'Transparency grid', 'Show transparent page pixels as a checkerboard. Screen only; imported PNG alpha and exports stay unchanged.'],
   ['overscan', 'Overscan', 'Show art past the page edge (dimmed). Vector lines can be drawn, kept and erased there; Brush paint stops at the edge. Exports keep the page frame.'],
   ['safeAreas', 'Title and action safe', 'Action safe (90%) and title safe (80%) frames. Never exported.'],
@@ -68,7 +68,7 @@ export class CanvasViewUI {
   private render(): void {
     const v = this.app.canvasView;
     this.pop.replaceChildren(el('strong', {}, 'Canvas view'));
-    for (const [k, label, title] of OPTIONS) {
+    for (const [k, label, title] of VIEW_OPTIONS) {
       const b = el('button', { type: 'button', role: 'switch', 'aria-checked': String(v[k]), title, 'data-view': k });
       const name = el('span', { class: 'canvas-view-name' }, label);
       name.insertAdjacentHTML('afterbegin', iconSvg(ICONS[k]));

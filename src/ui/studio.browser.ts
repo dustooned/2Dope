@@ -41,7 +41,7 @@ await check('Header and rail are reachable and workspace/style switching uses th
  assert(header.scrollWidth>=header.clientWidth,'header width');
  const rail=document.querySelector<HTMLElement>('.studio-rail')!;const rr=rail.getBoundingClientRect();assert(rr.right<=innerWidth&&rr.bottom<=innerHeight,'rail overflow');
  const ws=document.querySelector<HTMLSelectElement>('[aria-label="Studio workspace"]')!;ws.value='animate';ws.dispatchEvent(new Event('change'));assert(app.workspace==='animate','workspace switch');
- const style=document.querySelector<HTMLSelectElement>('[aria-label="Studio interface style"]')!;style.value='full';style.dispatchEvent(new Event('change'));assert(!document.body.classList.contains('studio-space')&&header.hidden,'studio stayed visible');
+ app.setInterfaceLevel('full');assert(!document.body.classList.contains('studio-space')&&header.hidden,'studio stayed visible');
  assert(app.project.projectInterface?.level==='full'&&closed>0,'style not saved/cleanup');app.setInterfaceLevel('studio');assert(!header.hidden,'studio restore');
 });
 await check('Stroke lock prevents panel and brush edits',()=>{

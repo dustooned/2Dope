@@ -33,7 +33,7 @@ try {
   check('It opens on Profiles the first time, with one page shown', shown().join() === 'profiles' && tab('profiles').getAttribute('aria-current') === 'page');
   check('Every page is in the list with a 44px target', SETTINGS_PAGES.every(([id, label]) => tab(id).textContent === label && tab(id).getBoundingClientRect().height >= 43.9));
   const reach: [string, string][] = [['profiles', 'profiles.profile'], ['interface', 'interface.level'], ['tools', 'tools.tool.eraser'], ['drawing', 'drawing.inkPaint'],
-    ['quickmenu', 'quickmenu.show'], ['gestures', 'gestures.rangeHold'], ['workspaces', 'workspaces.mode']];
+    ['interface', 'interface.quickmenu'], ['quickmenu', 'quickmenu.edge'], ['gestures', 'gestures.rangeHold'], ['workspaces', 'workspaces.mode']];
   check('One tap on a page shows its settings', reach.every(([page, id]) => { tab(page).click(); return shown().join() === page && visible(at(id)); }));
   tab('pen').click(); await settle();
   const pad = dialog().querySelector<HTMLCanvasElement>('.pen-pad')!;
@@ -44,7 +44,7 @@ try {
   tab('drawing').click(); press('Cancel'); settings.show(); await settle();
   check('It reopens on the page used last', shown().join() === 'drawing' && localStorage.getItem(SETTINGS_PAGE_KEY) === 'drawing' && document.activeElement === tab('drawing'));
   press('Cancel'); settings.show(undefined, 'quickmenu'); await settle();
-  check('Asking for a page opens that page without changing the remembered one', shown().join() === 'quickmenu' && document.activeElement === sw('quickmenu.show') && localStorage.getItem(SETTINGS_PAGE_KEY) === 'drawing');
+  check('Asking for a page opens that page without changing the remembered one', shown().join() === 'quickmenu' && document.activeElement === select('quickmenu.edge') && localStorage.getItem(SETTINGS_PAGE_KEY) === 'drawing');
   press('Cancel');
 
   app.setFingerPaint(true); app.setQuickShape(false); app.setRangeGestureEnabled(true);
@@ -52,11 +52,11 @@ try {
   settings.show();
   tab('drawing').click(); press('Restore drawing defaults');
   check('Restore drawing defaults changes only the drawing draft', sw('drawing.fingerPaint').getAttribute('aria-checked') === 'false' && sw('drawing.quickShape').getAttribute('aria-checked') === 'true'
-    && sw('gestures.rangeHold').getAttribute('aria-checked') === 'true' && sw('quickmenu.show').getAttribute('aria-checked') === 'false' && app.fingerPaint && !app.quickShape);
+    && sw('gestures.rangeHold').getAttribute('aria-checked') === 'true' && sw('interface.quickmenu').getAttribute('aria-checked') === 'false' && app.fingerPaint && !app.quickShape);
   tab('gestures').click(); press('Restore ruler gesture default');
-  check('Restore ruler gesture default changes only that switch', sw('gestures.rangeHold').getAttribute('aria-checked') === 'false' && sw('quickmenu.show').getAttribute('aria-checked') === 'false' && app.rangeGestureEnabled);
+  check('Restore ruler gesture default changes only that switch', sw('gestures.rangeHold').getAttribute('aria-checked') === 'false' && sw('interface.quickmenu').getAttribute('aria-checked') === 'false' && app.rangeGestureEnabled);
   tab('quickmenu').click(); press('Restore QuickMenu defaults');
-  check('Restore QuickMenu defaults waits for Apply', sw('quickmenu.show').getAttribute('aria-checked') === 'true' && !quick.showButton);
+  check('Restore QuickMenu defaults waits for Apply', sw('interface.quickmenu').getAttribute('aria-checked') === 'true' && !quick.showButton);
   press('Cancel');
   check('Cancel discards every restored page', app.fingerPaint && !app.quickShape && app.rangeGestureEnabled && !quick.showButton);
 

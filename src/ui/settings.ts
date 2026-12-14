@@ -7,6 +7,7 @@ import { openGestureControls } from './gesturecontrols';
 import { switchRow } from './controls';
 import { AUTOHIDE_CHOICES, readAutoHide } from '../core/autohide';
 import { workspaceSettings } from './workspacesettings';
+import { VIEW_OPTIONS } from './canvasview';
 import { commandPrefs, controlInfo, setHidden } from './commands';
 import { deviceReducesMotion, TEXT_SCALES, textScaleLabel, type DisplayPrefs, type TextScale } from '../core/display';
 import { PROFILE_LIMIT, STUDENT_CONTROLS, STUDENT_PROFILES_KEY, STUDENT_TOOLS, profileName, readStudentProfiles, readStudentSetup, readStudentUI, type StudentSetup } from '../core/studentprefs';
@@ -17,7 +18,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
 
 /** The pages, in the order of the list. Titles inside the pages keep their old wording. */
 export const SETTINGS_PAGES = [
-  ['profiles', 'Profiles'], ['interface', 'Interface'], ['display', 'Display'], ['tools', 'Tools and controls'], ['drawing', 'Drawing'],
+  ['profiles', 'Profiles'], ['interface', 'Customize screen'], ['display', 'Display'], ['tools', 'Tools and controls'], ['drawing', 'Drawing'],
   ['quickmenu', 'QuickMenu'], ['gestures', 'Gestures'], ['pen', 'Pen and tablet'], ['keyboard', 'Keyboard'], ['workspaces', 'Workspace layout'],
 ] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number][0];
@@ -127,8 +128,22 @@ export class AppSettingsUI {
     for (const [value, label] of AUTOHIDE_CHOICES) { const o = el('option', '', label); o.value = value; autoHide.append(o); }
     autoHide.value = this.app.autoHide; autoRow.append(el('span', '', 'Auto-hide interface'), autoHide);
     const levelSection = el('section', 'settings-interface');
-    levelSection.append(el('h3','','Interface'),pref(levelRow,'interface.level'),el('p','menu-note','Minimal and Simple share a short tool bar: Minimal is the canvas with corner bubbles, Simple adds mode tabs and names on the tools. Studio and Classic share the full tool bar: Studio is a desk you can fold away, Classic docks the panels. A project made with its own setup keeps that setup in every style.'),
-      pref(autoRow,'interface.autoHide'),el('p','menu-note','Draw and Animate only, on this device. With a pause chosen, the first touch after hiding brings the controls back and draws nothing. While the pen is down hides them only during a stroke. Escape also brings them back.'));
+    // everything that shows or hides something on screen, in one place
+    const show = switchRow({ id: 'set-quickmenu-button', label: 'QuickMenu button', ariaLabel: 'Show QuickMenu button' });
+    const viewNow = this.app.canvasView;
+    const viewSwitches = VIEW_OPTIONS.map(([key, label, help]) => ({ key, sw: switchRow({ id: `set-view-${key}`, label, help, checked: viewNow[key] }) }));
+    const lefty = switchRow({ id: 'set-lefthanded', label: 'Left-handed', ariaLabel: 'Left-handed layout', help: 'Brush size, opacity and Undo sit on the right, under your free hand', onChange: on => workspace.setAll('brushEdge', on ? 'right' : 'left') });
+    const names = switchRow({ id: 'set-toolnames', label: 'Name every tool', help: 'Words beside the icons in every mode and style', onChange: on => workspace.setAll('labels', on) });
+    const syncAll = () => { lefty.checked = workspace.all('brushEdge', 'right'); names.checked = workspace.all('labels', true); };
+    const jump = (text: string, page: SettingsPage) => {
+      const b = el('button', '', text); b.type = 'button'; b.addEventListener('click', () => showPage(page)); return b;
+    };
+    levelSection.append(el('h3','','Customize screen'),pref(levelRow,'interface.level'),el('p','menu-note','Minimal and Simple share a short tool bar: Minimal is the canvas with corner bubbles, Simple adds mode tabs and names on the tools. Studio and Classic share the full tool bar: Studio is a desk you can fold away, Classic docks the panels. A project made with its own setup keeps that setup in every style.'),
+      el('h4','','Layout'),pref(lefty.row,'interface.leftHanded'),pref(names.row,'interface.toolNames'),
+      el('h4','','Show on screen'),pref(show.row,'interface.quickmenu'),...viewSwitches.map(v=>pref(v.sw.row,`interface.view-${v.key}`)),
+      el('p','menu-note','The canvas options apply to Draw and Animate, on this device, and are also under View there.'),
+      jump('Choose which tools show…','tools'),jump('Arrange each mode’s tool bar…','workspaces'),
+      el('h4','','While you draw'),pref(autoRow,'interface.autoHide'),el('p','menu-note','Draw and Animate only, on this device. With a pause chosen, the first touch after hiding brings the controls back and draws nothing. While the pen is down hides them only during a stroke. Escape also brings them back.'));
     // device-only keyboard access, like auto-hide: choosing a profile leaves it alone
     const tabFocus = switchRow({ id: 'set-tabfocus', label: 'Tab moves between controls', help: 'For keyboard and screen reader use', checked: this.app.tabMovesFocus });
     levelSection.append(pref(tabFocus.row, 'interface.tabFocus'), el('p', 'menu-note', 'Off: Tab moves between controls while you use the keyboard, and opens Quick Animate after you draw or click. On: Tab always moves between controls; Quick Animate stays on the Quick button and as a QuickMenu action. This option applies to this browser/device.'));
@@ -151,11 +166,10 @@ export class AppSettingsUI {
     section.setAttribute('aria-labelledby', 'quickmenu-settings-title');
     const h = el('summary', '', 'QuickMenu'); h.id = 'quickmenu-settings-title';
     section.append(h, el('p', 'menu-note', 'Choose six actions, clockwise from the top. Tap QuickMenu or press Q in Draw and Animate. Preferences apply to this browser/device.'));
-    const show = switchRow({ id: 'set-quickmenu-button', label: 'Show QuickMenu button' });
     const edgeRow = el('label', 'app-settings-field'), edge = el('select'); edge.setAttribute('aria-label', 'QuickMenu button edge');
     for (const [value, label] of [['left', 'Left edge'], ['right', 'Right edge']]) { const o = el('option', '', label); o.value = value!; edge.append(o); }
     edgeRow.append(el('span', '', 'Button position'), edge);
-    section.append(pref(show.row, 'quickmenu.show'), pref(edgeRow, 'quickmenu.edge'), el('p', 'menu-note', 'Q still opens QuickMenu when its button is hidden. Empty slots are allowed.'));
+    section.append(pref(edgeRow, 'quickmenu.edge'), el('p', 'menu-note', 'Show or hide the button itself under Customize screen. Q still opens QuickMenu when it is hidden. Empty slots are allowed.'));
     const slots = el('div', 'app-settings-slots');
     const selects: HTMLSelectElement[] = [];
     for (let i = 0; i < 6; i++) {
@@ -186,6 +200,7 @@ export class AppSettingsUI {
     let current: SettingsPage = focus === 'workspace' ? 'workspaces' : focus ?? lastPage();
     const showPage = (id: SettingsPage) => {
       current = id;
+      if (id === 'interface') syncAll(); // the tool bar page can change one mode on its own
       for (const [key, p] of pages) { p.page.hidden = key !== id; if (key === id) p.tab.setAttribute('aria-current', 'page'); else p.tab.removeAttribute('aria-current'); }
       // the pen page sizes its test pad when it opens, so it opens only once it is on screen
       if (id === 'pen') asPage(pen.section);
@@ -206,7 +221,7 @@ export class AppSettingsUI {
       workspaces: workspace.read(),
     });
     const fillSetup = (setup:StudentSetup) => {
-      workspace.fill(setup.workspaces);
+      workspace.fill(setup.workspaces);syncAll();
       fill(setup.quickMenu);level.value=setup.level;rangeGesture.checked=setup.rangeGesture;
       inkPaint.checked=setup.inkPaint;quickShape.checked=setup.quickShape;fingerPaint.checked=setup.fingerPaint;delay.value=String(setup.quickShapeDelay);syncDelay();
       for(const [id,c] of toolChecks)c.checked=setup.ui.tools[id as keyof StudentSetup['ui']['tools']];
@@ -266,6 +281,8 @@ export class AppSettingsUI {
       for(const id of toShow)setHidden(id,false);
       this.app.setPenPrefs(pen.read());
       this.app.setAutoHide(readAutoHide(autoHide.value));
+      // only what was switched here, so a change made from View meanwhile is kept
+      for (const { key, sw } of viewSwitches) if (sw.checked !== viewNow[key]) this.app.setCanvasView({ [key]: sw.checked });
       this.app.setTabMovesFocus(tabFocus.checked);
       this.app.setDisplay(readDisplayDraft());
       if (!setKeyMap(keyboard.read())) this.app.onNotice?.('This browser could not save your keyboard shortcuts; they work until you reload.');
@@ -275,6 +292,6 @@ export class AppSettingsUI {
     d.addEventListener('cancel', e => { e.preventDefault(); done(); }); d.addEventListener('close', done);
     d.append(header, main, footer); document.body.append(d); d.showModal();
     showPage(current);
-    (current === 'profiles' ? chooser : focus === 'quickmenu' ? show.button : focus === 'workspace' ? workspace.section.querySelector<HTMLSelectElement>('select')! : pages.get(current)!.tab).focus();
+    (current === 'profiles' ? chooser : focus === 'quickmenu' ? edge : focus === 'workspace' ? workspace.section.querySelector<HTMLSelectElement>('select')! : pages.get(current)!.tab).focus();
   }
 }

@@ -10,7 +10,6 @@ export class StudioUI {
   private title = el('span', {class:'studio-project'});
   private brush: HTMLButtonElement;
   private workspace = el('select', {'aria-label':'Studio workspace'});
-  private style = el('select', {'aria-label':'Studio interface style'});
   private size: HTMLInputElement;
   private opacity: HTMLInputElement;
   private sizeValue = el('output');
@@ -28,16 +27,14 @@ export class StudioUI {
     this.title.title = 'Your project';
     for(const [value,label] of Object.entries(WORKSPACE_NAMES))this.workspace.append(el('option',{value},label));
     this.workspace.onchange=()=>{if(this.blocked())return;hooks.beforeOpen();app.setWorkspace(this.workspace.value as App['workspace']);};
-    for(const [value,label] of [['clean','Minimal'],['studio','Studio'],['simple','Simple'],['full','Classic']] as const)this.style.append(el('option',{value},label));
-    this.style.onchange=()=>{if(this.blocked())return;hooks.beforeOpen();app.setInterfaceLevel(this.style.value as App['interfaceLevel']);};
     this.brush=this.button('Studio brushes','brushes',()=>hooks.brushes(this.brush));
     const layers=this.button('Studio layers','layers',()=>hooks.layers(layers));
     const colour=this.button('Studio colour','palette',()=>hooks.colour(colour));
-    const settings=this.button('Customize Studio','layout',()=>hooks.settings(settings));
+    const settings=this.button('Customize Studio','gear',()=>hooks.settings(settings));
     const share=this.button('Studio share','export',()=>hooks.share());
     this.toolsToggle=this.button('Toggle Studio tools','more',()=>{hooks.beforeOpen();this.toolsOpen=!this.toolsOpen;this.railOpen=false;this.refreshCompact();});
     this.railToggle=this.button('Toggle Studio brush controls','panel',()=>{hooks.beforeOpen();this.railOpen=!this.railOpen;this.toolsOpen=false;this.refreshCompact();});
-    this.head.append(this.title,this.workspace,this.brush,layers,colour,...(hooks.assignment?[hooks.assignment]:[]),settings,share,this.toolsToggle,this.railToggle,this.style);
+    this.head.append(this.title,this.workspace,this.brush,layers,colour,...(hooks.assignment?[hooks.assignment]:[]),settings,share,this.toolsToggle,this.railToggle);
     const railHead=el('header',{class:'studio-rail-head'}),railClose=this.button('Close brush controls','close',()=>{this.railOpen=false;this.refreshCompact();});
     railHead.append(el('h3',{},'Brush controls'),railClose);
     const chooseBrush=this.button('Studio choose brush','brushes',()=>{this.railOpen=false;this.refreshCompact();hooks.brushes(this.railToggle);});chooseBrush.classList.add('studio-rail-brush');this.rail.append(railHead,chooseBrush);
@@ -81,7 +78,7 @@ export class StudioUI {
     this.rail.hidden=!active||!painting||(this.compact.matches&&!this.railOpen);this.brush.hidden=!painting;
     if(!active)return;
     if(this.previousProject!==this.app.project||this.previousWorkspace!==this.app.workspace){this.hooks.beforeOpen();this.previousProject=this.app.project;this.previousWorkspace=this.app.workspace;}
-    this.workspace.value=this.app.workspace;this.style.value='studio';
+    this.workspace.value=this.app.workspace;
     this.title.textContent=this.app.project.name||'Untitled';
     this.brush.title=`Studio brushes · ${this.app.brush.name}`;
     this.brush.querySelector('.studio-brush-name')?.remove();

@@ -6559,9 +6559,9 @@ export class App {
     const glide = this.glide, now = glide ? this.viewState() : null;
     if (glide) Object.assign(this.view, glide.to);
     // the simple screen's bubble rows float over the top of the stage: fit the page below them
-    // (at Full they stand in while the top bar is hidden or its tools folded)
+    // (at Full they stand in while the top bar is hidden)
     const b = document.body.classList;
-    const bubbles = !b.contains('ui-full') || b.contains('bar-collapsed') || b.contains('tools-folded');
+    const bubbles = !b.contains('ui-full') || b.contains('bar-collapsed');
     // Flip's drawing row floats over the bottom
     const flip = document.body.classList.contains('flipmode');
     const set = parseFloat(this.stage.style.getPropertyValue('--fit-top'));

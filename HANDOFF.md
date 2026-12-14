@@ -1,5 +1,42 @@
 # 2Dope maintenance handoff
 
+## Less repetition, one Customize screen page, Layers not cut off (2026-12-13, pushed)
+
+Request: polish the view modes and other UI, no repetition, easy usage and changes, customizable.
+
+- Classic Timing/Motion: the old `.focusbar` (second Share, Timeline, Tools) is removed, with the
+  `tools-folded` state only it could set. The top bar's Panel button is gone (the floating Panels
+  button stays, moved off the canvas menu button). The dock no longer repeats the mode and style
+  lists. The frame buttons join the Tracks bar in every style (one timeline row). The dock's
+  Timeline button is now "Motion timeline", a show/hide switch.
+- Motion: find/select row and "Easing and timeline settings" share a row; default track height
+  230 to 188 px; tool names no longer cut off.
+- Simple names the brush settings (600px+ wide, 500px+ tall). Studio drops its own style list and
+  uses the Interface button like every style; its Customize icon is a gear. Story has the Share tab
+  again (all Share buttons open the storyboard formats in Story; the panel's own shows only in
+  Minimal). Menu "Toolbar on/off" shows only in Classic Timing/Motion, where it does something.
+- App settings' Interface page is now **Customize screen**: style, Left-handed, Name every tool,
+  QuickMenu button (moved from the QuickMenu page; ask id `interface.quickmenu`), canvas view
+  switches, Auto-hide, links to tool pages. Reached from the Interface button list, Menu, Studio
+  gear, Classic dock and Minimal corner menu. Left-handed and names write `brushEdge`/`labels`
+  into every mode's workspace layout.
+
+- Layers panel cut off (report: Minimal): it always opened under its button and got only the space
+  left there, at least 160 px. `layercards.ts` `place()` now takes the height the layers need, up to
+  the screen, moving up and standing beside the button when it does not fit under it. All styles
+  share this panel. Seen in Minimal at 1280x600, 768x1024, 844x390 and 375x667.
+
+Checks: vitest 158 files, 1,267 passed, 1 skipped; build passed; browser fixtures 142 run,
+137 passed first time. Re-run alone, all 5 passed: `assignment-responsive` (real overlap in Studio's
+phone header, fixed), `storyui` and `storyui-responsive` (checks updated: exactly one visible Share,
+the tab or Minimal's panel button), `spritesheet` and `studiotag` (also failed only in the full run
+before this work). Browser pane on 127.0.0.1:5217 for the screens above.
+
+Gaps: not checked on a real iPad or with a Pencil. Phone Draw still stacks mode, asset, tool and
+brush rows. Studio still picks the mode from a list, not tabs. Minimal's corners do not mirror for
+left-handed (each corner menu sets its own). Accent colour roles and menu restructure from the
+research audit are still open.
+
 ## Captions keep their own layer (2026-12-12, pushed)
 
 Report: scaling a new caption also scaled other drawing. Cause: the new caption layer stays

@@ -1017,16 +1017,7 @@ body.ui-hidden .audio-tracks, body.quick .audio-tracks { display: none; }
    The top bar and the timeline controls become one scrollable row each, and the side panel
    slides over the canvas from a Panel button instead of sitting beside it. */
 
-#panel-toggle {
-  display: none;
-}
-
 @media (max-width: 1100px) {
-  #panel-toggle {
-    display: inline-flex;
-    align-items: center;
-  }
-
   .topbar > *,
   .strip-row > * {
     flex: 0 0 auto;
@@ -1244,7 +1235,7 @@ body.ui-hidden .dock {
 @media (prefers-reduced-motion: reduce) { .ask-flash { animation: none; } }
 
 /* Auto-hide while drawing (ui/autohide.ts): everything keeps its place, so the page never moves */
-body.ui-auto-hidden :is(.topbar, .focusbar, #panel, #quickbar),
+body.ui-auto-hidden :is(.topbar, #panel, #quickbar),
 body.ui-auto-hidden .stage-col > :not(.stage),
 body.ui-auto-hidden .stage > :not(canvas, .subtitle, .hold-loupe) {
   opacity: 0 !important;
@@ -1253,7 +1244,7 @@ body.ui-auto-hidden .stage > :not(canvas, .subtitle, .hold-loupe) {
 }
 body.ui-auto-hidden .dock { opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) {
-  body.ui-auto-hidden :is(.topbar, .focusbar, #panel, #quickbar),
+  body.ui-auto-hidden :is(.topbar, #panel, #quickbar),
   body.ui-auto-hidden .stage-col > :not(.stage),
   body.ui-auto-hidden .stage > :not(canvas, .subtitle, .hold-loupe) { transition: none; }
 }
@@ -1858,7 +1849,7 @@ dialog.newproject .vfoot button { min-height: 44px; }
 
 :root {
   --track-h: 112px;
-  --motion-h: 230px;
+  --motion-h: 188px;
 }
 
 .strip-track {
@@ -2862,7 +2853,6 @@ body.ui-hidden .sidebar {
 @media (max-width: 600px) {
   .topbar #ws,
   .topbar .tb-right > .seg,
-  .topbar #panel-toggle,
   .topbar #bar-collapse {
     display: none;
   }
@@ -3840,8 +3830,7 @@ body.ui-hidden .paint-target {
 @media (min-width: 901px) and (max-width: 1000px) {
   /* both are also in the Menu */
   .topbar #export-seq,
-  .topbar #enter-quick,
-  .topbar #panel-toggle {
+  .topbar #enter-quick {
     display: none !important;
   }
   .topbar #pname {
@@ -4313,19 +4302,10 @@ body:not(.ws-draw):not(.ws-animate) .shape-pop {
 }
 
 /* Workspace focus is view-only; playback/timing continue while panels are folded. */
-.focusbar { display: flex; align-items: center; flex: 0 0 auto; gap: 6px; padding: 5px 10px 5px 62px; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; }
-.focusbar button { min-height: 34px; white-space: nowrap; flex: 0 0 auto; }
-#focus-context { margin-right: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.focusbar button[aria-expanded="false"] { opacity: .65; }
-body.tools-folded:not(.quick) .topbar .tools, body.tools-folded:not(.quick) .topbar .planes, body.tools-folded:not(.quick) .topbar .parts, body.tools-folded:not(.quick) .topbar .colorchip, body.tools-folded:not(.quick) .sidebar .vslider { display: none; }
 body.timeline-folded:not(.quick) #strip, body.timeline-folded:not(.quick) #board, body.timeline-folded:not(.quick) #motion, body.timeline-folded:not(.quick) #splitter, body.timeline-folded:not(.quick) .audio-tracks { display: none !important; }
 body:not(.panel-open) #panel { display: none; }
-#panel-toggle { display: inline-flex; }
-body.ws-motion #focus-tools, body.ws-time #focus-tools, body.ws-motion #panel-toggle { display: none; }
-body.quick .focusbar, body.ui-hidden .focusbar { display: none; }
 .motion-extra summary { cursor: pointer; padding: 6px 10px; min-height: 32px; font-size: 12px; }
 .export-hub p { line-height: 1.5; }
-@media (max-width: 600px) { #focus-context { display: none; } .focusbar { padding-left: 8px; } #panel-toggle { display: inline-flex !important; } }
 
 /* Tracks sheet (Draw, Time): a 52 px handle bar with Play and the time; tap, drag or swipe it. */
 .tracks-handle { position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 10px 4px; border-top: 1px solid var(--line); background: var(--panel); touch-action: none; cursor: ns-resize; user-select: none; }
@@ -4422,7 +4402,7 @@ body.ui-full .bub-modes, body.ui-full .bub-tools { display: none !important; }
 /* Full level: the chosen tool's options (gradients, selection, symmetry, holds...) dock at the top
    of the canvas, so nothing the bubbles offer is out of reach */
 body.ui-full .bub-ctx { top: 8px; right: 60px; left: auto; max-width: calc(100% - 140px); }
-body.ui-simple:not(.quick) .topbar, body.ui-clean:not(.quick) .topbar, body.ui-simple .focusbar, body.ui-clean .focusbar { display: none !important; }
+body.ui-simple:not(.quick) .topbar, body.ui-clean:not(.quick) .topbar { display: none !important; }
 /* Focus: just the canvas and your tools (modes and the timeline step aside) */
 body.ui-clean .bub-modes { display: none !important; }
 .bub-levelmenu { position: absolute; z-index: 61; top: 63px; right: 8px; display: flex; flex-direction: column; gap: 2px; width: 240px; padding: 6px; border-radius: var(--radius-lg); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
@@ -4525,7 +4505,7 @@ body.ui-simple .motion [data-dup], body.ui-clean .motion [data-dup] { display: n
 .mmore-btn { color: var(--muted); font-size: 12px; min-height: 30px; }
 
 /* simple screen: the canvas sidebar sits below the bubble row (the menu button is above it) */
-body:not(.ui-full) .sidebar, body.ui-full.bar-collapsed .sidebar, body.ui-full.tools-folded .sidebar { --sidebar-top: var(--side-top, 72px); top: var(--side-top, 72px); transform: none; max-height: calc(100% - var(--side-top, 72px) - 10px); }
+body:not(.ui-full) .sidebar, body.ui-full.bar-collapsed .sidebar { --sidebar-top: var(--side-top, 72px); top: var(--side-top, 72px); transform: none; max-height: calc(100% - var(--side-top, 72px) - 10px); }
 
 /* small phones: Draw's tools fit one row */
 @media (max-width: 480px) { .bub-tools, .bub-modes { gap: 3px; } .bub-tools .bub, .bub-modes .bub { width: 36px; height: 36px; min-height: 36px; } .bub-tools .bub .ico, .bub-modes .bub .ico { width: 20px; height: 20px; } .bub-modes { left: 60px; } body:not(.painting-workspace) .dock, body:not(.painting-workspace) .bub-level { top: calc(max(8px, env(safe-area-inset-top)) + 1px); } }
@@ -4671,13 +4651,12 @@ body.ws-time #canvas { cursor: ew-resize; }
 body.ui-full .bub-ctx[hidden] { display: none !important; }
 /* Full level with the top bar hidden or its tools folded: the mode and tool bubbles stand in, so
    the tools are never more than a tap away (the options bar moves under them) */
-body.ui-full.bar-collapsed:not(.quick):not(.ui-hidden) .bub-modes, body.ui-full.bar-collapsed:not(.quick):not(.ui-hidden) .bub-tools,
-body.ui-full.tools-folded:not(.quick):not(.ui-hidden) .bub-modes, body.ui-full.tools-folded:not(.quick):not(.ui-hidden) .bub-tools { display: flex !important; }
-body.ui-full.bar-collapsed .bub-tools:empty, body.ui-full.tools-folded .bub-tools:empty { display: none !important; }
-body.ui-full.bar-collapsed .bub-ctx, body.ui-full.tools-folded .bub-ctx { top: 66px; }
-@media (max-width: 700px) { body.ui-full.bar-collapsed .bub-ctx, body.ui-full.tools-folded .bub-ctx { top: var(--tools-bottom, 116px); } }
-body.ui-full.bar-collapsed:not(.quick) .paint-target, body.ui-full.tools-folded:not(.quick) .paint-target { top: calc(var(--top-clear, 110px) + 4px); left: 70px; transform: none; max-width: calc(50% - 60px); }
-@media (max-width: 700px) { body.ui-full.bar-collapsed:not(.quick) .paint-target, body.ui-full.tools-folded:not(.quick) .paint-target { left: 8px; max-width: calc(100% - 16px); } }
+body.ui-full.bar-collapsed:not(.quick):not(.ui-hidden) .bub-modes, body.ui-full.bar-collapsed:not(.quick):not(.ui-hidden) .bub-tools{ display: flex !important; }
+body.ui-full.bar-collapsed .bub-tools:empty{ display: none !important; }
+body.ui-full.bar-collapsed .bub-ctx{ top: 66px; }
+@media (max-width: 700px) { body.ui-full.bar-collapsed .bub-ctx{ top: var(--tools-bottom, 116px); } }
+body.ui-full.bar-collapsed:not(.quick) .paint-target{ top: calc(var(--top-clear, 110px) + 4px); left: 70px; transform: none; max-width: calc(50% - 60px); }
+@media (max-width: 700px) { body.ui-full.bar-collapsed:not(.quick) .paint-target{ left: 8px; max-width: calc(100% - 16px); } }
 
 .fx-row[hidden], .fx-reseed[hidden] { display: none !important; }
 .fx-row select { flex: 1; min-width: 0; min-height: 34px; background: var(--panel-2); color: inherit; border: 1px solid var(--line); border-radius: var(--radius); padding: 0 8px; }
@@ -4686,7 +4665,7 @@ body.ui-full.bar-collapsed:not(.quick) .paint-target, body.ui-full.tools-folded:
 #stage.bub-stack .bub-tools { top: 62px; right: 8px; left: auto; max-width: calc(100% - 16px); }
 #stage.bub-stack .bub-ctx { top: var(--tools-bottom, 116px); right: 8px; max-width: calc(100% - 16px); }
 /* phone, Full level: the layer label goes under the floating options row */
-@media (max-width: 700px) { body.ui-full:not(.bar-collapsed):not(.tools-folded) .paint-target { top: calc(var(--top-clear, 56px) + 4px); left: 64px; transform: none; max-width: calc(100% - 72px); } }
+@media (max-width: 700px) { body.ui-full:not(.bar-collapsed) .paint-target { top: calc(var(--top-clear, 56px) + 4px); left: 64px; transform: none; max-width: calc(100% - 72px); } }
 .bub-hold { white-space: nowrap; }
 /* Flip: a flipbook docked at the bottom of the canvas */
 .flip-row { position: absolute; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 9; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: var(--radius-lg); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); }
@@ -4802,7 +4781,7 @@ body.ui-clean .flip-adv { display: none !important; }
 .flip-view { margin-left: auto; }
 /* the flipbook docks at the bottom: the sidebar stays above it */
 body.flipmode .sidebar { --sidebar-top: 8px; --sidebar-bottom: var(--flip-h, 240px); top: 8px; transform: none; max-height: calc(100% - var(--flip-h, 240px) - 16px); }
-body.flipmode:not(.ui-full) .sidebar, body.flipmode.ui-full.bar-collapsed .sidebar, body.flipmode.ui-full.tools-folded .sidebar { --sidebar-top: var(--side-top, 72px); top: var(--side-top, 72px); max-height: calc(100% - var(--side-top, 72px) - var(--flip-h, 240px)); }
+body.flipmode:not(.ui-full) .sidebar, body.flipmode.ui-full.bar-collapsed .sidebar { --sidebar-top: var(--side-top, 72px); top: var(--side-top, 72px); max-height: calc(100% - var(--side-top, 72px) - var(--flip-h, 240px)); }
 /* A short painting area needs the full row above its bottom edge, clear of its recovery button. */
 .sidebar.compact { top: auto !important; bottom: calc(var(--sidebar-bottom) + 10px); transform: none !important; max-height: calc(100% - var(--sidebar-bottom) - 16px) !important; }
 .stage:has(.sidebar.compact) .painting-brush-handle[aria-expanded='true'] { left: auto; right: 0; width: 80px; padding: 2px 4px; border-radius: var(--radius-md) 0 0 var(--radius-md); }
@@ -4891,7 +4870,7 @@ body.painting-workspace .painting-tools-handle, body.painting-workspace .paintin
 .painting-tools-handle { right: 0; top: 70px; border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .painting-options-handle { right: 0; top: 120px; border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .painting-brush-handle { left: 0; bottom: 12px; border-radius: 0 var(--radius-md) var(--radius-md) 0; }
-body.painting-workspace .topbar, body.painting-workspace .focusbar { display: none !important; }
+body.painting-workspace .topbar { display: none !important; }
 /* Draw and Animate switch workspaces with the same mode bubbles as Story, Timing and Motion, at every level */
 body.painting-workspace:not(.quick):not(.ui-hidden) .bub-modes { display: flex !important; }
 body.painting-workspace .bub-tools { display: flex !important; top: var(--pt-top, 68px); right: 70px; left: auto; max-width: calc(100% - 78px); flex-wrap: wrap; }
@@ -5108,7 +5087,7 @@ body.painting-still .painting-editor-handle { display: none; }
 body.painting-workspace .painting-header { max-width: calc(100% - var(--ph-left, 60px) - 60px); }
 body.painting-workspace .painting-purpose { display: block; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.painting-workspace .sidebar { top: var(--side-top, 126px); transform: none; max-height: calc(100% - var(--side-top, 126px) - var(--flip-h, 0px) - 8px); }
-body.painting-workspace.workspace-brush-right .sidebar { left: auto; right: 8px; }
+body:is(.painting-workspace,.ws-board).workspace-brush-right .sidebar { left: auto; right: 8px; }
 body.painting-workspace.workspace-brush-right .painting-brush-handle { left: auto; right: 72px; border-radius: var(--radius-md); }
 /* Side docks scroll within the available stage and leave navigation and Flipbook clear. */
 .stage[data-tool-dock=left] .bub-tools, .stage[data-tool-dock=right] .bub-tools { top: var(--dock-top, 70px); bottom: calc(var(--flip-h, 0px) + 8px); width: 54px; max-width: min(160px, 38%); max-height: none; flex-direction: column; flex-wrap: nowrap; overflow-y: auto; overflow-x: hidden; justify-content: flex-start; margin: 0; touch-action: pan-y; }
@@ -5486,6 +5465,10 @@ body.ui-full.ws-motion:not(.ui-hidden):not(.quick) .bub-ctx, body.ui-full.ws-tim
   .motion-menus button:not([data-icon=plus], [data-icon=graph]) { padding: 0; justify-content: center; }
   .motion-menus button:not([data-icon=plus], [data-icon=graph]) .lbl { display: none; }
 }
+.motion-filters { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; border-top: 1px solid var(--line); }
+.motion-filters .motion-extra { flex: 0 0 auto; margin-left: auto; }
+.motion-filters .motion-extra[open] { flex: 1 0 100%; min-width: 0; margin-left: 0; }
+.motion-workflow .motion-filters .motion-workspace-tools { flex: 1 1 520px; min-width: 0; border-top: 0; }
 .motion-workflow .motion-workspace-tools { gap: 6px; padding: 2px 0; }
 .motion-workflow .motion-search { flex: 0 1 220px; width: 170px; min-width: 110px; min-height: 44px; }
 .motion-selection { margin-left: auto; color: var(--muted); font-size: var(--text-xs); white-space: nowrap; max-width: min(250px, 45vw); overflow: hidden; text-overflow: ellipsis; }
@@ -5513,7 +5496,7 @@ body.ui-full.ws-motion:not(.ui-hidden):not(.quick) .bub-ctx, body.ui-full.ws-tim
   .motion-workflow .mbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; }
   .motion-workflow .motion-heading { grid-column: 2; grid-row: 1; }
   .motion-workflow .motion-menus { grid-column: 1; grid-row: 1; min-width: 0; }
-  .motion-workflow .motion-workspace-tools, .motion-workflow .motion-extra { grid-column: 1 / -1; }
+  .motion-workflow .motion-filters { grid-column: 1 / -1; }
   .motion-heading .motion-comp-name { display: none; }
   .motion-heading .mcrumbs { max-width: 44px; padding: 0; margin: 0; border: 0; overflow: hidden; scrollbar-width: none; }
   .motion-heading .mcrumbs .crumb, .motion-heading .mcrumbs .sep { display: none; }
@@ -5768,8 +5751,7 @@ body:is(.ui-hidden, .share-open, .quick) .workspace > .graph-dock { display: non
 .motion-workflow .motion-anchor-controls { grid-column: 1 / -1; grid-row: 3; }
 
 @media (max-height: 500px) {
-  .motion-workflow:has(.motion-anchor-controls:not([hidden])) .motion-workspace-tools,
-  .motion-workflow:has(.motion-anchor-controls:not([hidden])) .motion-extra { display: none; }
+  .motion-workflow:has(.motion-anchor-controls:not([hidden])) .motion-filters { display: none; }
 }
 
 /* Story: one panel navigator and one writing surface, with a single editor scroll. */
@@ -5879,7 +5861,8 @@ body.ws-board .board>.board-bar { display: flex; flex-direction: column; gap: 10
 body.ws-board:not(.ui-hidden):not(.ui-clean):not(.presenting) .story-canvas-status { display: flex; flex-direction: column; gap: 4px; }
 .story-canvas-status strong { font-size: 12px; font-weight: 600; color: var(--text); }
 .story-canvas-status span { font-size: var(--text-xs); color: var(--muted); }
-body.ws-board .bub-modes [data-mode=share][hidden] { display: none; }
+/* Story has the same Share as every mode; only Minimal, with no mode tabs, keeps the panel's own */
+body.ws-board:not(.ui-clean):not(.ui-hidden) .board-bar [aria-label="Share storyboard"] { display: none; }
 @media (min-width: 1100px) and (min-height: 650px) {
   body.ws-board:not(.story-dock-bottom):not(.ui-clean):not(.ui-hidden):not(.presenting):not(.timeline-folded):not(.share-open) .stage-col { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(440px,.85fr); grid-template-rows: minmax(0,1fr) auto; padding-top: 64px; }
   body.ws-board:not(.story-dock-bottom):not(.ui-clean):not(.ui-hidden):not(.presenting):not(.timeline-folded):not(.share-open) .stage-col>.stage { grid-column: 1; grid-row: 1; min-width: 0; background: #1b1c22; }
@@ -5924,7 +5907,7 @@ body.ws-board .bub-modes [data-mode=share][hidden] { display: none; }
   .story-controls .board-views { flex-basis: 100%; }
 }
 
-body.ws-board .topbar,body.ws-board .focusbar { display: none !important; }
+body.ws-board .topbar { display: none !important; }
 body.ws-board #stats { display: none; }
 @media (max-width: 600px) and (min-height: 501px) {
   body.ws-board .board>.board-bar { display: grid; grid-template-columns: minmax(95px,1fr) auto; gap: 6px; }
@@ -6721,16 +6704,15 @@ body.studio-space.gallery-open :is(.studio-head,.studio-rail),body.studio-space.
 .studio-rail label {flex-shrink:0;}
 .studio-rail button .lbl {display:none;}
 @media(max-width:700px) {
- .studio-head {left:58px;right:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible;}
+ .studio-head {left:58px;right:60px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible;}
  .studio-head select {width:100%;min-width:0;}
- .studio-head [aria-label="Studio workspace"] {grid-column:1/3;grid-row:1;}
- .studio-head [aria-label="Studio interface style"] {grid-column:3/5;grid-row:1;}
+ .studio-head [aria-label="Studio workspace"] {grid-column:1/5;grid-row:1;}
  .studio-head [aria-label="Studio brushes"] {grid-column:1;grid-row:2;}
  .studio-head [aria-label="Studio layers"] {grid-column:2;grid-row:2;}
  .studio-head [aria-label="Studio colour"] {grid-column:3;grid-row:2;}
  .studio-head [aria-label="Customize Studio"] {grid-column:4;grid-row:2;}
  .studio-head [aria-label="Studio share"] {display:none;}
- body.studio-space #stage>.bub-level {display:none!important;}
+
  body.studio-space #stage[data-tool-dock=top]>.bub-tools {top:116px;}
  .studio-rail {top:184px;max-height:calc(100% - 260px);}
  body.studio-space #stage:is([data-tool-dock=left],[data-tool-dock=right])>.bub-tools {top:184px;max-height:calc(100% - 260px);}
@@ -6744,13 +6726,14 @@ body:not(.classic-space) [data-tab=layers] {display:none;}
 .classic-controls>.has-ico {min-height:44px;margin:2px;}
 .classic-controls>[aria-label="Close panels"] {float:right;min-width:44px;font-size:0;}
 .classic-controls>[aria-label="Close panels"] .lbl {display:none;}
-.classic-controls .classic-selectors {display:grid;grid-template-columns:1fr 1fr;gap:6px;clear:both;}
+.classic-controls .classic-options {clear:both;}
 .classic-controls select {width:100%;min-width:0;min-height:44px;border-radius:10px;}
 .classic-controls summary {min-height:44px;cursor:pointer;display:flex;align-items:center;gap:6px;}
 .classic-controls summary svg {width:20px;height:20px;}
 .classic-controls input {width:100%;min-height:44px;}
-.classic-launch {position:absolute;right:12px;bottom:calc(var(--flip-h,0px) + 16px);z-index:32;min-height:44px;display:flex;align-items:center;gap:6px;border-radius:14px;padding:8px 12px;box-shadow:0 4px 18px #0004;}
+.classic-launch {position:absolute;right:60px;bottom:calc(var(--flip-h,0px) + 16px);z-index:32;min-height:44px;display:flex;align-items:center;gap:6px;border-radius:14px;padding:8px 12px;box-shadow:0 4px 18px #0004;}
 .classic-launch svg {width:22px;height:22px;}
+.tracks-handle.has-nav .tracks-size .lbl, .tracks-handle.has-nav .tracks-add .lbl {display:none;}
 body.classic-space.panel-open #panel {display:flex!important;flex-direction:column;flex:0 0 var(--classic-width,300px);width:var(--classic-width,300px);min-width:0;padding:8px 10px;overflow:hidden;}
 body.classic-space #panel>.tabs {display:flex;flex:0 0 auto;gap:4px;overflow-x:auto;}
 body.classic-space #panel>.tabs button {min-height:44px;flex:1;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;}
@@ -6824,13 +6807,13 @@ body.studio-short .studio-rail>button:not(.studio-rail-brush) {display:inline-gr
 /* A 1024 px tablet must receive real dock space, not the legacy 1100 px overlay. */
 @media(min-width:1000px) {body.classic-space.panel-open #panel {position:relative;inset:auto;z-index:auto;box-shadow:none;}}
 .classic-options>button {min-height:44px;margin:2px;}
+.classic-options>button[hidden] {display:none!important;}
 @media(min-height:601px) {.classic-options>summary {display:none;}}
 @media(max-height:600px) {
  .classic-controls {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px;max-height:45%;min-height:100px;overflow:auto;}
  .classic-controls>h3 {display:none;}
  .classic-controls>[aria-label="Close panels"] {float:none;grid-column:2;grid-row:1;margin:0;}
- .classic-controls .classic-selectors {grid-column:1;grid-row:1;gap:4px;}
- .classic-options {grid-column:1/-1;}
+ .classic-controls .classic-options {grid-column:1;grid-row:1;}
  .classic-options>summary {min-height:44px;}
 }
 
@@ -6846,7 +6829,7 @@ body.studio-space.studio-short.studio-tools-open #stage[data-tool-dock]>.bub-too
 .studio-head[data-labels=true] .studio-assignment {font-size:11px;}
 .studio-head .studio-assignment .assignment-count {font-size:11px;}
 @media(max-width:700px) {
- .studio-head:has(.studio-assignment:not([hidden])) [aria-label="Studio interface style"] {grid-column:3;}
+ .studio-head:has(.studio-assignment:not([hidden])) [aria-label="Studio workspace"] {grid-column:1/4;}
  .studio-head .studio-assignment {grid-column:4;grid-row:1;}
 }
 .classic-controls .classic-assignment {display:flex;align-items:center;gap:8px;min-height:44px;margin:4px 0;width:100%;justify-content:flex-start;}
@@ -6990,10 +6973,15 @@ body.minimal-space .onstrip { left: 62px; }
    and every part shown (no fold switches); Studio and Classic keep the full kit. */
 .bar-tray-scope { font-size: 12px; font-weight: 600; color: var(--accent, currentColor); }
 body.painting-no-folds .painting-folds > :not(.painting-brush-handle), body.painting-no-folds .painting-views > [aria-label='Edit workspace'] { display: none !important; }
+/* Simple also names the brush settings (other styles: Customize screen > tool labels) */
+@media (min-width: 600px) and (min-height: 500px) {
+  body.ui-simple:not(.ui-studio):not(.minimal-space) .stage .bub-ctx .bub-chip.icon { flex: 0 0 auto; width: auto; min-width: 52px; height: 48px; padding: 4px 6px 3px; flex-direction: column; justify-content: center; gap: 2px; border-radius: var(--radius-md); font-size: 10.5px; line-height: 1.1; }
+  body.ui-simple:not(.ui-studio):not(.minimal-space) .stage .bub-ctx .bub-chip.icon .lbl { display: block; white-space: nowrap; }
+}
 /* names sit under the icons, so the short bar still fits a tablet held upright (a phone on its
    side keeps the icons only: the height is the canvas's) */
 @media (min-width: 600px) and (min-height: 500px) {
-  body.ui-simple:not(.ui-studio):not(.minimal-space) .stage:not([data-tool-dock=left]):not([data-tool-dock=right]) .bub-tools .bub:not(.bub-color) { width: 58px; height: 52px; min-height: 52px; padding: 4px 2px 3px; flex-direction: column; justify-content: center; gap: 2px; border-radius: var(--radius-md); font-size: 10.5px; line-height: 1.1; }
+  body.ui-simple:not(.ui-studio):not(.minimal-space) .stage:not([data-tool-dock=left]):not([data-tool-dock=right]) .bub-tools .bub:not(.bub-color) { width: auto; min-width: 58px; max-width: 84px; height: 52px; min-height: 52px; padding: 4px 2px 3px; flex-direction: column; justify-content: center; gap: 2px; border-radius: var(--radius-md); font-size: 10.5px; line-height: 1.1; }
   body.ui-simple:not(.ui-studio):not(.minimal-space) .stage:not([data-tool-dock=left]):not([data-tool-dock=right]) .bub-tools .bub:not(.bub-color) .lbl { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body.ui-simple:not(.ui-studio):not(.minimal-space) .stage:not([data-tool-dock=left]):not([data-tool-dock=right]) .bub-tools .bub-color { width: 44px; height: 44px; align-self: center; }
 }
@@ -7024,3 +7012,8 @@ body.painting-workspace .bub-tools.tools-tight > .bub-sep { display: none; }
 @media (max-height: 480px) and (min-width: 1025px), (max-height: 480px) and (min-width: 761px) and (not (any-pointer: coarse)) {
   .fxpanel { top: 8px; max-height: calc(100dvh - 16px); }
 }
+/* Toolbar on/off only does something where there is a top bar: Classic Timing and Motion */
+body:not(.ui-full) [data-menu="bar"], body.ui-full:not(.ws-time):not(.ws-motion) [data-menu="bar"] { display: none !important; }
+.bub-levelmenu .bub-levelmenu-more { border-top: 1px solid var(--line); border-radius: 0; margin-top: 2px; }
+.settings-interface h4 { margin: 16px 0 6px; font-size: 12px; color: var(--muted); }
+.settings-interface > button { display: block; min-height: 44px; margin: 6px 0; }

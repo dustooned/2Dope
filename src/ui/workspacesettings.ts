@@ -72,5 +72,10 @@ export function workspaceSettings(initial: WorkspaceLayouts, current: Workspace)
     restore.addEventListener('click', () => { draft[ws] = defaultWorkspaceLayout(ws); render(); }); controls.append(restore);
   }
   render();
-  return { section, read: () => readWorkspaceLayouts(draft), fill: (value: WorkspaceLayouts) => { draft = readWorkspaceLayouts(value); render(); } };
+  /** Customize screen's switches: the same setting in every mode at once. */
+  const modes = Object.keys(WORKSPACE_NAMES) as Workspace[];
+  const all = <K extends 'brushEdge' | 'labels'>(key: K, value: WorkspaceLayouts[Workspace][K]) =>
+    (key === 'brushEdge' ? (['draw', 'animate'] as const) : modes).every(id => draft[id][key] === value);
+  const setAll = <K extends 'brushEdge' | 'labels'>(key: K, value: WorkspaceLayouts[Workspace][K]) => { for (const id of modes) draft[id][key] = value; render(); };
+  return { section, all, setAll, read: () => readWorkspaceLayouts(draft), fill: (value: WorkspaceLayouts) => { draft = readWorkspaceLayouts(value); render(); } };
 }

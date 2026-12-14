@@ -122,9 +122,9 @@ export class PaintingWorkspaceUI {
       handle.title = `${shown ? 'Hide' : 'Show'} ${FOLD_TITLES[key]}${key === 'options' && essential ? ' (kept open while this edit is in progress)' : ''}`;
     }
     document.body.classList.toggle('painting-still', active && ws === 'draw' && !this.flip.on);
+    document.body.classList.toggle('workspace-brush-right', this.app.workspaceLayouts[ws].brushEdge === 'right');
     if (!active) return;
     const layout = this.app.workspaceLayouts[ws];
-    document.body.classList.toggle('workspace-brush-right', layout.brushEdge === 'right');
     document.body.classList.toggle('workspace-advanced-targets', layout.advancedTargets);
     for (const b of this.viewButtons) {
       b.hidden = ws === 'draw' ? b.textContent === 'Clips' : b.textContent === 'Canvas';

@@ -11,7 +11,6 @@ import { OnStrip } from './ui/onstrip';
 import { AutoHider } from './ui/autohide';
 import { startScrollCues } from './ui/scrollcue';
 import type { SettingsPage } from './ui/settings';
-import { MODES } from './core/modes';
 import { GraphUI } from './ui/graph';
 import { setEffectCacheBudget, setOutlinePictureSource, setSoundPreload, setSoundSource } from './view/effects';
 import { assetPicture, assetStamp, preloadShotSounds, shotSoundSource } from './ui/soundsource';
@@ -378,18 +377,16 @@ try {
   // default tab
 }
 
-// Narrow screens: the side panel is an overlay opened from the Panel button; tapping the canvas closes it.
+// Narrow screens: the side panel is an overlay (Classic: the Panels button); tapping the canvas closes it.
 const setPanel = (open: boolean) => {
   if (document.body.classList.contains('panel-open') === open) return;
   document.body.classList.toggle('panel-open', open);
-  $('#panel-toggle').setAttribute('aria-expanded', String(open));
   setTimeout(() => app.refit(), 60);
 };
 const brushLib = new BrushLibrary(app, () => {
   setPanel(true);
   showTab('brush');
 });
-$('#panel-toggle').addEventListener('click', () => setPanel(!document.body.classList.contains('panel-open')));
 $('#stage').addEventListener('pointerdown', () => {if(app.interfaceLevel==='full'&&matchMedia('(min-width:1000px)').matches)return;if(app.workspace!=='time')setPanel(false);}, { capture: true });
 
 const strip = new Strip(app, $('#strip'));
@@ -473,11 +470,10 @@ const audioTracks = new AudioTracks(app, audioPlayback, $('.stage-col'));
 strip.audio = { active: () => sheet.active, sig: () => audioTracks.railSig(), rows: (t, x, c, w) => audioTracks.railRows(t, x, c, w) };
 // Motion lists sounds as rows too (drag to move or trim), so the old audio lane is Board's only
 motion.set(m => { m.audio = { sig: () => audioTracks.railSig(), rows: (c, end) => audioTracks.motionRows(c, end) }; });
-// Simple screen: the frame buttons join the tracks bar, so the timeline has one row of controls
+// The frame buttons join the tracks bar in every style, so the timeline has one row of controls
 {
   const placeNav = () => {
-    const simple = !document.body.classList.contains('ui-full');
-    const want = simple && sheet.active ? sheet.bar : strip.stripBar;
+    const want = sheet.active ? sheet.bar : strip.stripBar;
     // the frame buttons bring their own Play and frame count, so the bar's pair steps aside
     sheet.bar.classList.toggle('has-nav', want === sheet.bar);
     if (strip.navRow.parentElement === want) return;
@@ -537,7 +533,7 @@ ${cue.text}` : '';
 
 // The handle between the canvas and the timeline; each workspace remembers its own height.
 const splitter = new Splitter($('#splitter'), $('.stage-col'), () =>
-  app.workspace === 'motion' ? { name: '--motion-h', min: 120, def: 230 } : app.workspace === 'board' ? { name: '--board-h', min: 160, def: 300 } : { name: '--track-h', min: 60, def: 112 },
+  app.workspace === 'motion' ? { name: '--motion-h', min: 120, def: 188 } : app.workspace === 'board' ? { name: '--board-h', min: 160, def: 300 } : { name: '--track-h', min: 60, def: 112 },
 );
 
 // Workspaces: Draw, Time, Motion. The same project, arranged differently.
@@ -548,38 +544,20 @@ const wsButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-ws]')]
 const WS_KEY = '2dope.m3.ws';
 let lastTab: 'brush' | 'xsheet' = 'brush';
 let prevWs: Workspace = 'draw';
-// View-only preferences: no document changes, history entries or timing edits.
+// View-only preference: no document changes, history entries or timing edits.
+// Only Classic can hide the Motion timeline (from its dock), so other styles always show it.
 function syncFocus(): void {
-  let prefs: { tools?: boolean; timeline?: boolean } = {};
+  let prefs: { timeline?: boolean } = {};
   try { prefs = JSON.parse(localStorage.getItem(`2dope.focus.${app.workspace}`) ?? '{}') ?? {}; } catch { /* defaults */ }
-  document.body.classList.toggle('tools-folded', prefs.tools === false);
-  document.body.classList.toggle('timeline-folded', prefs.timeline === false && !TracksSheet.WORKSPACES.has(app.workspace));
-  $('#focus-tools').setAttribute('aria-expanded', String(prefs.tools !== false && !document.body.classList.contains('bar-collapsed')));
-  $('#focus-timeline').setAttribute('aria-expanded', String(prefs.timeline !== false));
-  const mode = MODES.find((m) => m.id === app.workspace)!;
-  $('#focus-context').textContent = `${mode.label} · ${mode.short}`;
+  document.body.classList.toggle('timeline-folded', app.interfaceLevel === 'full' && app.workspace === 'motion' && prefs.timeline === false);
 }
-for (const part of ['tools', 'timeline'] as const) {
-  $(`#focus-${part}`).addEventListener('click', () => {
-    if (part === 'timeline' && sheet.active) {
-      sheet.toggle();
-      $('#focus-timeline').setAttribute('aria-expanded', String(sheet.current !== 'peek'));
-      return;
-    }
-    // Tools: one button for both ways the tools can be put away (folded, or the whole bar hidden)
-    if (part === 'tools' && document.body.classList.contains('bar-collapsed')) {
-      setBar(false);
-      document.body.classList.remove('tools-folded');
-    } else document.body.classList.toggle(`${part}-folded`);
-    const folded = document.body.classList.contains(`${part}-folded`);
-    $(`#focus-${part}`).setAttribute('aria-expanded', String(!folded));
-    if (part === 'tools' && folded) setPanel(false);
-    try { localStorage.setItem(`2dope.focus.${app.workspace}`, JSON.stringify({ tools: !document.body.classList.contains('tools-folded'), timeline: !document.body.classList.contains('timeline-folded') })); } catch { /* optional */ }
-    app.onToolChange(); // the bubbles stand in for folded tools at Full: measure them
-    setTimeout(() => app.refit(), 60);
-  });
-}
+const toggleMotionTimeline = () => {
+  const folded = document.body.classList.toggle('timeline-folded');
+  try { localStorage.setItem(`2dope.focus.${app.workspace}`, JSON.stringify({ timeline: !folded })); } catch { /* optional */ }
+  setTimeout(() => app.refit(), 60);
+};
 syncFocus();
+app.onInterfaceLevelChange = chain(app.onInterfaceLevelChange, syncFocus);
 // set once the layer cards exist (applyWorkspace also runs at start-up, before them)
 let closePopovers = (): void => {};
 const applyWorkspace = () => {
@@ -605,7 +583,6 @@ const applyWorkspace = () => {
   document.body.classList.toggle('sheet-ws', sheet.active);
   sheet.restore();
   sheet.update();
-  if (sheet.active) $('#focus-timeline').setAttribute('aria-expanded', String(sheet.current !== 'peek'));
   motion.update();
   strip.update();
   board.update();
@@ -707,7 +684,6 @@ for (const g of menu.querySelectorAll<HTMLButtonElement>('[data-group]')) {
 const BAR_KEY = '2dope.m1.bar';
 const setBar = (collapsed: boolean) => {
   document.body.classList.toggle('bar-collapsed', collapsed);
-  $('#focus-tools').setAttribute('aria-expanded', String(!collapsed && !document.body.classList.contains('tools-folded')));
   app.onToolChange();
   try {
     localStorage.setItem(BAR_KEY, collapsed ? '1' : '0');
@@ -762,6 +738,7 @@ const menuActions: Record<string, () => void> = {
   'paste-media': () => app.pasteMedia?.(),
   'copy-visible': () => app.copyVisible?.(),
   settings: () => openSettings(),
+  customize: () => openCustomize(),
   manual: () => showManual(),
   ask: () => showAsk(),
   updates: () => showManual('updates'),
@@ -771,7 +748,7 @@ const menuActions: Record<string, () => void> = {
   panel: () => setPanel(!document.body.classList.contains('panel-open')),
   bar: toggleBar,
   // one place to make files: Share (the menu item and the Share mode open the same screen)
-  'export-hub': () => share.show(),
+  'export-hub': () => showShare(),
   'export-seq': () => exporter?.open(),
   'export-video': () => void loadVideoExport().then(v => v.open(), loadFailed),
   blender: () => share.show('blender'),
@@ -808,12 +785,15 @@ const reference = {
   refresh(): void { referenceWindow?.refresh(); },
 };
 app.onFrameChange = chain(app.onFrameChange, () => reference.refresh());
+// One Share for every button: in Story it opens the storyboard formats.
+const showShare = () => { if (app.workspace === 'board' && app.board) exportStory(); else share.show(); };
 // Bubbles: mode and tool bubbles plus a context bar; the level button steps clean / simple / full.
 const layerCards = new LayerCards(app);
 dockLayers=on=>layerCards.dock(on?$('#tab-layers'):null);
 const openLayerCards=(anchor:HTMLElement)=>{if(app.interfaceLevel==='full'){showTab('layers');setPanel(true);}else layerCards.toggle(anchor);};
 closePopovers = () => layerCards.close();
 let editWorkspace = (_anchor: HTMLElement): void => {};
+let openCustomize = (_anchor?: HTMLElement): void => {};
 const bubbles = new Bubbles(app, $('#stage'), {
   layerCards: (anchor) => openLayerCards(anchor),
   story: {
@@ -826,9 +806,10 @@ const bubbles = new Bubbles(app, $('#stage'), {
   motion: { group: () => motion.group(), split: () => motion.split(), controlsInPanel: true },
   editShape: (anchor) => openShapeMenu(anchor),
   flip: { on: () => flipMode.on, set: (on) => flipMode.set(on) },
-  share: { open: () => share.open, show: () => share.show() },
+  share: { open: () => share.open, show: () => showShare() },
   resetUi: () => resetUi(),
   editWorkspace: anchor => editWorkspace(anchor),
+  customize: anchor => openCustomize(anchor),
   brushLibrary: (anchor) => brushLib.toggle(anchor),
   reference: () => reference.toggle(),
   colorPanel: (anchor) => colorPanel.toggle(anchor),
@@ -987,7 +968,7 @@ corners = new CornerBubbles(app, $('#stage'), {
   assignment: assignmentUI.entry('corner-bubble assignment-bubble'),
   beforeOpen: () => {closeForQuickMenu(); quickMenu.close(false); assignmentUI.close();},
   brushes: a => brushLib.toggle(a), layers: a => openLayerCards(a), colour: a => colorPanel.toggle(a),
-  settings: a => quickMenu.settings.show(a, 'workspaces'),
+  settings: a => openCustomize(a),
   flip: on => { if(app.workspace !== 'draw' && app.workspace !== 'animate') app.setWorkspace('animate'); flipMode.set(on); },
   story: () => {board.setView('panels');},
 });
@@ -997,18 +978,19 @@ new StudioUI(app, $('#stage'), {
   brushes:a=>{layerCards.close();colorPanel.close();brushLib.toggle(a);},
   layers:a=>{brushLib.close();colorPanel.close();openLayerCards(a);},
   colour:a=>{brushLib.close();layerCards.close();colorPanel.toggle(a);},
-  settings:a=>{closeForQuickMenu();quickMenu.settings.show(a,'workspaces');},
-  share:()=>{closeForQuickMenu();share.show();},
+  settings:a=>openCustomize(a),
+  share:()=>{closeForQuickMenu();showShare();},
 });
 const classicUI=new ClassicUI(app,$('#panel'),$('#stage'),{
   assignment:assignmentUI.entry('classic-assignment'),
   showTab,tab:()=>selectedPanelTab,dockLayers:on=>dockLayers?.(on),panel:setPanel,panelOpen:()=>document.body.classList.contains('panel-open'),
-  settings:anchor=>{closeForQuickMenu();quickMenu.settings.show(anchor,'workspaces');},
-  timeline:()=>{document.body.classList.remove('timeline-folded','painting-editor-folded');if(app.workspace==='draw'||app.workspace==='animate')flipMode.set(true);else app.onWorkspaceChange();},
+  settings:anchor=>openCustomize(anchor),
+  timeline:toggleMotionTimeline,timelineShown:()=>!document.body.classList.contains('timeline-folded'),
 });
 panelTabChanged=()=>classicUI.tabChanged();
 app.onQuickMenu = () => quickMenu.toggle();
 openSettings = () => { closeForQuickMenu(); quickMenu.close(false); quickMenu.settings.show(dock); };
+openCustomize = (anchor = dock) => { closeForQuickMenu(); quickMenu.close(false); quickMenu.settings.show(anchor, 'interface'); };
 editWorkspace = anchor => { closeForQuickMenu(); quickMenu.close(false); quickMenu.settings.show(anchor, 'workspace'); };
 {
   const changed = flipMode.onChange;
@@ -1126,7 +1108,6 @@ document.querySelectorAll('[data-file="new"]').forEach((b) =>
 );
 if (import.meta.env.DEV) (window as unknown as { __gallery: Gallery }).__gallery = gallery;
 $('#export-seq').addEventListener('click', () => share.show());
-$('#focus-export').addEventListener('click', () => share.show());
 if (import.meta.env.DEV) (window as unknown as { __export: ExportUI }).__export = exporter;
 await files.start();
 if (firstSample) await files.addSample(firstSample);
@@ -1142,7 +1123,7 @@ if (!persistent) files.toast('Browser storage is unavailable here (private windo
  * folded, opened or switched on. The drawing, the project and undo are untouched.
  */
 // bars that scroll sideways get arrows at their ends (tap to move along, hold to keep going)
-for (const bar of document.querySelectorAll<HTMLElement>('.bub-ctx, .nav-row, .topbar, .focusbar, .layer-toggles, .xs-acts')) scrollArrows(bar);
+for (const bar of document.querySelectorAll<HTMLElement>('.bub-ctx, .nav-row, .topbar, .layer-toggles, .xs-acts')) scrollArrows(bar);
 
 function resetUi(): void {
   if (app.strokeActive) return;
@@ -1163,7 +1144,7 @@ function resetUi(): void {
     for (const ws of ['draw', 'time', 'motion', 'board']) localStorage.removeItem(`2dope.focus.${ws}`);
     localStorage.removeItem('2dope.focus');
   } catch { /* optional */ }
-  document.body.classList.remove('tools-folded', 'timeline-folded', 'bar-collapsed', 'ui-hidden');
+  document.body.classList.remove('timeline-folded', 'bar-collapsed', 'ui-hidden');
   if (sheet.active) sheet.set('half');
   syncFocus();
   setTimeout(() => app.fit(), 120);
