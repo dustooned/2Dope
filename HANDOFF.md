@@ -8,6 +8,11 @@ below are from before the move and do not resolve here. The app, its files and `
 
 Copies of the old repository must not push here: that would publish the old history.
 
+## Accessibility page wording (2026-12-19, pushed)
+
+`public/ada/index.html` said 2Dope is open source; the repository has no license, so it now says the
+source code is public. Choosing a license is still open. Checks: unit tests and build.
+
 ## Panels, pickers, menus and dialogs scanned for accessibility (2026-12-18, pushed)
 
 - **Layer cards:** choosing a layer only worked with a pointer, and each card was an `option` holding
