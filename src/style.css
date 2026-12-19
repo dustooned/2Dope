@@ -7035,3 +7035,5 @@ body:not(.ui-full) [data-menu="bar"], body.ui-full:not(.ws-time):not(.ws-motion)
 }
 /* the chosen card's tint leaves muted text under 4.5:1 */
 .new-starter[aria-pressed=true] :is(.new-card-description, small) { color: var(--text); }
+.menu-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; margin-top: 8px; border-top: 1px solid var(--line); }
+.menu-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }

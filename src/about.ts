@@ -33,10 +33,10 @@ export function developerLink(className = ''): HTMLAnchorElement {
 }
 
 /** A link to the public accessibility page, opening in a new tab. */
-export function adaLink(): HTMLAnchorElement {
+export function adaLink(text = ADA_TEXT): HTMLAnchorElement {
   const a = document.createElement('a');
   a.href = ADA_URL; a.target = '_blank'; a.rel = 'noopener noreferrer';
-  a.textContent = ADA_TEXT; a.title = 'Accessibility statement and conformance report (opens in a new tab)';
+  a.textContent = text; a.title = 'Accessibility statement and conformance report (opens in a new tab)';
   return a;
 }
 
@@ -50,7 +50,7 @@ export function privacyLink(text = PRIVACY_TEXT): HTMLAnchorElement {
 
 /** Text with every mention of the developer, and of the accessibility and privacy pages, as a link. */
 export function withDeveloperLinks(text: string): (string | HTMLAnchorElement)[] {
-  const links: [string, () => HTMLAnchorElement][] = [[ADA_TEXT, adaLink], [PRIVACY_TEXT, () => privacyLink()], [DEVELOPER_NAME, () => developerLink()]];
+  const links: [string, () => HTMLAnchorElement][] = [[ADA_TEXT, () => adaLink()], [PRIVACY_TEXT, () => privacyLink()], [DEVELOPER_NAME, () => developerLink()]];
   let out: (string | HTMLAnchorElement)[] = [text];
   for (const [phrase, link] of links) {
     out = out.flatMap((part) => (typeof part !== 'string' ? [part]

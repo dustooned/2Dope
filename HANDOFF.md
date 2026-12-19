@@ -10,6 +10,8 @@
   IP logs, notes for schools. Linked from the projects screen, About and `/ada/`. **If storage or
   network behaviour changes, update this page.**
 - ACR 1.3.5 corrected: the app does have an optional name field (Share, Hand in), with autofill off.
+- Accessibility (ADA) and Student privacy links: always at the bottom of the Menu (`index.html`
+  `.menu-links`) and in the projects screen footer.
 - New project cards no longer hide their description and size from screen readers, and the chosen card's small text meets 4.5:1.
 
 Checks: `npm test` 1,268 passed, 1 skipped; build and `test:offline` passed; fixtures settings-pages 21,
@@ -18,7 +20,8 @@ privacy, ADA and ACR pages (dark and light) and the Keyboard settings page. The 
 not rerun after this change.
 
 Gaps: no screen-reader or speech-input session. No in-app "erase my work" button; the privacy page
-gives browser steps, which were not tried in each browser.
+gives browser steps, which were not tried in each browser. axe also reports `nested-interactive` (4.1.2) on project cards (`.gcard`):
+a button-like card that contains buttons. Not fixed yet.
 
 ## Public-repo and accessibility sweep (2026-12-18, pushed)
 
