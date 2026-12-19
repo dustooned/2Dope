@@ -4,10 +4,10 @@ Target: WCAG 2.1 AA (the ADA Title II rule for public colleges), plus WCAG 2.2 t
 Method: axe-core 4.14.1 in headless Chrome over the first-run dialog, all five workspaces
 (Story/board, Draw, Animate, Timing, Motion), the main menu and the manual, at 1440×900.
 Custom checks: keyboard Tab walk, text sizes, target sizes, 320px reflow, 200% zoom,
-forced-colors and prefers-contrast. Script: `.rea-work/a11y-audit.mjs` (ignored); raw
-results and screenshots: `.rea-work/a11y-audit/`. axe-core was installed in a temp folder,
+forced-colors and prefers-contrast. Script, raw
+results and screenshots: a local folder outside Git. axe-core was installed in a temp folder,
 not added to `package.json`.
-Part 2 (same day): `.rea-work/a11y-audit2.mjs`, which reruns the Tab walk with the app's Tab
+Part 2 (same day): a second script, which reruns the Tab walk with the app's Tab
 shortcut bypassed (simulating a fix) and reads Chrome's accessibility tree. Share, Settings
 and flash risk were checked by hand in the in-app browser and in `core/effects.ts`.
 
@@ -49,7 +49,7 @@ and flash risk were checked by hand in the in-app browser and in `core/effects.t
   content is outside landmarks.
 - There are 12 live/status regions (good), but none was tested with a screen reader yet.
 - No `forced-colors` or `prefers-contrast` styles; Windows High Contrast was not styled.
-  The screenshot is in `.rea-work/a11y-audit/forced-colors-draw.png`.
+  The screenshot is in a local folder outside Git.
 
 ## Passed or fine
 

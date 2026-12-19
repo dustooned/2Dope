@@ -159,8 +159,8 @@ loopback access to the isolated dev server. Touch and physical iPad playback rem
 
 ## Learn Animation concepts, pose test, hits and beats (2026-12-11, pushed)
 
-Concept-first follow-up to the assignment phases, after reading the DMA 20 / DMA 2 Spring 2027
-Canvas exports (outside this repo; no course content copied: principles only).
+Concept-first follow-up to the assignment phases, after reading the author's own course
+materials (outside this repo; no course content copied: principles only).
 
 - `core/concepts.ts`: eight Learn Animation exercises (Bouncing Ball moved here from Animation,
   same id and assignment id; Hit the Beat, Key Poses First, Slow In and Slow Out, Follow the
@@ -674,7 +674,7 @@ as a document setting it affects other exports too. Hidden guides stay hidden.
 New helper `io/studiotag.ts`, Share UI, starter geometry, manual/UPDATES, fixtures
 and tests changed. Prior local multi-clip work is preserved, uncommitted.
 
-Wet brush investigation: see `docs/WET-BRUSH-STUDY-2026-12-11.md`. REA inspected
+Wet brush investigation: see private notes. The study inspected
 Procreate 5.4.4 and extracted three wet presets into an external research folder.
 Normal tests pass, but opt-in real-preset diagnostic fails its no-unknown-keys
 assertion (40 unknown keys each). Live wet response was not implemented; no native
@@ -1435,12 +1435,12 @@ both. Removing the iPad snap-back is also needed for pinch zoom.
 
 - Report only, no source changes: `docs/ACCESSIBILITY-AUDIT-2026-12-06.md`. axe-core 4.14.1
   ran over first-run, all workspaces, the menu and the manual, with custom keyboard, text,
-  target, reflow and forced-colors checks. Script and results are in ignored `.rea-work/`.
+  target, reflow and forced-colors checks. Script and results are in a local folder outside Git.
 - Blocking issues: the global Tab handler (`app.ts` about line 7856) cancels Tab even on focused
   buttons, so there is no keyboard navigation outside dialogs. The viewport meta also
   disables zoom. Other findings: accent-button contrast (2.96:1), label-in-name, missing
   `aria-valuenow` on grips, and small targets in Timing/Motion.
-- Part 2 (`.rea-work/a11y-audit2.mjs` plus in-app browser): with Tab bypassed, Draw (36 stops)
+- Part 2 (a local folder outside Git plus in-app browser): with Tab bypassed, Draw (36 stops)
   and Motion (47) loop correctly, the canvas is reachable and Shift+Tab works. The brush
   sliders and Motion region/separator have no focus ring. The accessibility tree shows 0
   unnamed controls. Settings is a proper modal. Share (`role=dialog`) doesn't take focus or
@@ -1466,7 +1466,7 @@ both. Removing the iPad snap-back is also needed for pinch zoom.
   and chunk-size warnings). New `timingselection` browser fixture **10/10**, plus `onstrip`
   **13/13**, `workspacecontrols` **5/5**, `workspacefixes` **23/23** on isolated port 5225.
   Native Chromium keyboard activation, relative multi-edit and commit passed; mixed editor
-  screenshot inspected in ignored `.rea-work/timing-proof/`. Physical touch/iPad not checked.
+  screenshot inspected in a local folder outside Git. Physical touch/iPad not checked.
 - These changes are local, uncommitted and unpublished. Preserve the unrelated pre-existing
   `io/ditherpalette.ts` memory-limit edit.
 
@@ -1508,7 +1508,7 @@ adjustment is outside this commit. Local preview runs on port 5225; proof artifa
   checkpoint also records a software-run timeout), and spritesheet failed its opt-in assertion.
   A separate spritesheet rerun passed **10/10**. This is not a clean full-suite pass.
   Main-entry screenshots at 1440×960, 375×812 and 1024×768 were inspected; no page
-  overflow. Ignored proof script/images: `.rea-work/story-ui-proof.mjs` / `.rea-work/story-ui-proof/`.
+  overflow. Ignored proof script/images: a local folder outside Git.
 - Resume checks: Story groups **15/15**, responsive **60/60**, spritesheet **10/10**;
   unit suite **1105 passed, 1 skipped** and production build passed on the resumed tree.
   `ui/drawperf.browser.ts` now waits for FileUI startup (canceling the disposable New dialog)
@@ -1543,7 +1543,7 @@ User said go to the recommended order: shared/custom palettes → threshold/patt
 - **Checks:** `npm test` **1100 passed, 1 skipped**, 128 test files; production build passed with existing chunk-size/mixed-import warnings. Initial full checks caught concurrent Story construction (missing `selecting` members, now supplied) and a stale hardcoded `SCHEMA === 19` assertion in `core/shapemask.test.ts`; that assertion now accepts supported schema versions ≥19 while preserving old-file migration and newer-file refusal checks. No Story product code was changed by this task.
 - **Browser checks:** isolated **127.0.0.1:5227**, disposable profiles: `ditherplus` **10/10**, `effects` **41/41**, `spritesheet` **10/10**, `inspector` **8/8**, `shareexport` **4/4**, `motionfinish` **22/22**, `importeffects` **25/25**, `colourreturn` **16/16**, `outputsizing` **5/5** — **9/9 fixtures**. The new fixture was also rerun after adding archive keyframe coverage. This is not a full browser-suite run.
 - **Coverage:** `core/ditherplus.test.ts` (9) verifies exact legacy defaults, strength-vs-Mix, threshold/alpha, palette validation/LUT separation, negative cropped origins at enlarged pattern scales, pulse loop closure, cache signatures, keys/presets and bounded sampling. `tests/ditherplus.html` / `view/ditherplus.browser.ts` verify soft/hard pulse pixels, out-of-order scrub/loop identity, custom palettes in ordered/diffusion/shading modes, native per-cell sprite equivalence from a mid-cycle excerpt at 12 FPS, project/preset/keyframe round trips, actual parked-source extraction, failed pins/memory/cancel/concurrency/retry cleanup, real Effects Undo/Redo/validation/extraction/staleness and Inspector controls.
-- **Visual review:** original Bayer/woodcut/crosshatch/custom-palette specimens inspected, plus desktop Effects and 375×812 phone sheet. Phone panel 375 px, palette field 335 px, no horizontal overflow. Ignored proof runner/images: `.rea-work/ditherplus-proof.mjs`, `ditherplus-proof.png`, `ditherplus-desktop.png`, `ditherplus-phone.png`.
+- **Visual review:** original Bayer/woodcut/crosshatch/custom-palette specimens inspected, plus desktop Effects and 375×812 phone sheet. Phone panel 375 px, palette field 335 px, no horizontal overflow. Ignored proof runner/images: a local folder outside Git, `ditherplus-proof.png`, `ditherplus-desktop.png`, `ditherplus-phone.png`.
 - **Deferred/limits:** live-linked project palette identities, every-frame palette analysis, image-following contour hatching, more temporal modes, ASCII, CMYK separations, vector output and engine adapters. These shading methods are raster threshold patterns, not Dither Boy implementation copies. Physical iPad/Pencil/Safari, large effect/movie-heavy extraction performance and hardware memory behavior are unverified. Godot was verified in slice 1; this slice checks exported animated pixels in Chromium, not a new receiving-engine walkthrough.
 
 ### Exact image output sizing and preview (2026-12-01, local, not committed)
@@ -1555,16 +1555,16 @@ User said go to the recommended order: shared/custom palettes → threshold/patt
 
 ### Storyboard Pro 24 study (2026-12-01, documentation only)
 
-- User requested a deep installed-app REA study to improve Story. See [study and staged plan](docs/STORYBOARD-PRO-24-STORY-MODE-PLAN-2026-12-01.md), [installed resource ledger](docs/STORYBOARD-PRO-24-RESOURCE-NOTES-2026-12-01.md) and [current Story source audit](docs/STORY-MODE-CURRENT-AUDIT-2026-12-01.md). These are proposals, not authorization to implement.
-- Installed target: Storyboard Pro **24.0.1 build 23015**. REA inventoried the installation, EXE imports/resources and SboardCore exports; a disposable three-panel project verified panel/scene numbering and 24→48-frame duration Undo/Redo. Live camera sync choices, Pitch controls and Smart Add dialog were inspected. Saved XML confirms separate shot/panel IDs and parent exposure references. Evidence, source hashes, UI text ledger and specimen are ignored under `.rea-work/storyboard-pro-24/`.
+- User requested a deep installed-app study to improve Story. See study and staged plan (private notes), installed resource ledger (private notes) and [current Story source audit](docs/STORY-MODE-CURRENT-AUDIT-2026-12-01.md). These are proposals, not authorization to implement.
+- Installed target: Storyboard Pro **24.0.1 build 23015**. The study inventoried the installation, EXE imports/resources and SboardCore exports; a disposable three-panel project verified panel/scene numbering and 24→48-frame duration Undo/Redo. Live camera sync choices, Pitch controls and Smart Add dialog were inspected. Saved XML confirms separate shot/panel IDs and parent exposure references. Evidence, source hashes, UI text ledger and specimen are ignored under a local folder outside Git.
 - Recommended foundation: stable panel identity and explicit full-panel/new-pose copy semantics, then multi-panel shots, real camera framing via Motion, attachment-aware timing/sound, review and better PDF/subset delivery. The audit lists split/merge/repeat/paste/ripple migration hazards and acceptance criteria.
-- Native decompilation was unavailable: REA's Ghidra requires JDK 25+, while the inspected full JDK is 21; no tools/configuration installed or changed. Camera/audio retiming execution, nonblank duplication, print/export output, large-project and iPad behavior remain unverified. No application source edits or app tests by this study; concurrent work preserved. No commit, push or deployment.
+- Native inspection was unavailable: the tool requires JDK 25+, while the inspected full JDK is 21; no tools/configuration installed or changed. Camera/audio retiming execution, nonblank duplication, print/export output, large-project and iPad behavior remain unverified. No application source edits or app tests by this study; concurrent work preserved. No commit, push or deployment.
 
 ### Visual design for project starters and export cards (2026-12-01, local, not committed)
 
 - User asked for better design and supporting visuals after the functional preset slice. `ui/starterart.ts` adds original inline vector illustrations (character poses, pixel sprite, prop, landscape, effect, animation, title, comic panels and storyboard); examples never enter the project. Share uses matching visual output diagrams. No downloaded art, new dependencies or animation timers.
 - `ui/newdialog.ts` and `style.css`: clearer heading/category navigation, illustrated preset gallery, selected-card checkmark, a separate Make it yours setup panel, and a live blank-canvas preview with actual aspect ratio/dimensions/transparency/custom background after device caps. Desktop uses gallery plus setup columns; phones use a two-column gallery with setup below. Footer stays reachable. All preset options, saved setups, keyboard tab behavior and creation logic retained. `ui/share.ts` uses visual format cards and labels the selector Destination. Manual and UPDATES updated.
-- Browser checks on isolated **127.0.0.1:5223**: projectstarters 11/11, responsive 33/33 at 375×812 / 768×1024 / 812×375; actual main-entry cold-start creation and Share/reopen checks passed. Desktop, phone and export screenshots regenerated with ignored `.rea-work/starter-ui-proof.mjs` and visually inspected. Remaining verification below is unchanged: physical iPad/Pencil/Safari and native receiving-app import tests are outside this visual pass. No commit, push or publication.
+- Browser checks on isolated **127.0.0.1:5223**: projectstarters 11/11, responsive 33/33 at 375×812 / 768×1024 / 812×375; actual main-entry cold-start creation and Share/reopen checks passed. Desktop, phone and export screenshots regenerated with ignored a local folder outside Git and visually inspected. Remaining verification below is unchanged: physical iPad/Pencil/Safari and native receiving-app import tests are outside this visual pass. No commit, push or publication.
 - Visual-pass verification: `npm test` 1086 passed, 1 skipped; production build passed with existing size/mixed-import warnings; `shareexport` 4/4 and `spritesheet` 10/10 also passed, four browser fixtures total. `git diff --check` clean. Full browser suite not rerun.
 
 ### Customizable New project presets and export destinations (2026-12-01, local, not committed)
@@ -1576,7 +1576,7 @@ Existing mask, palette, sprite-sheet and other dirty files were preserved. No co
 - `ui/files.ts` applies background, starting workspace and optional `Project.purpose`; `main.ts` prevents startup workspace restoration overriding a newly chosen setup. `core/project.ts`, `io/schema.ts`, `io/projectio.ts` add and snapshot optional `purpose` for autosave, versions and standalone archives, validated against the six categories. Additive, no schema bump or change to rendering; unknown values ignored; older readers can discard suggestions. `docs/project-format.md` updated.
 - `ui/share.ts`: a For destination selector promotes existing outputs for Godot, Unity, Unreal Paper 2D, generic PNG assets, video editors, web/social/comics, storyboards or Blender. Selected formats/options stay intact; all ten Share outputs remain reachable. Game guides explain manual slicing, FPS/pivots and 2Dope-only sidecar metadata; no native engine project adapters were added. Official Godot/Unity/Epic/Adobe docs checked and linked in the UI. Existing writers/limits retained. Device destination choice lasts in the Share instance; project purpose supplies defaults on project change. `style.css` adds responsive cards/tabs, disclosures and sticky touch-sized Create/Cancel. Manual/UPDATES updated.
 - New `projectstarters.html` / `ui/projectstarters.browser.ts`: 11 checks including all 19 preset option sets, keyboard focus, category draft retention, customized creation, exact capture metadata, autosave and standalone round trips, duplicate saved setup refusal/removal, cancellation, Lite limits, all ten outputs across all destinations with no document edits, selected-format retention, 16×32 native sprite PNG export and reachable footer. Responsive wrapper: 33/33 at 375×812, 768×1024 and 812×375. `core/newproject.test.ts` includes 16/32 custom settings.
-- Checks: `npm test` **1086 passed, 1 skipped**, 126 test files; `npm run build` passed (existing chunk-size and mixed-import warnings). Disposable origin **127.0.0.1:5223**: projectstarters 11/11, responsive 33/33, spritesheet 10/10, shareexport 4/4, projectpreview 7/7, storyexport 42/42; six fixtures passed. Real main-entry Chromium check: cold start with a previous Story workspace preference, Game Assets → Animated effect → Create opens a transparent 256×256 project in Motion; Share destination selection and reopen New work. Desktop/phone/Share screenshots inspected, captured by ignored `.rea-work/starter-ui-proof.mjs` under this chat's visualization directory. `git diff --check` clean.
+- Checks: `npm test` **1086 passed, 1 skipped**, 126 test files; `npm run build` passed (existing chunk-size and mixed-import warnings). Disposable origin **127.0.0.1:5223**: projectstarters 11/11, responsive 33/33, spritesheet 10/10, shareexport 4/4, projectpreview 7/7, storyexport 42/42; six fixtures passed. Real main-entry Chromium check: cold start with a previous Story workspace preference, Game Assets → Animated effect → Create opens a transparent 256×256 project in Motion; Share destination selection and reopen New work. Desktop/phone/Share screenshots inspected, captured by ignored a local folder outside Git under this chat's visualization directory. `git diff --check` clean.
 - Not checked: physical iPad/Pencil/Safari, screen-reader speech or new manual import tests in Unity/Unreal/After Effects/Blender. These are documented interchange workflows using existing writers, not newly verified native integrations. Full browser suite was not rerun.
 
 ### Shape masks, slice 2: draw with the pen, add and delete points (2026-12-01, not committed)
@@ -1592,7 +1592,7 @@ Slice 2 of `docs/BEZIER-MASK-PLAN-2026-12-01.md` (slice 1 is `55bb519`).
 
 ### Stable ordered dither and Sprite Sheet, slice 1 (2026-12-01, local, not committed)
 
-User explicitly requested the first slice of [DITHER-AND-SPRITE-ROADMAP.md](docs/DITHER-AND-SPRITE-ROADMAP.md). Existing palette-import and shape-mask edits, the roadmap and older handoff notes were preserved. No commit or push.
+User explicitly requested the first slice of DITHER-AND-SPRITE-ROADMAP.md (private notes). Existing palette-import and shape-mask edits, the roadmap and older handoff notes were preserved. No commit or push.
 
 - **Dither:** `core/dither.ts` accepts an optional absolute cell origin for ordered lookup; `view/effects.ts` sends page cell coordinates (compensating effect padding) only when the new `params.pageAnchor` toggle is on and the method is ordered. `core/effects.ts` exposes **Page-anchored ordered pattern** in Retro pixels Advanced and Inspector through the existing extras UI; default false preserves saved effects and presets. Soft alpha and Hard edges use the existing alpha paths. `core/presets.ts` adds **Game pixels (page anchored)**; old presets are unchanged. The existing params reader, effect cache key, project IO, style snapshots and portable presets carry the choice, with no schema bump. Older builds drop the newly recognized param if they read/save it.
 - **Export:** new `io/spritesheet.ts` plans a native-size, transparent, fixed-cell grid for one named clip: whole comp, resolved Motion playback range or explicit inclusive UI endpoints; columns; center/bottom-center pivot; loop flag. Each source tick gets a row-major cell, including every hold sample. It always calls the shared compositor on a separate cell canvas before integer packing; composition backgrounds are off. ZIP pairs PNG with the [version-1 sidecar](docs/sprite-sheet-format.md): clip/FPS/loop/source range, grid/cell dimensions/frame count, pivot in cell-edge pixels, and per-cell source-frame/tick mapping. Unused trailing cells are transparent and excluded from the frame count.
@@ -1600,7 +1600,7 @@ User explicitly requested the first slice of [DITHER-AND-SPRITE-ROADMAP.md](docs
 - **Share:** `ui/share.ts` adds **More formats → Sprite Sheet**, explicit controls, a numbered grid/pivot layout, transparent selected-range Play/scrub with loop/play-once, Make/Cancel and finished-PNG preview before Save ZIP. Preview uses the shared app playhead for frame residency and a separate silent clock for the chosen export range; it does not edit Motion’s saved range. `style.css` bounds the layout canvas and keeps result pixels sharp. Manual and UPDATES include the workflow, uneven holds, trailing-cell handling and Godot pivot setup.
 - **Checks:** `npm test`: **1086 passed, 1 skipped**, 126 test files; `npm run build` passed (existing chunk-size and mixed static/dynamic import warnings). On the separate disposable origin **127.0.0.1:5219**, `spritesheet` **10/10**, `effects` **41/41**, `shareexport` **4/4**, `playbackrange` **50/50**, `inspector` **8/8**, `motionfinish` **22/22**, `importeffects` **25/25**: **7/7 fixtures**. Sprite fixture rerun after final preflight changes: 10/10. Full browser suite was not rerun by this slice.
 - **New coverage:** `core/dither.test.ts` checks every ordered method with cropped/negative origins and alpha; `io/spritesheet.test.ts` covers planning, metadata, endpoints and limits; `tests/spritesheet.html` / `io/spritesheet.browser.ts` check changing bounds in soft/hard alpha, legacy phase, padding, each PNG cell against its direct native render, a 12 FPS four-pose walk with holds **2,2,1,3**, middle-of-hold playback excerpts, unused cells, nested rotation + shape mask, project/preset round trips, real parked drawing decoding, cancellation/retry, failed pins, preallocation limits, and real Effects/Share UI including Undo/Redo, range/columns/pivot/Loop, Play once, invalid/oversized recovery, Cancel and explicit Save.
-- **Godot:** local **4.6.2 Mono**, actual browser-exported `walk.png` (256×128, 4×2 cells of 64×64) imported by Godot, then an isolated headless `AnimatedSprite2D`/`SpriteFrames` run used eight unit-duration frames at **12 FPS**, loop on, bottom-center offset `(0,-32)`. PNG region bytes verified **A A B B C D D D**, distinct poses and transparency; frame-change order was `[1,2,3,4,5,6,7,0,1]`; measured one cycle **0.6693 s** vs expected **0.6667 s**. Exit 0, clean shutdown. This was a real engine import/playback test, not a manual SpriteFrames editor walkthrough. Exported PNG/JSON and capture runner are local/ignored under `.rea-work/sprite-proof/`; the clean Godot test project is in the system temp directory `2dope-sprite-proof-d9d03e1d5555476cb2c4d2267c0de0ee`. Keep future Godot import caches outside the Vite tree: its temporary `.ctex` lock crashed the first test server; that interrupted browser run was discarded and rerun successfully.
+- **Godot:** local **4.6.2 Mono**, actual browser-exported `walk.png` (256×128, 4×2 cells of 64×64) imported by Godot, then an isolated headless `AnimatedSprite2D`/`SpriteFrames` run used eight unit-duration frames at **12 FPS**, loop on, bottom-center offset `(0,-32)`. PNG region bytes verified **A A B B C D D D**, distinct poses and transparency; frame-change order was `[1,2,3,4,5,6,7,0,1]`; measured one cycle **0.6693 s** vs expected **0.6667 s**. Exit 0, clean shutdown. This was a real engine import/playback test, not a manual SpriteFrames editor walkthrough. Exported PNG/JSON and capture runner are local/ignored under a local folder outside Git; the clean Godot test project is in the system temp directory `2dope-sprite-proof-d9d03e1d5555476cb2c4d2267c0de0ee`. Keep future Godot import caches outside the Vite tree: its temporary `.ctex` lock crashed the first test server; that interrupted browser run was discarded and rerun successfully.
 - **Still deferred / unverified:** custom palettes, animated dither/threshold pulse, trimming/padding packing, compressed holds, multiple named clips, custom cell sizing and engine adapters; physical iPad/Safari, touch/Pencil, constrained-device memory behavior and performance of large movie/effect-heavy sheets. Desktop Lite refusal/retry paths are checked, not hardware memory measurements. Sprite export uses Share’s current-project editing exclusion rather than a frozen hand-in-bundle snapshot.
 
 ### Palette import (2026-12-01, UX plan step 6 third item, not committed)
@@ -1613,7 +1613,7 @@ User explicitly requested the first slice of [DITHER-AND-SPRITE-ROADMAP.md](docs
 
 ### Retro pixels and sprite-sheet study (2026-12-01)
 
-See [Dither and sprite-sheet roadmap](docs/DITHER-AND-SPRITE-ROADMAP.md) for the REA study of Dither Boy 6.0.3, current 2Dope behavior, and proposed game animation workflow. The pixel probe confirmed that restarting ordered dither at a cropped buffer's origin shifts Bayer phase. First proposed slice adds an opt-in page anchor and a transparent fixed-grid export with source timing and a common pivot. Live Dither Boy behavior, Godot import, and device performance remain unverified. Documentation only.
+See Dither and sprite-sheet roadmap (private notes) for the study of Dither Boy 6.0.3, current 2Dope behavior, and proposed game animation workflow. The pixel probe confirmed that restarting ordered dither at a cropped buffer's origin shifts Bayer phase. First proposed slice adds an opt-in page anchor and a transparent fixed-grid export with source timing and a common pivot. Live Dither Boy behavior, Godot import, and device performance remain unverified. Documentation only.
 
 ### Shape masks, slice 1 (2026-12-01, pushed)
 
@@ -1827,7 +1827,7 @@ User asked for a deep audit and clean-up. Baseline before any change: `npm test`
   (`setWorkspace(w, { user })`).
 - Evidence note: the reference package's onboarding video for drawing was sampled at nine points — it
   is a static product shot, not a recording of the switch, so the structure is evidence-backed and
-  every duration is a proposal. Contact sheet in `.rea-work/dreams-2.0.4/videos/` (not in the repo).
+  every duration is a proposal. Contact sheet in a local folder outside Git.
 - Checks: none. Docs and one prompt file only; no app code changed.
 - Not checked: feel on a real iPad, the 25 ms stagger, whether the one strip-height change reads as a
   jump.

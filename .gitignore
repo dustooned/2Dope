@@ -4,5 +4,4 @@ dist/
 .DS_Store
 __pycache__/
 *.pyc
-.rea-work/
 dist-offline/

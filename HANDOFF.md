@@ -1,5 +1,15 @@
 # 2Dope maintenance handoff
 
+## Public-repo and accessibility sweep (2026-12-18, pushed)
+
+Third-party app study notes moved from `docs/` to a private folder outside Git, and their references
+removed here. Originals are kept there. Git history still contains the old versions.
+
+- Checks: `npm test` 1267 passed, 1 skipped; `npm run build` passed. axe-core (WCAG 2.1 A/AA) on the
+  built start screen and `/ada/`: 0 violations, no outside hosts contacted, no cookies.
+- Gaps: other workspaces were not rescanned; no full screen-reader or iPad assistive-tech session;
+  single-key shortcuts still cannot be turned off (WCAG 2.1.4).
+
 ## Less repetition, one Customize screen page, Layers not cut off (2026-12-13, pushed)
 
 Request: polish the view modes and other UI, no repetition, easy usage and changes, customizable.
@@ -61,7 +71,7 @@ Older handoff entries moved to `docs/archive/HANDOFF-history.md` (this file: 706
 `getKeyMap`, `lassoFill` and `toVtt` (the last two were reached only by their tests, which went with
 them) and five unused CSS rules or selectors. Test-only helpers such as `computeFill` stay.
 
-Not done: `opentype.js` might be replaceable by `fontkit` (not tried); `.rea-work/` (34 MB) is untouched. The clean `dreams-tracks` worktree (177 MB) was removed after the push; its branch remains.
+Not done: `opentype.js` might be replaceable by `fontkit` (not tried); a local folder outside Git (34 MB) is untouched. The clean `dreams-tracks` worktree (177 MB) was removed after the push; its branch remains.
 Checks: `npm test` 157 files, 1,264 passed, 1 skipped; build passed; `git diff --check` clean;
 Markdown links resolve (history file not checked). The browser suite was not run. 157 is every
 tracked test file here; the 257 in older entries matches these plus the 100 in the
