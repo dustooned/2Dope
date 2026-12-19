@@ -1,5 +1,25 @@
 # 2Dope maintenance handoff
 
+## Single-key shortcuts switch and student privacy page (2026-12-18, pushed)
+
+- App settings > Keyboard > **Single-key shortcuts** (`2dope.keys.single`, this device, on by default).
+  Off, `ui/keymap.ts` stops one-character keys without Ctrl/Cmd/Alt before any canvas handler sees
+  them. Space, arrows, Delete and modifier shortcuts (including remapped ones) still work. The
+  X-sheet keeps N and D while focused. Closes WCAG 2.1.4; ACR and `/ada/` updated.
+- New `public/privacy/` (2dope.xyz/privacy): what is stored, shared computers and erasing, the host's
+  IP logs, notes for schools. Linked from the projects screen, About and `/ada/`. **If storage or
+  network behaviour changes, update this page.**
+- ACR 1.3.5 corrected: the app does have an optional name field (Share, Hand in), with autofill off.
+- New project cards no longer hide their description and size from screen readers, and the chosen card's small text meets 4.5:1.
+
+Checks: `npm test` 1,268 passed, 1 skipped; build and `test:offline` passed; fixtures settings-pages 21,
+askpoint 10, switches 16, commandrow 69, tabfocus 17, project starters. axe (WCAG 2.1 A/AA): 0 on the
+privacy, ADA and ACR pages (dark and light) and the Keyboard settings page. The full browser suite was
+not rerun after this change.
+
+Gaps: no screen-reader or speech-input session. No in-app "erase my work" button; the privacy page
+gives browser steps, which were not tried in each browser.
+
 ## Public-repo and accessibility sweep (2026-12-18, pushed)
 
 Third-party app study notes moved from `docs/` to a private folder outside Git, and their references
@@ -8,9 +28,9 @@ removed here. Originals are kept there. Git history still contains the old versi
 - Checks: `npm test` 1267 passed, 1 skipped; `npm run build` passed. axe-core (WCAG 2.1 A/AA) on the
   built start screen and `/ada/`: 0 violations, no outside hosts contacted, no cookies.
 - Gaps: other workspaces were not rescanned; no full screen-reader or iPad assistive-tech session;
-  single-key shortcuts still cannot be turned off (WCAG 2.1.4).
+  single-key shortcuts could not be turned off at the time (WCAG 2.1.4; since added).
 
-## Share panel import failure after an update (2026-12-14, local; not committed or deployed)
+## Share panel import failure after an update (2026-12-14, pushed 2026-12-18)
 
 Report: a student using **https://2dope.xyz/** could not Share/export video: "That panel could
 not load ... (Importing a module script failed)". The general phone/tablet usability pass remains

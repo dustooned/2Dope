@@ -6,7 +6,7 @@ import type { FileUI } from './files';
 import { SAMPLES, type SampleId } from '../io/samples';
 import { el } from './dom';
 import { holdModal, type ModalHold } from './modalpanel';
-import { COMMUNITY_LINE, developerLink } from '../about';
+import { COMMUNITY_LINE, developerLink, privacyLink } from '../about';
 
 const SORT_KEY = '2dope.m2.sort';
 
@@ -518,7 +518,7 @@ export class Gallery {
     const about = el('button', { type: 'button', title: 'About 2Dope' }, COMMUNITY_LINE);
     about.addEventListener('click', () => this.onAbout?.());
     const credit = el('span', { class: 'gcredit' });
-    credit.append(about, ' by ', developerLink());
+    credit.append(about, ' by ', developerLink(), ' · ', privacyLink('Privacy'));
     f.append(el('span', { class: 'hint gstorage' }), el('span', { class: 'spacer' }), credit);
     const bar = el('div', { class: 'gselbar', hidden: '' });
     const label = el('span', { class: 'gsel' });

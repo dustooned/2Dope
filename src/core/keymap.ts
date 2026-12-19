@@ -11,6 +11,16 @@ export interface KeyAction { id: string; label: string; group: string; combo: Co
 export type KeyMap = Record<string, Combo>;
 
 export const KEYMAP_STORE = '2dope.keymap';
+/** 'off' = keys that type one character do nothing on their own (WCAG 2.1.4). Missing = on. */
+export const SINGLE_KEYS_STORE = '2dope.keys.single';
+
+/**
+ * A letter, number, punctuation mark or symbol pressed without Ctrl, Cmd or Alt: what speech input
+ * types, and what is easily pressed by accident. Space, arrows, Delete and named keys are not.
+ */
+export function isSingleCharacter(c: Combo): boolean {
+  return !c.mod && !c.alt && c.key !== ' ' && [...c.key].length === 1;
+}
 
 const k = (code: string, key: string, more: Partial<Combo> = {}): Combo => ({ code, key, ...more });
 

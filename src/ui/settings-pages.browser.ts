@@ -3,6 +3,7 @@ import { App } from '../app';
 import { Project } from '../core/project';
 import { defaultQuickMenu, type QuickMenuPrefs } from '../core/quickmenu';
 import { STUDENT_PROFILES_KEY, readStudentProfiles } from '../core/studentprefs';
+import { installKeymap, setKeyMap, setSingleKeys } from './keymap';
 import { AppSettingsUI, SETTINGS_PAGES, SETTINGS_PAGE_KEY } from './settings';
 
 const saved = Object.keys(localStorage).filter((k) => k.startsWith('2dope.')).map((k) => [k, localStorage.getItem(k)!] as const);
@@ -15,6 +16,7 @@ function check(name: string, ok: boolean) {
 }
 const settle = () => new Promise<void>((r) => setTimeout(r, 100));
 try {
+  installKeymap();
   const canvas = document.querySelector<HTMLCanvasElement>('#canvas')!;
   const app = new App(canvas, document.querySelector<HTMLElement>('#stage')!);
   app.loadProject(new Project(128, 128)); app.setWorkspace('draw');
@@ -59,6 +61,25 @@ try {
   check('Restore QuickMenu defaults waits for Apply', sw('interface.quickmenu').getAttribute('aria-checked') === 'true' && !quick.showButton);
   press('Cancel');
   check('Cancel discards every restored page', app.fingerPaint && !app.quickShape && app.rangeGestureEnabled && !quick.showButton);
+
+  // WCAG 2.1.4: one-character shortcuts can be turned off
+  const key = (code: string, k: string, more: KeyboardEventInit = {}) => document.body.dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true, cancelable: true, ...more }));
+  app.setTool('brush'); key('KeyE', 'e');
+  check('Single-key shortcuts are on by default', app.tool === 'eraser');
+  settings.show(); tab('keyboard').click(); sw('keyboard.singleKeys').click(); press('Cancel');
+  key('KeyB', 'b');
+  check('Cancel leaves single-key shortcuts on', app.tool === 'brush' && localStorage.getItem('2dope.keys.single') === null);
+  settings.show(); tab('keyboard').click(); sw('keyboard.singleKeys').click(); press('Apply settings'); await settle();
+  key('KeyE', 'e');
+  check('Turned off, a letter does nothing and the choice is kept', app.tool === 'brush' && localStorage.getItem('2dope.keys.single') === 'off');
+  key('Space', ' '); document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true }));
+  check('Space still plays', app.playing); if (app.playing) app.togglePlay();
+  setKeyMap({ eraser: { code: 'KeyE', key: 'e', mod: true } }); key('KeyE', 'e', { ctrlKey: true });
+  check('A shortcut chosen with Ctrl still works', app.tool === 'eraser');
+  setKeyMap({ brush: { code: 'KeyK', key: 'k' } }); key('KeyK', 'k');
+  check('A chosen single key is off too', app.tool === 'eraser');
+  setKeyMap({}); setSingleKeys(true); key('KeyB', 'b');
+  check('Turned back on, letters work again', app.tool === 'brush' && localStorage.getItem('2dope.keys.single') === null);
 
   // a profile made from settings on several pages comes back exactly
   settings.show();

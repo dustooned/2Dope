@@ -183,12 +183,12 @@ export class NewProjectUI {
     panel.append(el('h3', { class: 'new-section-title' }, '01 / Choose a preset'), el('p', { class: 'hint' }, PURPOSES.find(p => p.id === this.purpose)!.hint));
     const cards = el('div', { class: 'new-starters' });
     for (const p of STARTERS.filter(p => p.purpose === this.purpose)) {
-      const b = el('button', { type: 'button', class: 'new-starter', 'aria-label': p.label, 'aria-pressed': String(this.starter === p.id), 'data-starter': p.id });
+      const b = el('button', { type: 'button', class: 'new-starter', 'aria-pressed': String(this.starter === p.id), 'data-starter': p.id });
       b.append(starterArt(p.id, p.purpose), el('strong', {}, p.label), el('span', { class: 'new-card-description' }, p.hint), el('small', {}, `${p.width} × ${p.height} · ${p.fps} fps`));
       b.onclick = () => { this.useSetup(starterSetup(p)); this.render(); if(innerWidth<=620)this.dialog.querySelector('.new-setup')?.scrollIntoView({block:'start'}); };
       cards.append(b);
     }
-    const custom = el('button', { type: 'button', class: 'new-starter', 'aria-label': 'Custom setup', 'aria-pressed': String(this.starter === 'custom') });
+    const custom = el('button', { type: 'button', class: 'new-starter', 'aria-pressed': String(this.starter === 'custom') });
     custom.append(starterArt('custom', this.purpose), el('strong', {}, 'Custom setup'), el('span', { class: 'new-card-description' }, 'Your dimensions. Your timing.'), el('small', {}, 'Start with your current settings'));
     custom.onclick = () => { this.starter = 'custom'; this.customized = true; this.render(); };
     cards.append(custom); panel.append(cards, el('p', { class: 'new-example-note' }, readTemplate(this.starter) ? 'Example artwork is for preview only. Your paint layers start blank, with editable layout guides. Hide Guides in Layers, or include them in Share → Picture. Unlock the group to edit them.' : 'Illustrations show possibilities. Your project starts blank.'));

@@ -1,7 +1,10 @@
-import { assign, assignable, comboLabel, comboOf, KEY_ACTIONS, KEYMAP_STORE, keyFor, readKeyMap, resolve, usedBy, type Combo, type KeyMap } from '../core/keymap';
+import { assign, assignable, comboLabel, comboOf, isSingleCharacter, SINGLE_KEYS_STORE, KEY_ACTIONS, KEYMAP_STORE, keyFor, readKeyMap, resolve, usedBy, type Combo, type KeyMap } from '../core/keymap';
+
+import { switchRow } from './controls';
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 let map: KeyMap = load();
+let singleKeys = (() => { try { return localStorage.getItem(SINGLE_KEYS_STORE) !== 'off'; } catch { return true; } })();
 const synthetic = new WeakSet<Event>();
 /** Physical keys currently held that were remapped, so their release is remapped too. */
 const held = new Map<string, Combo>();
@@ -17,6 +20,16 @@ export function setKeyMap(next: KeyMap): boolean {
   try {
     if (Object.keys(map).length) localStorage.setItem(KEYMAP_STORE, JSON.stringify(map));
     else localStorage.removeItem(KEYMAP_STORE);
+    return true;
+  } catch { return false; }
+}
+
+/** Turn single-key shortcuts on or off on this device. Returns false when it could not be saved. */
+export function setSingleKeys(on: boolean): boolean {
+  singleKeys = on;
+  held.clear();
+  try {
+    if (on) localStorage.removeItem(SINGLE_KEYS_STORE); else localStorage.setItem(SINGLE_KEYS_STORE, 'off');
     return true;
   } catch { return false; }
 }
@@ -44,7 +57,10 @@ const send = (type: 'keydown' | 'keyup', c: Combo, from: KeyboardEvent) => {
  */
 export function installKeymap(): void {
   window.addEventListener('keydown', (e) => {
-    if (!Object.keys(map).length || ignored(e)) return;
+    if ((singleKeys && !Object.keys(map).length) || ignored(e)) return;
+    // turned off: no handler sees the key, whether it is built in or chosen here. A chosen key with
+    // Ctrl, Cmd or Alt still works: the built-in key it sends is synthetic, so it is let through.
+    if (!singleKeys && isSingleCharacter(comboOf(e))) { e.stopImmediatePropagation(); return; }
     const r = resolve(map, comboOf(e));
     if (!r) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -67,7 +83,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
 };
 
 /** The Keyboard page of App settings: a draft of the map, applied with the other settings. */
-export function keyboardSection(): { section: HTMLElement; read: () => KeyMap } {
+export function keyboardSection(): { section: HTMLElement; read: () => KeyMap; singleKeys: () => boolean } {
   let draft: KeyMap = { ...map };
   const section = el('section', 'settings-keyboard');
   const list = el('div', 'keymap-list');
@@ -121,9 +137,12 @@ export function keyboardSection(): { section: HTMLElement; read: () => KeyMap } 
   const all = el('button', '', 'Restore default shortcuts');
   all.type = 'button';
   all.addEventListener('click', () => { draft = {}; note.textContent = 'Every shortcut is back to its built-in key. Apply settings to keep it.'; render(); });
-  section.append(el('h3', '', 'Keyboard shortcuts'),
+  const single = switchRow({ id: 'set-singlekeys', label: 'Single-key shortcuts', help: 'Turn off if you use speech input or press keys by accident', checked: singleKeys });
+  single.row.dataset.pref = 'keyboard.singleKeys';
+  section.append(el('h3', '', 'Keyboard shortcuts'), single.row,
+    el('p', 'menu-note', 'Off: letters, numbers and symbols on their own do nothing on the canvas. Space, arrows, Delete, and shortcuts with Ctrl, Cmd or Alt still work, so you can give any action below one of those. This applies to this device.'),
     el('p', 'menu-note', 'Choose a key, then press the new key for that action. Keys you choose replace the built-in ones; a key another action used moves to this one. Text fields, dialogs and Tab, Enter and Escape keep their usual keys. These shortcuts apply to this browser/device.'),
     list, note, all);
   render();
-  return { section, read: () => ({ ...draft }) };
+  return { section, read: () => ({ ...draft }), singleKeys: () => single.checked };
 }

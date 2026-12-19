@@ -2,7 +2,7 @@ import type { App } from '../app';
 import { defaultQuickMenu, QUICK_ACTIONS, type QuickMenuPrefs } from '../core/quickmenu';
 import { decorate } from './icons';
 import { penSettingsSection } from './pensettings';
-import { keyboardSection, setKeyMap } from './keymap';
+import { keyboardSection, setKeyMap, setSingleKeys } from './keymap';
 import { openGestureControls } from './gesturecontrols';
 import { switchRow } from './controls';
 import { AUTOHIDE_CHOICES, readAutoHide } from '../core/autohide';
@@ -285,7 +285,8 @@ export class AppSettingsUI {
       for (const { key, sw } of viewSwitches) if (sw.checked !== viewNow[key]) this.app.setCanvasView({ [key]: sw.checked });
       this.app.setTabMovesFocus(tabFocus.checked);
       this.app.setDisplay(readDisplayDraft());
-      if (!setKeyMap(keyboard.read())) this.app.onNotice?.('This browser could not save your keyboard shortcuts; they work until you reload.');
+      const keysSaved = setKeyMap(keyboard.read()), singleSaved = setSingleKeys(keyboard.singleKeys());
+      if (!keysSaved || !singleSaved) this.app.onNotice?.('This browser could not save your keyboard shortcuts; they work until you reload.');
       this.apply(setup.quickMenu); done();
     });
     close.addEventListener('click', done); cancel.addEventListener('click', done);

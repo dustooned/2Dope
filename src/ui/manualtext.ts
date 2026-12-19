@@ -86,7 +86,7 @@ export const MANUAL: ManualSection[] = [
   { id: 'accessibility', title: 'Accessibility statement', blocks: [
     '2Dope aims to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA, the standard colleges and schools use under the ADA and Section 508. It is checked with automated tests (axe-core) and by hand with the keyboard. It has not yet been tested with every screen reader or on every tablet. The Accessibility Conformance Report (a VPAT) lists each guideline and how well it is met: find it, with this statement, at 2dope.xyz/ada.',
     { list: [
-      'Keyboard: Tab and Shift+Tab move between controls, Enter and Space press them, and a bright ring shows where you are. The first Tab stop is Skip to canvas. Menu → Interface and device → App settings → Customize screen → Tab moves between controls keeps Tab for moving at all times.',
+      'Keyboard: Tab and Shift+Tab move between controls, Enter and Space press them, and a bright ring shows where you are. The first Tab stop is Skip to canvas. Menu → Interface and device → App settings → Customize screen → Tab moves between controls keeps Tab for moving at all times. App settings → Keyboard → Single-key shortcuts turns off the keys that are one letter, number or symbol, for speech input or if you press keys by accident.',
       'Screen readers: buttons, sliders and switches have names and say their state. The canvas is described by its mode, frame, layer and tool. Dialogs and Share hold focus inside them until you close them.',
       'Display: App settings → Display has Text size (up to 200%), High contrast, Reduce motion and Calm flashing effects. Pinch zoom and your browser’s zoom also work. Windows High contrast themes are followed.',
       'Flashing: Share warns you when an effect such as TV, Glitch or Shake changes more than 3 times a second, and says how to slow it down. Calm flashing effects holds them still on screen while you work.',
@@ -754,6 +754,7 @@ export const MANUAL: ManualSection[] = [
           ['?', 'This manual'],
         ],
       },
+      'If you use speech input or press keys by accident, turn off Single-key shortcuts in App settings → Keyboard. Letters, numbers and symbols then do nothing on their own on the canvas; Space, arrows, Delete and Ctrl or Cmd shortcuts still work. You can give an action a key with Ctrl, Cmd or Alt instead. The X-sheet keeps its own N and D keys while you are working in it.',
       'Change any of these keys in Menu → App settings → Keyboard: choose an action, then press its new key. A key another action used moves to the new one; Reset or Restore default shortcuts puts the built-in keys back. Tab, Enter, Escape, text fields and dialogs keep their usual keys.',
       'In the flipbook (Draw), these work too:',
       {
@@ -784,6 +785,7 @@ export interface Update {
 }
 
 export const UPDATES: Update[] = [
+  { date: '2026-12-18', title: 'Turn off single-key shortcuts, and a privacy page', items: ['App settings → Keyboard → Single-key shortcuts stops letters, numbers and symbols from acting on their own. It helps with speech input and accidental key presses.', 'A student privacy page explains what is saved on your device and how to erase your work from a shared computer: 2dope.xyz/privacy. It is also linked on the projects screen.'] },
   { date: '2026-12-14', title: 'Panels stay available across an update', items: ['An update keeps the previous build’s panel files so an already-open tab can still open Share and other panels. New pages use the latest version.', 'If a panel cannot load, the notice offers Save .2dope copy and explains how to reload safely without clearing your project library.'] },
   { date: '2026-12-13', title: 'A frames strip, and settings rows that close', items: ['Draw and Animate have a Frames view beside Canvas, Flipbook and Clips: your drawings as thumbnails with play, add, duplicate, delete and onion skin. In Minimal, open it from the Playback corner.', 'The settings row under the tool bar (Brush settings, Timing settings and the rest) has a ✕. Closed, it is one button that brings it back.'] },
   { date: '2026-12-13', title: 'Less repeated, easier to make yours', items: ['The Layers panel is no longer cut off at the bottom: it takes the height your layers need, moves beside its button if necessary and scrolls.', 'Customize screen (from the Interface button, the Menu, the Studio gear or the Classic panel) puts every show and hide switch on one page, with a new Left-handed layout and Name every tool.', 'Classic Timing and Motion lose the extra bar that repeated Share and Timeline, and the dock no longer repeats the mode and style lists. The timeline is one row, with more room for the picture.', 'Motion has one row less above its layers, tool names show in full, and Simple names the brush settings.', 'Story has Share in the same place as every other mode.'] },

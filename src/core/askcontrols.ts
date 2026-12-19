@@ -40,6 +40,7 @@ export function controlEntries(): ControlEntry[] {
     pref('display.contrast', 'High contrast', 'Brighter text, borders and focus rings', 'contrast bright see hard to read low vision ada', 'Display'),
     pref('display.reduceMotion', 'Reduce motion', 'Stop interface animations and smooth glides', 'motion animation dizzy sick vestibular reduce ada', 'Display'),
     pref('display.calmFlashing', 'Calm flashing effects', 'Hold flashing effects still while you work', 'flash flashing strobe seizure epilepsy photosensitive flicker ada', 'Display'),
+    pref('keyboard.singleKeys', 'Single-key shortcuts', 'Turn off shortcuts that are one letter, number or symbol', 'keyboard keys shortcut disable off speech voice dictation accident accessibility ada', 'Keyboard'),
     pref('drawing.inkPaint', 'Ink & Paint', 'Fills colour automatically under your ink', 'auto paint colour automatically', 'Drawing'),
     pref('drawing.quickShape', 'QuickShape', 'Hold at the end of a stroke to make a shape', 'quick shape straight line perfect circle snap', 'Drawing'),
     pref('drawing.quickShapeDelay', 'QuickShape hold', 'How long to hold before a stroke snaps to a shape', 'quick shape delay hold time wait too fast slow snaps by accident', 'Drawing'),

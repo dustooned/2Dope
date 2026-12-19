@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assign, comboLabel, keyFor, KEY_ACTIONS, readKeyMap, resolve, type Combo } from './keymap';
+import { assign, comboLabel, isSingleCharacter, keyFor, KEY_ACTIONS, readKeyMap, resolve, type Combo } from './keymap';
 
 const key = (code: string, key: string, more: Partial<Combo> = {}): Combo => ({ code, key, ...more });
 const action = (id: string) => KEY_ACTIONS.find((a) => a.id === id)!;
@@ -41,6 +41,11 @@ describe('custom keyboard shortcuts', () => {
     expect(comboLabel(action('redo').combo)).toBe('Ctrl+Shift+Z');
     expect(comboLabel(action('redo').combo, true)).toBe('⌘+Shift+Z');
     expect(comboLabel(action('manual').combo)).toBe('?');
+  });
+
+  it('knows which keys type one character on their own', () => {
+    for (const c of [key('KeyB', 'b'), key('KeyX', 'X', { shift: true }), key('Digit3', '3'), key('BracketLeft', '['), key('Slash', '?', { shift: true })]) expect(isSingleCharacter(c)).toBe(true);
+    for (const c of [key('Space', ' '), key('ArrowLeft', 'ArrowLeft'), key('Delete', 'Delete'), key('Tab', 'Tab'), key('KeyB', 'b', { mod: true }), key('KeyB', 'b', { alt: true })]) expect(isSingleCharacter(c)).toBe(false);
   });
 
   it('reads stored maps safely', () => {

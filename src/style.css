@@ -7033,3 +7033,5 @@ body:not(.ui-full) [data-menu="bar"], body.ui-full:not(.ws-time):not(.ws-motion)
 @media (max-width: 700px) {
   #stage:has(> .canvas-overview:not([hidden])) :is(.canvas-menu-btn, .scrub-wheel, .quick-menu-trigger, .corner-bubble[data-corner^=bottom]) { translate: 0 -118px; }
 }
+/* the chosen card's tint leaves muted text under 4.5:1 */
+.new-starter[aria-pressed=true] :is(.new-card-description, small) { color: var(--text); }
