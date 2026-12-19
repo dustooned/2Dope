@@ -3,6 +3,8 @@ import { overviewEntries, overviewPage, type CanvasView } from '../core/canvasvi
 import { isPaintingWorkspace } from '../core/workspace';
 import { decorate, iconSvg } from './icons';
 import { el } from './dom';
+import { attachContextMenu } from './contextmenu';
+import { frameMenu } from './framemenu';
 
 
 export const VIEW_OPTIONS: [keyof CanvasView, string, string][] = [
@@ -10,7 +12,7 @@ export const VIEW_OPTIONS: [keyof CanvasView, string, string][] = [
   ['overscan', 'Overscan', 'Show art past the page edge (dimmed). Vector lines can be drawn, kept and erased there; Brush paint stops at the edge. Exports keep the page frame.'],
   ['safeAreas', 'Title and action safe', 'Action safe (90%) and title safe (80%) frames. Never exported.'],
   ['centre', 'Centre cross', 'Mark the middle of the page. Never exported.'],
-  ['overview', 'Frame overview', 'Small thumbnails of the drawings around this one; tap one to go there.'],
+  ['overview', 'Frames strip', 'Small thumbnails of the drawings around this one; tap one to go there.'],
   ['scrubWheel', 'Scrub wheel', 'A dial in the corner of the canvas: turn it to step through frames one at a time, tap its middle to play or pause.'],
 ];
 
@@ -28,8 +30,11 @@ const OVERVIEW_SIZE = 5;
 export class CanvasViewUI {
   readonly button = el('button', { type: 'button', class: 'canvas-view-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-controls': 'canvas-view-options', title: 'Canvas view: fit, overscan, safe areas, centre and frame overview' }, 'View');
   private readonly pop = el('section', { id: 'canvas-view-options', class: 'canvas-view-pop', role: 'group', 'aria-label': 'Canvas view', hidden: '' });
-  private readonly strip = el('nav', { class: 'canvas-overview', 'aria-label': 'Frame overview', hidden: '' });
+  private readonly strip = el('nav', { class: 'canvas-overview', 'aria-label': 'Frames strip', hidden: '' });
   private sig = '';
+  // the strip's buttons stay the same elements while playing, so a tap on Pause is never lost
+  private readonly tools = new Map<string, HTMLButtonElement>();
+  private readonly thumbBox = el('div', { class: 'canvas-overview-thumbs' });
   /** Overview page offset from centred, in drawings; reset when the current drawing changes. */
   private shift = 0;
   private at = '';
@@ -38,6 +43,7 @@ export class CanvasViewUI {
     decorate(this.button, 'eye');
     this.button.addEventListener('click', () => (this.pop.hidden ? this.open() : this.close(true)));
     stage.append(this.pop, this.strip);
+    this.buildStrip();
     window.addEventListener('pointerdown', (e) => {
       if (this.pop.hidden || this.pop.contains(e.target as Node) || this.button.contains(e.target as Node)) return;
       this.close(false);
@@ -47,6 +53,33 @@ export class CanvasViewUI {
       e.preventDefault(); e.stopImmediatePropagation();
       this.close(true);
     }, true);
+  }
+
+  private buildStrip(): void {
+    const a = this.app;
+    const tool = (name: string, title: string, icon: string, run: () => void) => {
+      const b = el('button', { type: 'button', class: `canvas-overview-tool canvas-overview-${name} icon-only`, title, 'aria-label': title }, title);
+      decorate(b, icon);
+      b.addEventListener('click', () => { if (!a.strokeActive) { run(); this.update(); } });
+      this.tools.set(name, b);
+      return b;
+    };
+    const move = (by: number) => { this.shift += by; };
+    this.strip.append(
+      tool('play', 'Play your drawings', 'play', () => a.togglePlay()),
+      tool('back', 'Earlier drawings', 'prev', () => move(-OVERVIEW_SIZE)),
+      this.thumbBox,
+      tool('forward', 'Later drawings', 'next', () => move(OVERVIEW_SIZE)),
+      tool('add', 'New drawing after this one (N)', 'plus', () => a.addFrame()),
+      tool('copy', 'Duplicate this drawing', 'copy', () => a.duplicateFrame()),
+      tool('delete', 'Delete this drawing (Delete)', 'trash', () => a.deleteFrame()),
+      tool('onion', 'Onion skin: see the drawings before and after faintly', 'onion', () => a.toggleOnion()),
+    );
+  }
+
+  private name(tool: string, title: string): void {
+    const b = this.tools.get(tool)!;
+    b.title = title; b.setAttribute('aria-label', title);
   }
 
   private open(): void {
@@ -101,7 +134,8 @@ export class CanvasViewUI {
     const a = this.app;
     const active = isPaintingWorkspace(a.workspace);
     if (!active) this.close(false);
-    const on = active && a.canvasView.overview && !a.arrangingAssets;
+    // the flipbook shows every drawing itself, so the strip steps aside for it
+    const on = active && a.canvasView.overview && !a.arrangingAssets && !document.body.classList.contains('flipmode');
     const v = a.canvasView;
     this.button.classList.toggle('on', v.transparency || v.overscan || v.safeAreas || v.centre || v.overview || v.scrubWheel);
     if (!this.pop.hidden) this.render();
@@ -111,28 +145,28 @@ export class CanvasViewUI {
     if (at !== this.at) { this.at = at; this.shift = 0; }
     const page = overviewPage(a.project.exposures, a.layerFrame, OVERVIEW_SIZE, this.shift);
     this.shift = page.first - overviewPage(a.project.exposures, a.layerFrame, OVERVIEW_SIZE).first;
-    const sig = [at, page.first, page.total, ...page.entries.map((e) => {
+    const sig = [at, page.first, page.total, a.playing, a.onion.enabled, ...page.entries.map((e) => {
       const d = a.project.drawings.get(e.drawing);
       return `${e.drawing}:${e.start}:${e.current}:${d?.thumbRev ?? -1}`;
     })].join('|');
     this.strip.hidden = false;
     if (sig === this.sig) return;
     this.sig = sig;
-    const tool = (label: string, title: string, icon: string, cls: string, run: () => void, enabled = true) => {
-      const b = el('button', { type: 'button', class: `canvas-overview-tool ${cls}`, title, 'aria-label': title }, label);
-      if (icon) { decorate(b, icon); b.classList.add('icon-only'); }
-      b.disabled = !enabled;
-      b.addEventListener('click', () => { if (!a.strokeActive) run(); });
-      return b;
-    };
-    const move = (by: number) => { this.shift += by; this.update(); };
-    const back = tool('Back', `Earlier drawings (${page.first} before)`, 'prev', 'canvas-overview-back', () => move(-OVERVIEW_SIZE), page.canBack);
     const after = page.total - page.first - page.entries.length;
-    const forward = tool('Forward', `Later drawings (${after} after)`, 'next', 'canvas-overview-forward', () => move(OVERVIEW_SIZE), page.canForward);
-    const add = tool('+', 'New drawing after this one (N)', '', 'canvas-overview-add', () => a.addFrame());
-    const remove = tool('−', 'Delete this drawing (Delete)', '', 'canvas-overview-delete', () => a.deleteFrame());
-    const thumbs = el('div', { class: 'canvas-overview-thumbs' });
-    thumbs.append(...page.entries.map((e) => {
+    this.name('back', `Earlier drawings (${page.first} before)`);
+    this.name('forward', `Later drawings (${after} after)`);
+    this.tools.get('back')!.disabled = !page.canBack;
+    this.tools.get('forward')!.disabled = !page.canForward;
+    const play = this.tools.get('play')!;
+    if (play.getAttribute('aria-pressed') !== String(a.playing)) {
+      play.setAttribute('aria-pressed', String(a.playing));
+      play.querySelector('svg')?.remove();
+      decorate(play, a.playing ? 'pause' : 'play');
+      this.name('play', a.playing ? 'Pause' : 'Play your drawings');
+    }
+    this.tools.get('onion')!.setAttribute('aria-pressed', String(a.onion.enabled));
+    const focused = this.thumbBox.contains(document.activeElement);
+    this.thumbBox.replaceChildren(...page.entries.map((e) => {
       const b = el('button', { type: 'button', class: 'canvas-overview-thumb', title: `Frame ${e.start + 1}${e.length > 1 ? `–${e.start + e.length}` : ''}`, 'aria-label': `Go to frame ${e.start + 1}` });
       if (e.current) b.setAttribute('aria-current', 'true');
       const c = el('canvas', { width: String(THUMB_W), height: String(THUMB_H), 'aria-hidden': 'true' });
@@ -148,13 +182,10 @@ export class CanvasViewUI {
       }
       b.append(c, el('span', {}, String(e.start + 1)));
       b.addEventListener('click', () => { if (!a.strokeActive) a.setLayerFrame(e.start); });
+      // hold or right-click a drawing for its actions, as on the timeline
+      attachContextMenu(b, () => { a.setLayerFrame(e.start); return frameMenu(a); });
       return b;
     }));
-    const keepFocus = this.strip.contains(document.activeElement) ? (document.activeElement as HTMLElement).className : '';
-    this.strip.replaceChildren(back, thumbs, forward, add, remove);
-    if (keepFocus.includes('canvas-overview-tool')) {
-      const again = this.strip.querySelector<HTMLButtonElement>(`.${keepFocus.split(' ')[1]}`);
-      (again && !again.disabled ? again : thumbs.querySelector<HTMLButtonElement>('[aria-current=true]') ?? thumbs.querySelector('button'))?.focus();
-    }
+    if (focused) this.thumbBox.querySelector<HTMLButtonElement>('[aria-current=true]')?.focus({ preventScroll: true });
   }
 }

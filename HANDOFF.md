@@ -10,6 +10,64 @@ removed here. Originals are kept there. Git history still contains the old versi
 - Gaps: other workspaces were not rescanned; no full screen-reader or iPad assistive-tech session;
   single-key shortcuts still cannot be turned off (WCAG 2.1.4).
 
+## Share panel import failure after an update (2026-12-14, local; not committed or deployed)
+
+Report: a student using **https://2dope.xyz/** could not Share/export video: "That panel could
+not load ... (Importing a module script failed)". The general phone/tablet usability pass remains
+paused; read Claude's Frames/settings work below before resuming it. Those existing local changes
+were preserved, including their edits in `main.ts` and `manualtext.ts`.
+
+- Live Share and its Video controls opened on this visit; no movie was rendered. An update-ready
+  notice appeared. The student's specific device/network failure is not confirmed.
+- Reproduced an update bug in disposable Chromium: the worker's immediate takeover deleted the
+  previous build's cached lazy modules while an old tab still used their URLs. Replacing the static
+  deployment then made the tab's never-opened panel fail to import.
+- `scripts/sw-template.js` now keeps the current and one previous build, serves current resources
+  first, and falls back to the previous build only for built `/assets/` files. New navigation gets
+  current HTML. Failed installations remove a newly created incomplete cache; unrelated caches
+  and project IndexedDB are untouched.
+- `src/main.ts` gives panel failures a persistent, replaceable notice with **Save .2dope copy**
+  using the eager FileUI export path, then instructions to reload online without clearing site
+  data. The update notice also offers the backup button. There is no automatic reload.
+  `src/offline.ts` comment and the manual/UPDATES describe the behavior.
+- Added `npm run test:update` (`scripts/update-check.mjs`): real worker template with a changing
+  tiny static site, separate temporary Chrome profile, old lazy panel plus dependency, failed
+  install, current HTML, bounded cache cleanup, unrelated cache retention and offline loading.
+
+Checks: `npm test` **158 files, 1,267 passed, 1 skipped**; `npm run build` passed (existing large
+chunk/static-vs-dynamic import warnings); `npm run test:update` **16 checks passed**;
+`npm run test:offline` **7 checks passed, all 102 emitted files available offline**. Recovery flow
+checked in the in-app browser at a separate `127.0.0.1:5219` production test server with the Share
+chunk deliberately returning 404: notice appeared and its backup button downloaded a 578,926-byte
+`.2dope` sample; all ZIP checksums and project JSON checked. Test tab/server closed. No student
+storage was cleared. Full browser fixture suite was not rerun for this fix.
+
+Limits/delivery: one previous build is retained; a tab spanning several deployments, missing cache
+or blocked network can still need a reload. No physical iPad/Safari verification and no live
+student-device reproduction. **Pushed 2026-12-18** with the Frames strip below. Immediate student recovery: Menu > Export .2dope, keep the file, reload the same browser
+online, retry Share; do not clear site data.
+
+## Frames view and closable settings rows (2026-12-13, pushed 2026-12-18)
+
+Request: close the secondary settings (Simple and elsewhere); find the Procreate-style frame strip
+and make it a timeline view you can switch.
+
+- The strip was the optional "Frame overview", off by default under View. Now **Frames strip**: a
+  view beside Canvas/Flipbook/Clips in Draw and Animate (`paintingworkspace.ts`), and in Minimal's
+  Playback corner. Added play, duplicate, onion skin and the hold/right-click frame menu
+  (`canvasview.ts`). Same stored flag (`overview`). It hides while the Flipbook shows; turning it on
+  closes the Flipbook. In Animate, Frames closes the Clips editor. Two rows on phones.
+- The options row has a close button (`bubbles.ts` `closableRow`, per mode, this device,
+  `2dope.settings.row.closed`); closed it is one named button. Selection, transform, points and other
+  finishing rows stay. Studio/Classic's Tool settings button reopens it open.
+
+Checks: vitest 158 files, 1,267 passed, 1 skipped; build passed. Full browser run 2026-12-18:
+140 of 142; `spritesheet` and `studiotag` failed only in the full run (as in earlier full runs) and
+passed alone (10, 4). `test:update` 16 and `test:offline` 7 passed.
+
+Gaps: not tried on a real iPad or with a Pencil. The strip still pages five drawings. Motion, Story
+and Timing have no Frames view (Timing already shows the drawings as blocks).
+
 ## Less repetition, one Customize screen page, Layers not cut off (2026-12-13, pushed)
 
 Request: polish the view modes and other UI, no repetition, easy usage and changes, customizable.

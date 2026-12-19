@@ -91,6 +91,17 @@ type ToolKey = 'assets' | 'more' | 'transform' | 'brush' | 'pen' | 'eraser' | 'f
  * One level button steps clean → simple → full (full is the classic layout with every button).
  * View only: every bubble calls the same App commands as the classic buttons.
  */
+const ROW_KEY = '2dope.settings.row.closed';
+const closedRows = (): string[] => { try { const v = JSON.parse(localStorage.getItem(ROW_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
+export const settingsRowClosed = (workspace: string): boolean => closedRows().includes(workspace);
+export function setSettingsRowClosed(workspace: string, closed: boolean): void {
+  const next = closedRows().filter(w => w !== workspace);
+  if (closed) next.push(workspace);
+  try { localStorage.setItem(ROW_KEY, JSON.stringify(next)); } catch { /* this session only */ }
+}
+/** What a row without its own title is called on its close and reopen buttons. */
+const ROW_NAMES: Partial<Record<string, string>> = { paint: 'Brush settings', fill: 'Bucket fill settings', smudge: 'Smudge settings', time: 'Timing settings', motion: 'Key settings', board: 'Panel actions' };
+
 export class Bubbles {
   private readonly modes = el('div', { class: 'bub-modes', role: 'toolbar', 'aria-label': 'Mode' });
   private readonly tools = el('div', { class: 'bub-tools', id:'studio-tools', role: 'toolbar', 'aria-label': 'Tools' });
@@ -796,7 +807,7 @@ export class Bubbles {
     // frame (a tap on a bubble that is replaced between finger down and up is lost: Pause did nothing)
     const perFrame = a.playing ? 'playing' : [a.currentHold, a.currentRole, a.lf, a.drawing.vectors.length, a.canReselect, ws === 'animate' && a.tool === 'pen' ? a.nextPoseBlocked ?? 'pose' : ''].join(',');
     const transform = xp ? [a.transformMode, a.transformInterpolation, a.transformSnap, a.transformMagnetics, xp.flipH, xp.flipV].join(',') : '';
-    const sig = [!!a.board, shape, sharing, a.lastShape?.choice ?? '', a.editor.autoKey, a.editor.throughCamera, a.editor.keyAtStart, this.hooks.story?.view() ?? '', a.playing, perFrame, this.level, ws, flip, cur, editing, a.pointStroke?.id ?? '', a.pointSelMode ?? '', a.straightDefault, a.pointsAfterHold, a.snapPoints, a.mergeOnSnap, this.pointSettings, a.pointWidthScope, a.pointChoiceSig, this.layersOpen, a.project.activeLayer, cels.map((l) => `${l.id}:${l.name}:${l.visible}`).join(','), a.plane, a.fillMode, sel, a.blankPage, a.onion.enabled, a.color, transform, a.uiHidden, a.adjusting?.kind ?? '', a.symmetry, a.eyedropArmed, JSON.stringify(a.canvasView), a.editor.keys.size, a.selectShape, a.selectOp, a.selectDraftPoints, a.hasArtClip, commandPrefs().hidden.join(','), a.smudgeStrength, a.guide.mode, a.assist, a.guideEdit, a.fillStyle, a.color2, a.gradEditing, a.drawBehind, a.protectColor ?? '', a.pageMasksActive, a.editor.masks.editing ?? '', !!a.editor.masks.draft, a.project.isPlaceholder ? 0 : a.project.layer.shapeMasks?.length ?? 0].join('|');
+    const sig = [settingsRowClosed(ws), !!a.board, shape, sharing, a.lastShape?.choice ?? '', a.editor.autoKey, a.editor.throughCamera, a.editor.keyAtStart, this.hooks.story?.view() ?? '', a.playing, perFrame, this.level, ws, flip, cur, editing, a.pointStroke?.id ?? '', a.pointSelMode ?? '', a.straightDefault, a.pointsAfterHold, a.snapPoints, a.mergeOnSnap, this.pointSettings, a.pointWidthScope, a.pointChoiceSig, this.layersOpen, a.project.activeLayer, cels.map((l) => `${l.id}:${l.name}:${l.visible}`).join(','), a.plane, a.fillMode, sel, a.blankPage, a.onion.enabled, a.color, transform, a.uiHidden, a.adjusting?.kind ?? '', a.symmetry, a.eyedropArmed, JSON.stringify(a.canvasView), a.editor.keys.size, a.selectShape, a.selectOp, a.selectDraftPoints, a.hasArtClip, commandPrefs().hidden.join(','), a.smudgeStrength, a.guide.mode, a.assist, a.guideEdit, a.fillStyle, a.color2, a.gradEditing, a.drawBehind, a.protectColor ?? '', a.pageMasksActive, a.editor.masks.editing ?? '', !!a.editor.masks.draft, a.project.isPlaceholder ? 0 : a.project.layer.shapeMasks?.length ?? 0].join('|');
     setTimeout(() => this.measure(), 0);
     for (const b of this.modes.querySelectorAll<HTMLButtonElement>('[data-ws]')) b.setAttribute('aria-pressed', String(!sharing && b.dataset.ws === ws));
     const shareMode = this.modes.querySelector<HTMLButtonElement>('[data-mode="share"]');
@@ -1089,7 +1100,28 @@ export class Bubbles {
     }
     // the user's order of this row's actions (each moves into a slot the row's actions held)
     if (ORDERED_ROWS.includes(row)) orderRow(this.ctx, row as CommandContext);
+    this.closableRow(row, rowTitle ?? ROW_NAMES[row] ?? 'Settings');
     this.ctx.hidden = !this.ctx.querySelector(':scope > :not(.scroll-arrow)');
     this.barEdit.refresh();
+  }
+
+  /**
+   * A row of extra settings can be closed out of the way: it shrinks to one button with its name,
+   * which brings it back. Rows that finish an edit (selection, transform, points) always stay.
+   */
+  private closableRow(row: string, name: string): void {
+    delete this.ctx.dataset.closed;
+    if (this.ctx.dataset.essential === 'true' || !this.ctx.querySelector(':scope > :not(.scroll-arrow)')) return;
+    const workspace = this.app.workspace, closed = settingsRowClosed(workspace);
+    const label = closed ? `Show ${name.toLowerCase()}` : `Close ${name.toLowerCase()}`;
+    const b = el('button', { type: 'button', class: `bub-row-toggle ${closed ? 'open' : 'close'}`, title: label, 'aria-label': label, 'aria-expanded': String(!closed) }, closed ? name : '\u2715');
+    if (closed) decorate(b, 'adjust');
+    b.addEventListener('click', () => {
+      setSettingsRowClosed(workspace, !closed);
+      this.sig = ''; this.update();
+      this.ctx.querySelector<HTMLButtonElement>('.bub-row-toggle')?.focus({ preventScroll: true });
+    });
+    if (closed) { this.ctx.replaceChildren(b); this.ctx.dataset.closed = 'true'; }
+    else this.ctx.prepend(b);
   }
 }

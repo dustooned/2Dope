@@ -3,6 +3,7 @@ import { isPaintingWorkspace } from '../core/workspace';
 import type { FlipMode } from './flipmode';
 import { defaultWorkspaceLayout } from '../core/workspacelayout';
 import { decorate, setLabel } from './icons';
+import { setSettingsRowClosed } from './bubbles';
 
 type Fold = 'tools' | 'options' | 'brush' | 'editor';
 type Prefs = Record<Fold, boolean>;
@@ -42,14 +43,17 @@ export class PaintingWorkspaceUI {
     this.header.className = 'painting-header'; this.header.setAttribute('aria-label', 'Artwork assets');
     stage.append(this.header);
     this.footer.className = 'painting-views'; this.footer.setAttribute('aria-label', 'Drawing views');
-    for (const [label, icon] of [['Canvas', 'canvas'], ['Flipbook', 'flipbook'], ['Clips', 'time']] as const) {
+    for (const [label, icon] of [['Canvas', 'canvas'], ['Frames', 'frames'], ['Flipbook', 'flipbook'], ['Clips', 'time']] as const) {
       const b = button(label, () => {
         if (!isPaintingWorkspace(app.workspace)) return;
         this.prefs[app.workspace].editor = false;
         document.body.classList.remove('painting-editor-folded');
-        flip.set(label === 'Flipbook'); this.save(); this.update(); this.refresh();
+        flip.set(label === 'Flipbook');
+        // Flipbook hides the strip by itself; Canvas and Clips switch it off
+        if (label !== 'Flipbook' && app.canvasView.overview !== (label === 'Frames')) app.setCanvasView({ overview: label === 'Frames' });
+        this.save(); this.update(); this.refresh();
       });
-      b.title = label;
+      b.title = label === 'Frames' ? 'Frames: a strip of your drawings with play, add, duplicate and onion skin' : label;
       b.classList.add('painting-view');
       decorate(b, icon);
       this.viewButtons.push(b); this.footer.append(b);
@@ -63,6 +67,8 @@ export class PaintingWorkspaceUI {
       const b = button(label, () => {
         if (!isPaintingWorkspace(app.workspace)) return;
         this.prefs[app.workspace][key] = !this.prefs[app.workspace][key];
+        // bringing the settings row back brings it back open
+        if (key === 'options' && !this.prefs[app.workspace][key]) setSettingsRowClosed(app.workspace, false);
         this.save(); this.update(); this.refresh();
       });
       b.className = `painting-handle painting-${key}-handle`;
@@ -121,14 +127,16 @@ export class PaintingWorkspaceUI {
       handle.classList.toggle('folded', !shown);
       handle.title = `${shown ? 'Hide' : 'Show'} ${FOLD_TITLES[key]}${key === 'options' && essential ? ' (kept open while this edit is in progress)' : ''}`;
     }
-    document.body.classList.toggle('painting-still', active && ws === 'draw' && !this.flip.on);
+    const frames = active && !this.flip.on && this.app.canvasView.overview;
+    // Canvas and Frames leave the bottom editor closed
+    document.body.classList.toggle('painting-still', active && !this.flip.on && (ws === 'draw' || frames));
     document.body.classList.toggle('workspace-brush-right', this.app.workspaceLayouts[ws].brushEdge === 'right');
     if (!active) return;
     const layout = this.app.workspaceLayouts[ws];
     document.body.classList.toggle('workspace-advanced-targets', layout.advancedTargets);
     for (const b of this.viewButtons) {
       b.hidden = ws === 'draw' ? b.textContent === 'Clips' : b.textContent === 'Canvas';
-      b.setAttribute('aria-pressed', String(this.flip.on ? b.textContent === 'Flipbook' : b.textContent === (ws === 'draw' ? 'Canvas' : 'Clips')));
+      b.setAttribute('aria-pressed', String(this.flip.on ? b.textContent === 'Flipbook' : b.textContent === (frames ? 'Frames' : ws === 'draw' ? 'Canvas' : 'Clips')));
     }
     const a = this.app;
     const tool = a.arrangingAssets ? 'Move placement' : a.transforming ? 'Transform' : a.adjusting ? 'Adjust artwork' : a.tool === 'pen' ? 'Vector' : a.tool === 'fill' ? a.fillMode === 'lasso' ? 'Select area' : 'Bucket fill' : a.smudging ? 'Smudge' : a.tool === 'eraser' ? 'Eraser' : 'Brush';

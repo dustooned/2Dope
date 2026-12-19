@@ -162,7 +162,11 @@ export class CornerBubbles {
       action('Play / pause','play',()=>this.app.togglePlay());
       action('Previous drawing / panel','prev',()=>this.app.prevDrawing()); action('Next drawing / panel','next',()=>this.app.nextDrawing());
       if(this.app.workspace === 'board') action('Panel and dialogue','board',()=>this.hooks.story());
-      else { action('New drawing','flipbook',()=>this.app.flipAddFrame(true)); action(document.body.classList.contains('flipmode') ? 'Hide flipbook' : 'Show flipbook','flipbook',()=>this.hooks.flip(!document.body.classList.contains('flipmode'))); }
+      else { action(this.app.canvasView.overview && !document.body.classList.contains('flipmode') ? 'Hide frames strip' : 'Show frames strip','frames',()=>{
+        const shown = this.app.canvasView.overview && !document.body.classList.contains('flipmode');
+        if (!shown && document.body.classList.contains('flipmode')) this.hooks.flip(false);
+        this.app.setCanvasView({ overview: !shown }); this.close();
+      }); action('New drawing','flipbook',()=>this.app.flipAddFrame(true)); action(document.body.classList.contains('flipmode') ? 'Hide flipbook' : 'Show flipbook','flipbook',()=>this.hooks.flip(!document.body.classList.contains('flipmode'))); }
     }
     // Setup remains reachable from every bubble, even when all four have been reassigned.
     const details=el('details'), summary=el('summary',{},'Customize this space');details.append(summary);p.append(details);

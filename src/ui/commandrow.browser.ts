@@ -32,7 +32,7 @@ bubbles.setLevel('simple', false);
 const refresh = () => bubbles.update();
 app.onFrameChange = refresh; app.onCompChange = refresh; app.onToolChange = refresh; app.history.onChange = refresh;
 const settle = (ms = 140) => new Promise<void>((r) => setTimeout(r, ms));
-const row = () => [...document.querySelectorAll<HTMLButtonElement>('.bub-ctx button')].filter((b) => b.getAttribute('aria-label'));
+const row = () => [...document.querySelectorAll<HTMLButtonElement>('.bub-ctx button:not(.bub-row-toggle)')].filter((b) => b.getAttribute('aria-label'));
 const labels = () => row().map((b) => b.getAttribute('aria-label')!);
 const chip = (name: string) => row().find((b) => b.getAttribute('aria-label') === name) ?? null;
 const tools = () => [...document.querySelectorAll<HTMLButtonElement>('.bub-tools button')].map((b) => b.getAttribute('aria-label')).join();

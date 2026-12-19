@@ -38,7 +38,9 @@ import { mediaPicker } from './ui/media';
 import { installClipboard } from './ui/clipboard';
 import { onUpdateReady, registerOffline } from './offline';
 registerOffline();
-onUpdateReady(() => files?.toast('A new version of 2Dope is ready. Reload this page to use it.'));
+onUpdateReady(() => files?.toast('A new version of 2Dope is ready. Save a .2dope copy before reloading this page to use it.', [
+  { label: 'Save .2dope copy', run: () => void files?.exportProject() },
+]));
 
 // Tells the page's start-up watchdog (index.html) that the app code loaded.
 (window as unknown as { __2dopeBooted?: boolean }).__2dopeBooted = true;
@@ -103,7 +105,13 @@ const lazy = <T>(load: () => Promise<T>): (() => Promise<T>) => {
   let pending: Promise<T> | null = null;
   return () => (pending ??= load().catch((e: unknown) => { pending = null; throw e; }));
 };
-const loadFailed = (e: unknown): void => app.onNotice?.(`That panel could not load. Check the connection and try again. (${(e as Error).message})`);
+let loadFailureNotice: HTMLElement | null = null;
+const loadFailed = (e: unknown): void => {
+  const detail = e instanceof Error ? e.message : String(e);
+  const message = `That panel could not load. Save a .2dope copy, then reload 2Dope while online and try again. Keep this browser's site data: your projects are stored here. (${detail})`;
+  loadFailureNotice?.remove();
+  loadFailureNotice = files?.toast(message, [{ label: 'Save .2dope copy', run: () => void files?.exportProject() }]) ?? null;
+};
 // Dev-only handle for scripted checks from the console / browser tests.
 if (import.meta.env.DEV) (window as unknown as { __2dope: App }).__2dope = app;
 
@@ -902,6 +910,18 @@ app.onThumbs = () => { strip.update(); flipMode.update(); layerCards.update(); }
 // Canvas view options (Overscan, safe areas, centre, frame overview) in the painting footer
 const canvasViewUI = new CanvasViewUI(app, $('#stage'));
 paintingUI.addViewButton(canvasViewUI.button);
+// the strip shows or steps aside as the flipbook opens and closes
+const flipChanged = flipMode.onChange;
+flipMode.onChange = () => { flipChanged(); canvasViewUI.update(); };
+// the Frames strip and the flipbook are two views of the same drawings: turning one on leaves the other
+let framesStrip = app.canvasView.overview;
+app.onToolChange = chain(app.onToolChange, () => {
+  const now = app.canvasView.overview;
+  if (now === framesStrip) return;
+  framesStrip = now;
+  if (now && flipMode.on) flipMode.set(false);
+  paintingUI.update();
+});
 const scrubWheelUI = new ScrubWheelUI(app, $('#stage'));
 for (const k of ['onThumbs', 'onFrameChange', 'onToolChange', 'onWorkspaceChange'] as const) app[k] = chain(app[k], () => { canvasViewUI.update(); scrubWheelUI.update(); });
 // settings not at their usual value, in the stage corner (UX plan step 5)

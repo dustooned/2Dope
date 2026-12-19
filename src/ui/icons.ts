@@ -160,6 +160,7 @@ const P: Record<string, string> = {
   delframe: '<rect x="4" y="3" width="13" height="17" rx="1.5"/><path d="M15.5 14.5l6 6M21.5 14.5l-6 6"/>',
   onion: '<circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5" opacity=".55"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>',
+  frames: '<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M9 6v12M15 6v12"/>',
   flipbook: '<rect x="7" y="3.5" width="12" height="15" rx="1.5"/><path d="M5 6.5v13.5a.5.5 0 00.5.5H16"/><path d="M13 8v6M10 11h6"/>',
   layers: '<path d="M12 4l9 4.5-9 4.5-9-4.5z"/><path d="M3 13l9 4.5 9-4.5"/>',
   copylayer: '<path d="M10 8l8 4-8 4-8-4z"/><path d="M2 16l8 4 8-4"/><path d="M19 2v6M16 5h6"/>',

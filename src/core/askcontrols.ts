@@ -48,7 +48,7 @@ export function controlEntries(): ControlEntry[] {
     pref('interface.leftHanded', 'Left-handed layout', 'Put brush size, opacity and Undo on the right', 'left handed lefty hand mirror side', 'Customize screen'),
     pref('interface.toolNames', 'Name every tool', 'Words beside the tool icons', 'labels names text icons what is this', 'Customize screen'),
     pref('interface.view-scrubWheel', 'Scrub wheel', 'Show or hide the dial that steps through frames', 'jog dial frames hide', 'Customize screen'),
-    pref('interface.view-overview', 'Frame overview', 'Show or hide the small thumbnails of nearby drawings', 'thumbnails drawings hide strip', 'Customize screen'),
+    pref('interface.view-overview', 'Frames strip', 'Show or hide the strip of drawing thumbnails with play, add and onion skin', 'frame overview thumbnails drawings filmstrip animation assist', 'Customize screen'),
     pref('gestures.rangeHold', 'Hold ruler to set playback range', 'Hold the frame numbers and drag to loop', 'loop range playback ruler hold', 'Gestures'),
     pref('gestures.controls', 'Gesture controls', 'What each touch gesture does, and which are on', 'tap swipe fingers turn off gesture', 'Gestures'),
     pref('workspaces.mode', 'Workspace layout', 'Pin, order and dock the tools of each mode', 'toolbar customise pin dock tools', 'Workspace layout'),

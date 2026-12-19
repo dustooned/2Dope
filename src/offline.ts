@@ -43,7 +43,7 @@ export function registerOffline(): void {
   // Only in a built app, and only where browsers allow it (https or localhost).
   if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !window.isSecureContext) return;
   state = 'preparing';
-  // A new worker deletes the old cache, so this page's lazy pieces would be gone: ask for a reload.
+  // A new worker retains one previous build for open tabs; a reload finishes the update.
   const hadWorker = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadWorker) updateListeners.forEach((f) => f());
