@@ -1,3 +1,4 @@
+import { returnTo } from './keyfocus';
 import { decorate } from './icons';
 
 /**
@@ -65,6 +66,8 @@ interface Drag {
 
 export class BarEditor {
   private target: BarEditTarget | null = null;
+  /** Puts the keyboard back on what opened the editor. */
+  private giveBack: () => void = () => {};
   private readonly tray = el('section', 'bar-tray');
   private picked: string | null = null;
   private drag: Drag | null = null;
@@ -103,6 +106,7 @@ export class BarEditor {
     if (this.target) this.close();
     const r = target.bar().getBoundingClientRect();
     if (!r.width && !r.height) { target.notice?.(`Show ${target.name} first, then edit them.`); target.onClose?.(); return; }
+    this.giveBack = returnTo(document.activeElement, () => {});
     this.target = target;
     this.picked = null;
     if (!this.tray.isConnected) document.body.append(this.tray);
@@ -115,10 +119,11 @@ export class BarEditor {
     if (!this.target) return;
     this.cancelDrag();
     this.undecorate();
-    const done = this.target.onClose;
+    const done = this.target.onClose, held = this.tray.contains(document.activeElement);
     this.target = null;
     this.tray.hidden = true;
     done?.();
+    if (held) this.giveBack();
   }
 
   /** After the bar was rebuilt (or the bar changed): decorate it again and redraw the tray. */

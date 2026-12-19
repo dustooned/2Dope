@@ -65,13 +65,20 @@ function footerOf(kind: ModalOptions['footer']): HTMLElement {
   return el('div', { class: 'vfoot' });
 }
 
+let titles = 0;
+
 export function openModal<Id extends string = string>(options: ModalOptions<Id>): ModalHandle<Id> {
   const cancelId = (options.cancelId ?? 'cancel') as Id;
   const attrs: Record<string, string> = {};
   if (options.className) attrs.class = options.className;
   if (options.ariaLabel) attrs['aria-label'] = options.ariaLabel;
   const dialog = el('dialog', attrs);
-  if (options.title !== undefined) dialog.append(el('h2', {}, options.title));
+  if (options.title !== undefined) {
+    const heading = el('h2', {}, options.title);
+    dialog.append(heading);
+    // a window without its own name is announced by its title
+    if (!options.ariaLabel) { heading.id = `modal-title-${++titles}`; dialog.setAttribute('aria-labelledby', heading.id); }
+  }
   const bodyClass = options.bodyClass === undefined ? 'dbody' : options.bodyClass;
   const body = bodyClass === null ? dialog : el('div', { class: bodyClass });
   const content = options.content === undefined ? [] : Array.isArray(options.content) ? options.content : [options.content];

@@ -94,7 +94,7 @@ export class ColorPanel {
   private paletteAt = Math.max(0, Math.min(this.palettes.length - 1, load<number>(PALETTE_AT_KEY, 0)));
   private harmonyMode: HarmonyMode = load<HarmonyMode>(HARMONY_KEY, 'complementary');
   private readonly paletteSel = el('select', { class: 'cp-palsel', 'aria-label': 'Palette' });
-  private readonly harmonyRow = el('div', { class: 'cp-swatches', 'aria-label': 'Harmony' });
+  private readonly harmonyRow = el('div', { class: 'cp-swatches', role: 'group', 'aria-label': 'Harmony' });
   private readonly harmonySel = el('select', { class: 'cp-palsel', 'aria-label': 'Harmony' });
 
   private get palette(): string[] {
@@ -122,8 +122,8 @@ export class ColorPanel {
   private readonly hex = el('input', { type: 'text', class: 'cp-hex', maxlength: '7', spellcheck: 'false', 'aria-label': 'Hex colour' });
   private readonly was = el('button', { type: 'button', class: 'cp-was', title: 'The colour before: tap to go back to it' });
   private readonly now = el('span', { class: 'cp-now' });
-  private readonly recentRow = el('div', { class: 'cp-swatches', 'aria-label': 'Recent colours' });
-  private readonly paletteRow = el('div', { class: 'cp-swatches cp-palette', 'aria-label': 'Palette' });
+  private readonly recentRow = el('div', { class: 'cp-swatches', role: 'group', 'aria-label': 'Recent colours' });
+  private readonly paletteRow = el('div', { class: 'cp-swatches cp-palette', role: 'group', 'aria-label': 'Palette' });
   private readonly tabs: HTMLButtonElement[] = [];
   private drag: 'ring' | 'square' | null = null;
 

@@ -15,7 +15,7 @@ bubbles.setLevel('simple', false);
 const refresh = () => { document.body.classList.remove('ws-board', 'ws-draw', 'ws-animate', 'ws-time', 'ws-motion'); document.body.classList.add(`ws-${app.workspace}`); board.update(); bubbles.update(); };
 app.onFrameChange = refresh; app.onWorkspaceChange = refresh; app.onThumbs = refresh; app.history.onChange = refresh; board.onView = () => bubbles.update(); refresh();
 const wait = (ms = 100) => new Promise<void>((r) => setTimeout(r, ms));
-const button = (label: string, scope: ParentNode = document) => { const b = [...scope.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.getAttribute('aria-label') === label || b.textContent?.trim() === label); if (!b) throw new Error(`Missing ${label}`); return b; };
+const button = (label: string, scope: ParentNode = document) => { const b = [...scope.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.getAttribute('aria-label') === label || b.textContent?.trim() === label || (!!b.dataset.panel && label === `Select story panel ${Number(b.dataset.panel) + 1}`)); if (!b) throw new Error(`Missing ${label}`); return b; };
 const expect = (ok: unknown, why: string) => { if (!ok) throw new Error(why); };
 let passed = 0, failed = 0;
 async function check(name: string, test: () => unknown | Promise<unknown>) { const li = document.createElement('li'); try { await test(); passed++; li.textContent = `PASS: ${name}`; } catch (e) { failed++; li.textContent = `FAIL: ${name}: ${e}`; } document.querySelector('#results')!.append(li); }

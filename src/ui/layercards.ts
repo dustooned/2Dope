@@ -1,3 +1,4 @@
+import { keepKeyboard, keyboardControl, returnTo } from './keyfocus';
 import { layerPresentation } from '../core/layerpresentation';
 import type { App } from '../app';
 import { BLEND_MODES, partOf, PART_LABEL, type BlendMode, type DrawingsLayer, type Layer, type PartName } from '../core/comp';
@@ -28,6 +29,8 @@ const HOLD_MS = 280;
 export class LayerCards {
   private readonly root = el('div', { class: 'layercards', role: 'dialog', 'aria-label': 'Layers', hidden: '' });
   private anchor: HTMLElement | null = null;
+  /** Puts the keyboard back on what opened the cards. */
+  private giveBack: () => void = () => {};
   private dockHost: HTMLElement | null = null;
   dock(host: HTMLElement | null): void {
     if(this.dockHost===host)return;
@@ -67,7 +70,12 @@ export class LayerCards {
       if (this.root.contains(t) || this.anchor?.contains(t)) return;
       this.close();
     }, true);
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.root.hidden) this.close(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || this.root.hidden) return;
+      const held = this.root.contains(document.activeElement);
+      this.close();
+      if (held && this.root.hidden) this.giveBack();
+    });
     window.addEventListener('resize', () => this.place());
   }
 
@@ -79,6 +87,8 @@ export class LayerCards {
     if (this.open && this.anchor === anchor) return this.close();
     const placement=this.app.drawAssetPlacement;
     if(placement && !this.app.strokeActive && this.app.editAssetSource)this.app.editAssetSource(placement.comp);
+    const keyboard = keyboardControl();
+    this.giveBack = returnTo(document.activeElement, () => this.app.focusCanvas());
     this.anchor = anchor;
     this.root.hidden = false;
     this.menuFor = null;
@@ -86,6 +96,8 @@ export class LayerCards {
     this.sig = '';
     this.update();
     this.place();
+    // opened from the keyboard: go in, to the layer you are drawing on
+    if (keyboard) (this.root.querySelector<HTMLElement>('.lc-card.on .lc-info') ?? this.root.querySelector<HTMLElement>('.lc-info, button'))?.focus({ preventScroll: true });
   }
 
   close(): void {
@@ -269,6 +281,7 @@ export class LayerCards {
     this.sig = scopedSig;
     const scrollTop = this.root.querySelector<HTMLElement>('.lc-list')?.scrollTop ?? 0;
     const focused = document.activeElement;
+    const keepPlace = keepKeyboard(this.root);
     const field = focused instanceof HTMLInputElement || focused instanceof HTMLSelectElement ? focused : null;
     const fieldName = field && this.root.contains(field) ? field.getAttribute('aria-label') : null;
     const fieldGroup = fieldName ? field?.closest('.lc-options')?.getAttribute('aria-label') : null;
@@ -329,7 +342,7 @@ export class LayerCards {
     const sel = this.selection();
     if (sel.length > 1) this.root.append(this.batchBar(sel));
     else if (layers.length > 1) this.root.append(el('p', { class: 'hint lc-swipe-hint' }, 'Drag the grip \u2807 to reorder (or use Move up / Move down). Swipe right to select more, left for quick actions.'));
-    const list = el('div', { class: 'lc-list', role: 'listbox', 'aria-label': paint && app.project.comp.asset ? `Layers of ${app.project.comp.name}` : 'Layers', 'aria-multiselectable': 'true' });
+    const list = el('div', { class: 'lc-list', role: 'group', 'aria-label': paint && app.project.comp.asset ? `Layers of ${app.project.comp.name}` : 'Layers' });
     for (const l of layers) {
       const on = l.id === active;
       // linked layers (a background's paint layers, a drawing's art layers) are one stack
@@ -341,10 +354,14 @@ export class LayerCards {
       if (inStack && members[0] === l) list.append(this.stackHeader(stackId!, members, active));
       if (inStack && this.foldedStacks.has(stackId!) && !members.some((m) => m.id === active)) continue;
       const pick = this.picked.has(l.id);
-      const card = el('div', { class: `lc-card${on ? ' on' : ''}${pick ? ' picked' : ''}${l.visible ? '' : ' off'}`, role: 'option', 'aria-selected': String(on || pick), tabindex: '0' });
+      const card = el('div', { class: `lc-card${on ? ' on' : ''}${pick ? ' picked' : ''}${l.visible ? '' : ' off'}`, role: 'group' });
       card.dataset.id = l.id;
       const linked = l.kind === 'drawings' && !!l.cel;
-      const info = el('div', { class: 'lc-info' });
+      // the name is the card's button for the keyboard: the same as tapping the card (Shift adds it to the selection)
+      const info = this.infoButton((e) => { if (e.shiftKey && !on) this.togglePick(l.id); else this.activate(l, on); });
+      info.setAttribute('aria-pressed', String(on || pick));
+      if (l.kind === 'comp') info.setAttribute('aria-expanded', String(this.openGroups.has(l.id)));
+      else if (on) info.setAttribute('aria-expanded', String(this.menuFor === l.id));
       info.append(el('span', { class: 'lc-name' }, l.name));
       const presentation = layerPresentation(l, app.project.comps, app.frame, Number(app.editor.valueNow(l, 'opacity')));
       const tags = [...presentation.badges]; card.setAttribute('aria-label', presentation.label);
@@ -416,6 +433,7 @@ export class LayerCards {
       const replacement = [...(group?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select') ?? [])].find(e => e.getAttribute('aria-label') === fieldName);
       replacement?.focus({ preventScroll: true });
     }
+    keepPlace();
   }
 
   /** Actions for a layer inside a group, done from outside it (each one Undo step for the whole project). */
@@ -479,6 +497,34 @@ export class LayerCards {
       this.moveLayer(l.id, e.key === 'ArrowUp' ? -1 : 1);
     });
     return g;
+  }
+
+  /** A card's name, made its button: Enter or Space does what a tap on the card does. */
+  private infoButton(run: (e: KeyboardEvent) => void): HTMLElement {
+    const info = el('div', { class: 'lc-info', role: 'button', tabindex: '0' });
+    info.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat && !this.app.strokeActive) run(e);
+    });
+    return info;
+  }
+
+  /** What a tap (or Enter on its name) does: draw on it, open its options, fold a group, edit a caption. */
+  private activate(l: Layer, on: boolean): void {
+    if (l.kind === 'comp') {
+      if (this.openGroups.has(l.id)) this.openGroups.delete(l.id);
+      else this.openGroups.add(l.id);
+      this.sig = '';
+      this.update();
+      return;
+    }
+    // a caption: tapping its card opens it to edit (words, look, place)
+    if (l.kind === 'drawings' && l.caption) { this.menuFor = null; this.close(); this.app.editCaption(l.id); return; }
+    if (on) this.menuFor = this.menuFor === l.id ? null : l.id;
+    else { this.menuFor = null; this.app.pickLayer(l.id); }
+    this.sig = '';
+    this.update();
   }
 
   /** Tap: draw on it (or open its options if it is already the one). Hold, then drag: reorder. */
@@ -588,19 +634,7 @@ export class LayerCards {
         this.root.querySelector<HTMLInputElement>('.lc-options input[type=range]')?.focus();
         return;
       }
-      if (l.kind === 'comp') {
-        if (this.openGroups.has(l.id)) this.openGroups.delete(l.id);
-        else this.openGroups.add(l.id);
-        this.sig = '';
-        this.update();
-        return;
-      }
-      // a caption: tapping its card opens it to edit (words, look, place)
-      if (l.kind === 'drawings' && l.caption) { this.menuFor = null; this.close(); this.app.editCaption(l.id); return; }
-      if (on) this.menuFor = this.menuFor === l.id ? null : l.id;
-      else { this.menuFor = null; this.app.pickLayer(l.id); }
-      this.sig = '';
-      this.update();
+      this.activate(l, on);
     };
     card.addEventListener('pointerup', (e) => end(e, false));
     card.addEventListener('pointercancel', (e) => end(e, true));
@@ -660,11 +694,11 @@ export class LayerCards {
     const tracks = el('button', { type: 'button', class: 'lc-back', title: 'Every track of this shot' }, `‹ Shot tracks`);
     tracks.append(el('span', { class: 'lc-back-in' }, ` · asset ${placed.name}`));
     tracks.addEventListener('click', () => { this.showTracks = true; this.sig = ''; this.update(); });
-    const list = el('div', { class: 'lc-list', role: 'listbox', 'aria-label': `Layers of ${placed.name}` });
+    const list = el('div', { class: 'lc-list', role: 'group', 'aria-label': `Layers of ${placed.name}` });
     for (const x of layers) {
-      const card = el('div', { class: `lc-card${x.visible ? '' : ' off'}`, role: 'option', 'aria-selected': 'false', tabindex: '0', title: `Draw on ${x.name} (opens ${source!.name} to edit)` });
+      const card = el('div', { class: `lc-card${x.visible ? '' : ' off'}`, role: 'group', 'aria-label': x.name, title: `Draw on ${x.name} (opens ${source!.name} to edit)` });
       card.dataset.id = x.id;
-      const info = el('div', { class: 'lc-info' });
+      const info = this.infoButton(() => draw());
       info.append(el('span', { class: 'lc-name' }, x.name));
       const tags = [x.kind === 'comp' ? 'group' : x.kind === 'drawings' && x.still ? 'still' : '', x.visible ? '' : 'hidden', x.locked ? 'locked' : ''].filter(Boolean);
       if (tags.length) info.append(el('span', { class: 'lc-tags' }, tags.join(' · ')));
@@ -675,7 +709,6 @@ export class LayerCards {
         app.editAssetSource(placed.comp, x.kind === 'drawings' ? x.id : undefined);
       };
       card.addEventListener('click', draw);
-      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); draw(); } });
       list.append(card);
     }
     if (!layers.length) list.append(el('p', { class: 'hint' }, 'This artwork has no layers yet.'));
@@ -688,8 +721,15 @@ export class LayerCards {
     const inner = app.project.comps.get(g.comp);
     if (!inner) return [];
     return inner.layers.filter((x) => x.kind === 'drawings' || x.kind === 'comp').map((x) => {
-      const card = el('div', { class: `lc-card child${x.visible ? '' : ' off'}`, role: 'option', 'aria-selected': 'false', tabindex: '0', title: `Draw on ${x.name} (inside ${g.name})` });
-      const info = el('div', { class: 'lc-info' });
+      const card = el('div', { class: `lc-card child${x.visible ? '' : ' off'}`, role: 'group', 'aria-label': x.name, title: `Draw on ${x.name} (inside ${g.name})` });
+      const go = () => {
+        if (app.strokeActive || !app.editor.enter(g.id)) return;
+        if (x.kind === 'drawings') app.pickLayer(x.id);
+        this.menuFor = null;
+        this.sig = '';
+        this.update();
+      };
+      const info = this.infoButton(go);
       info.append(el('span', { class: 'lc-name' }, x.name));
       if (x.kind === 'comp') info.append(el('span', { class: 'lc-tags' }, 'group'));
       // ⋯ (or hold / right-click): rename, lock or delete it without going inside the group
@@ -697,13 +737,7 @@ export class LayerCards {
       more.addEventListener('click', (e) => { e.stopPropagation(); const b = more.getBoundingClientRect(); showContextMenu(b.left, b.bottom, this.childItems(g, x)); });
       attachContextMenu(card, () => this.childItems(g, x));
       card.append(this.thumb(x, g.start), info, more);
-      card.addEventListener('click', () => {
-        if (app.strokeActive || !app.editor.enter(g.id)) return;
-        if (x.kind === 'drawings') app.pickLayer(x.id);
-        this.menuFor = null;
-        this.sig = '';
-        this.update();
-      });
+      card.addEventListener('click', go);
       return card;
     });
   }

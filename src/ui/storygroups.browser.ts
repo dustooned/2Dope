@@ -20,7 +20,7 @@ app.onFrameChange = refresh; app.onWorkspaceChange = refresh; app.history.onChan
 const errors: string[] = []; addEventListener('error', e => errors.push(e.message));
 const wait = (ms = 60) => new Promise<void>(r => setTimeout(r, ms));
 const expect = (ok: unknown, why: string) => { if (!ok) throw new Error(why); };
-const button = (label: string, scope: ParentNode = document): HTMLButtonElement => { const b = [...scope.querySelectorAll<HTMLButtonElement>('button')].find(b => b.getAttribute('aria-label') === label || b.textContent?.trim() === label); if (!b) throw new Error(`Missing ${label}`); return b; };
+const button = (label: string, scope: ParentNode = document): HTMLButtonElement => { const b = [...scope.querySelectorAll<HTMLButtonElement>('button')].find(b => b.getAttribute('aria-label') === label || b.textContent?.trim() === label || (!!b.dataset.panel && label === `Select story panel ${Number(b.dataset.panel) + 1}`)); if (!b) throw new Error(`Missing ${label}`); return b; };
 const panels = () => app.board!.exposures;
 const serialized = (ex: typeof app.project.exposures) => JSON.stringify(ex.map(e => Object.fromEntries(Object.entries(e).sort(([a], [b]) => a.localeCompare(b)))));
 const snapshot = () => serialized(panels());

@@ -449,7 +449,7 @@ export class BoardPanel {
       // the picture: tap to go to this panel (the canvas above draws on it)
       const thumb = el('canvas', { class: 'bthumb', width: '192', height: String(Math.round((192 * p.height) / p.width)), role: 'img', 'aria-label': `Panel ${i + 1} picture`, title: 'Go to this panel (draw on it above)' });
       this.paintThumb(thumb, e.drawing);
-      const picture = el('button', { type: 'button', class: 'story-panel-picture', 'aria-label': `Preview and draw on panel ${i + 1}`, title: 'Select this panel to draw on the canvas' });
+      const picture = el('button', { type: 'button', class: 'story-panel-picture', 'aria-label': `Draw on canvas: panel ${i + 1}`, title: 'Select this panel to draw on the canvas' });
       picture.append(thumb, el('span', { class: 'story-picture-label' }, 'Draw on canvas')); picture.addEventListener('click', () => { app.goPanel(i); app.focusCanvas(); });
       picture.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
       card.append(picture);

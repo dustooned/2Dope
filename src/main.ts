@@ -658,7 +658,11 @@ const setMenu = (open: boolean) => {
   menu.hidden = !open;
   dock.setAttribute('aria-expanded', String(open));
 };
-dock.addEventListener('click', () => setMenu(menu.hidden));
+dock.addEventListener('click', () => {
+  setMenu(menu.hidden);
+  // opened from the keyboard: go to its first item
+  if (!menu.hidden && dock.matches(':focus-visible')) menu.querySelector<HTMLElement>('button:not([disabled]), a[href]')?.focus({ preventScroll: true });
+});
 document.addEventListener(
   'pointerdown',
   (e) => {
@@ -667,7 +671,7 @@ document.addEventListener(
   true,
 );
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !menu.hidden) setMenu(false);
+  if (e.key === 'Escape' && !menu.hidden) { setMenu(false); dock.focus({ preventScroll: true }); }
 });
 menu.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button');
@@ -762,7 +766,11 @@ const menuActions: Record<string, () => void> = {
   blender: () => share.show('blender'),
 };
 
-menu.querySelectorAll<HTMLButtonElement>('[data-menu]').forEach((b) => b.addEventListener('click', () => menuActions[b.dataset.menu ?? '']?.()));
+menu.querySelectorAll<HTMLButtonElement>('[data-menu]').forEach((b) => b.addEventListener('click', (e) => {
+  // chosen with the keyboard: a window it opens gives focus back to the Menu button, not to nothing
+  if (e.detail === 0) dock.focus({ preventScroll: true });
+  menuActions[b.dataset.menu ?? '']?.();
+}));
 
 app.onFrameChange = chain(app.onFrameChange, () => {
   sheet.update();

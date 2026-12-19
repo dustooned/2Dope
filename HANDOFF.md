@@ -1,5 +1,24 @@
 # 2Dope maintenance handoff
 
+## Panels, pickers, menus and dialogs scanned for accessibility (2026-12-18, pushed)
+
+- **Layer cards:** choosing a layer only worked with a pointer, and each card was an `option` holding
+  buttons. A card is now a group; its name (`.lc-info`) is the button. Enter = tap, Shift+Enter = add
+  to the selection. Hidden layers' names are less faint; tags on the chosen card reach 4.5:1.
+- **Context menus:** named, every button a menu item, arrows/Home/End, Tab leaves, Escape returns
+  focus. A keyboard choice returns focus before the item runs; a tap does not, so Space stays the canvas's.
+- `ui/keyfocus.ts`: `keepKeyboard` (focus survives a panel redraw) and `returnTo` (focus goes back to
+  the opener even if its bar was rebuilt). Used by Layers, Effects and the toolbar editor.
+- Brush collections are a real tab list (arrow keys; counts read out; New is outside it). Ask announces
+  the number of results. Dialogs without `ariaLabel` are named by their title (`ui/modal.ts`).
+- Story panel buttons are named by their visible text. Menu: Escape and closed windows return to it.
+
+Checks: axe (WCAG 2.1 A/AA) 0 on all workspaces, pickers, menus, dialogs and export formats found by
+a crawl; content-dependent windows were scanned from copies captured in their fixtures. New fixture
+`panelkeys` 7; real key presses in headless Chrome; unit tests 1,268 passed, 1 skipped; build passed.
+Full browser suite 142 of 144; `spritesheet` and `studiotag` passed when run alone (known).
+Not done: a screen-reader session, a real iPad, speech input.
+
 ## Project and folder cards for screen readers (2026-12-18, pushed)
 
 - `gallery.ts`: a card was a `role=button` holding the ⋯ button (axe `nested-interactive`, 4.1.2), and

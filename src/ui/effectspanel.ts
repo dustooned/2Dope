@@ -1,3 +1,4 @@
+import { keepKeyboard, keyboardControl, returnTo } from './keyfocus';
 import { ditherPaletteControls } from './ditherpalette';
 import type { App } from '../app';
 import type { Layer } from '../core/comp';
@@ -48,7 +49,7 @@ export class EffectsPanel {
   private search = '';
   private added = '';
   private scrolls = { layer: 0, add: 0 };
-  private returnFocus: HTMLElement | null = null;
+  private giveBack: () => void = () => {};
   /** Which list shows: this layer's effects, or the effects to add. */
   private tab: 'layer' | 'add' = (() => { try { return localStorage.getItem(TAB_KEY) === 'add' ? 'add' : 'layer'; } catch { return 'layer'; } })();
   /** Where the card was dragged to (null: its usual corner). */
@@ -149,7 +150,8 @@ export class EffectsPanel {
       return;
     }
     if (layerId !== this.layerId) { this.opened.clear(); this.swiped = ''; this.added = ''; }
-    if (this.root.hidden) this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = this.root.hidden ? keyboardControl() : null;
+    if (this.root.hidden) this.giveBack = returnTo(document.activeElement, () => this.app.focusCanvas());
     this.layerId = layerId;
     this.openedAt = this.target();
     this.openedPicks = this.app.editor.picks;
@@ -158,6 +160,8 @@ export class EffectsPanel {
     const list = this.effects();
     if (list.length === 1) this.opened.add(list[0]!.id);
     this.render();
+    // opened from a button with the keyboard: go in (from the canvas it stays a card beside your work)
+    if (opener) this.root.querySelector<HTMLElement>('.fx-tabs [aria-selected="true"]')?.focus({ preventScroll: true });
   }
 
   /** The playhead moved: keyed settings show their value at the new frame. */
@@ -169,7 +173,7 @@ export class EffectsPanel {
     const restore = this.root.contains(document.activeElement);
     this.root.hidden = true;
     effectPreview.delete(this.layerId);
-    if (restore) { if (this.returnFocus?.isConnected) this.returnFocus.focus({ preventScroll: true }); else this.app.focusCanvas(); }
+    if (restore) this.giveBack();
   }
 
   private layer(id = this.layerId): Layer | undefined {
@@ -239,6 +243,12 @@ export class EffectsPanel {
   private shown = '';
 
   private render(): void {
+    const keepPlace = keepKeyboard(this.root);
+    this.draw();
+    keepPlace();
+  }
+
+  private draw(): void {
     const l = this.layer();
     if (!l || (l.kind !== 'drawings' && l.kind !== 'comp')) { this.close(); return; }
     const list = this.effects();
@@ -269,7 +279,7 @@ export class EffectsPanel {
     const setTab = (t: 'layer' | 'add') => { this.tab = t; try { localStorage.setItem(TAB_KEY, t); } catch { /* optional */ } this.render(); this.root.querySelector<HTMLButtonElement>('.fx-tabs [aria-selected="true"]')?.focus(); };
     const tabs = el('div', { class: 'fx-seg fx-tabs', role: 'tablist', 'aria-label': 'Effects lists' });
     for (const [t, label] of [['layer', `On this layer${list.length ? ` (${list.length})` : ''}`], ['add', '+ Add effect']] as const) {
-      const b = el('button', { type: 'button', role: 'tab', tabindex: this.tab === t ? '0' : '-1', 'aria-selected': String(this.tab === t), 'aria-pressed': String(this.tab === t) }, label);
+      const b = el('button', { type: 'button', role: 'tab', tabindex: this.tab === t ? '0' : '-1', 'aria-selected': String(this.tab === t) }, label);
       b.addEventListener('click', () => setTab(t));
       tabs.append(b);
     }

@@ -32,7 +32,7 @@ const PH = 54;
  */
 export class BrushLibrary {
   private readonly root = el('div', { class: 'brushlib', role: 'dialog', 'aria-label': 'Brush library', hidden: '' });
-  private readonly cats = el('div', { class: 'bl-cats', role: 'tablist' });
+  private readonly cats = el('div', { class: 'bl-cats' });
   private readonly list = el('div', { class: 'bl-list', role: 'listbox', 'aria-label': 'Brushes' });
   private readonly previewBrushes = new WeakMap<HTMLCanvasElement, BrushSettings>();
   private readonly previewObserver = new IntersectionObserver((entries) => {
@@ -143,6 +143,15 @@ export class BrushLibrary {
       ];
     });
     this.wireDrag();
+    // one Tab stop for the collections; the arrows, Home and End change collection
+    this.cats.addEventListener('keydown', (e) => {
+      const tabs = [...this.cats.querySelectorAll<HTMLElement>('[data-cat]')], at = tabs.indexOf(e.target as HTMLElement);
+      const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+      if (at < 0 || (!step && e.key !== 'Home' && e.key !== 'End')) return;
+      e.preventDefault(); e.stopPropagation();
+      tabs[e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + step + tabs.length) % tabs.length]!.click();
+      this.cats.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    });
     attachContextMenu(this.cats, ({ target }) => {
       const t = (target as HTMLElement).closest<HTMLElement>('[data-cat]');
       return t && t.dataset.own === '1' ? this.setMenu(t.dataset.cat!) : null;
@@ -518,12 +527,15 @@ export class BrushLibrary {
     const newSet = el('button', { type: 'button', class: 'bl-new', title: 'A new collection for your brushes' }, 'New');
     decorate(newSet, 'plus');
     newSet.addEventListener('click', () => void this.newSet());
-    this.cats.replaceChildren(
+    const tabs = el('div', { class: 'bl-tabs', role: 'tablist', 'aria-label': 'Brush collections' });
+    tabs.append(
       ...this.categories().map((c) => {
         const count = this.brushesIn(c.id).length;
         const b = el('button', { type: 'button', role: 'tab', 'aria-selected': String(c.id === this.cat), 'data-cat': c.id, 'data-own': c.own ? '1' : '0', title: c.own ? 'Your collection: hold for rename or delete; drop a brush here to move it in' : c.id === 'mine' ? 'Your brushes; drop a brush here to move it back' : c.label }, c.label);
         decorate(b, c.id === FAVORITES ? 'favorite' : c.id === RECENT ? 'recent' : c.own ? 'folder' : c.id === 'sketch' ? 'draw' : c.id === 'ink' ? 'pen' : c.id === 'paint' ? 'brush' : 'brushes');
-        b.append(el('span', { class: 'bl-count' }, String(count)));
+        b.append(' ', el('span', { class: 'bl-count' }, String(count)));
+        b.setAttribute('aria-label', `${c.label} ${count}`);
+        b.tabIndex = c.id === this.cat ? 0 : -1;
         b.addEventListener('click', () => {
           this.cat = c.id;
           try {
@@ -535,8 +547,8 @@ export class BrushLibrary {
         });
         return b;
       }),
-      newSet,
     );
+    this.cats.replaceChildren(tabs, newSet);
     const shown = this.brushesIn(this.cat);
     const cur = this.app.brush.name;
     this.list.replaceChildren(

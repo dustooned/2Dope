@@ -49,10 +49,10 @@ export class StoryNavigator {
           header.append(fold, label); fragment.append(header);
         }
         if (shot && this.folded.has(shot.id)) return;
-        const b = el('button'); b.type = 'button'; b.dataset.panel = String(i); b.setAttribute('aria-label', `Select story panel ${i + 1}`);
+        const b = el('button'); b.type = 'button'; b.dataset.panel = String(i);
         const c = el('canvas'); c.width = 0; c.height = 0; c.dataset.drawing = e.drawing; c.setAttribute('aria-hidden', 'true');
         const text = el('span'), title = el('strong', `Panel ${i + 1}`), caption = parseDialogue(e.dialogue)[0], hint = el('small', caption?.text || e.action || e.shot || 'Untitled panel');
-        const duration = el('small', app.fmtDur(e.length)); duration.className = 'story-nav-duration'; text.append(title, hint, duration); b.title = `${title.textContent}${e.shot ? ` · ${e.shot}` : ''} · ${hint.textContent} · ${duration.textContent}`;
+        const duration = el('small', app.fmtDur(e.length)); duration.className = 'story-nav-duration'; text.append(title, ' ', hint, ' ', duration); b.title = `${title.textContent}${e.shot ? ` · ${e.shot}` : ''} · ${hint.textContent} · ${duration.textContent}`;
         b.append(c, text); b.onclick = event => app.selectStoryPanel(i, event.shiftKey ? 'range' : this.selecting || event.ctrlKey || event.metaKey ? 'toggle' : 'replace'); fragment.append(b);
       });
       this.root.replaceChildren(fragment); this.root.querySelectorAll('canvas').forEach(c => this.observer.observe(c));

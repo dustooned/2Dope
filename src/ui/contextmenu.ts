@@ -63,6 +63,12 @@ export function showContextMenu(x: number, y: number, all: CtxItem[]): void {
   const sheet = window.innerWidth < 600;
   const root = el('div', `ctxmenu${sheet ? ' sheet' : ''}`);
   root.setAttribute('role', 'menu');
+  const heading = items.find((it) => 'title' in it && !('label' in it) && !('chips' in it)) as { title: string } | undefined;
+  root.setAttribute('aria-label', heading?.title ?? 'Menu');
+  root.tabIndex = -1;
+  // where the keyboard goes back to when the menu closes
+  const from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+  const back = () => { if (from?.isConnected) from.focus({ preventScroll: true }); };
   const close = () => {
     if (open?.root !== root) return;
     open = null;
@@ -72,8 +78,11 @@ export function showContextMenu(x: number, y: number, all: CtxItem[]): void {
     window.removeEventListener('resize', close);
     window.removeEventListener('blur', close);
   };
-  const run = (fn: () => unknown) => {
+  const run = (fn: () => unknown, e: MouseEvent) => {
     close();
+    // chosen with the keyboard (a click with no pointer): put focus back first, so a dialog the
+    // item opens returns there too. A tap leaves focus alone, so Space and the arrows stay the canvas's.
+    if (e.detail === 0) back();
     void fn();
   };
   for (const it of items) {
@@ -81,20 +90,23 @@ export function showContextMenu(x: number, y: number, all: CtxItem[]): void {
     else if ('title' in it) root.append(el('div', 'ctx-title', it.title));
     else if ('chips' in it) {
       const row = el('div', 'ctx-chips');
+      row.setAttribute('role', 'group');
+      const choice = it.chips.some((c) => c.on !== undefined);
       for (const c of it.chips) {
         const b = el('button', c.on ? 'on' : '', c.swatch ? '' : c.label);
         b.type = 'button';
+        b.setAttribute('role', choice ? 'menuitemcheckbox' : 'menuitem');
+        if (choice) b.setAttribute('aria-checked', String(!!c.on));
         if (c.title) b.title = c.title;
         if (c.swatch) {
           b.classList.add('swatch');
           b.setAttribute('aria-label', c.label);
-          b.setAttribute('aria-pressed', String(!!c.on));
           // 'none': an empty dot with a slash (no colour)
           const dot = el('span', c.swatch === 'none' ? 'ctx-swatch none' : 'ctx-swatch');
           if (c.swatch !== 'none') dot.style.background = c.swatch;
           b.append(dot);
         }
-        b.addEventListener('click', () => run(c.run));
+        b.addEventListener('click', (e) => run(c.run, e));
         row.append(b);
       }
       root.append(row);
@@ -109,7 +121,7 @@ export function showContextMenu(x: number, y: number, all: CtxItem[]): void {
       }
       if (it.disabled) b.disabled = true;
       if (it.hint) b.append(el('span', 'ctx-hint', it.hint));
-      b.addEventListener('click', () => run(it.run));
+      b.addEventListener('click', (e) => run(it.run, e));
       root.append(b);
     }
   }
@@ -133,7 +145,24 @@ export function showContextMenu(x: number, y: number, all: CtxItem[]): void {
     if (e.key === 'Escape') {
       e.stopPropagation();
       close();
+      back();
+      return;
     }
+    // Tab leaves the menu from where it was opened; the arrows, Home and End move through it
+    if (e.key === 'Tab') {
+      e.stopPropagation();
+      close();
+      back();
+      return;
+    }
+    const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const all = [...root.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+    if (!all.length) return;
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    all[e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : at < 0 ? (step > 0 ? 0 : all.length - 1) : (at + step + all.length) % all.length]!.focus();
   };
   // attach after this event finishes, so the press that opened the menu does not close it
   setTimeout(() => {
@@ -144,7 +173,7 @@ export function showContextMenu(x: number, y: number, all: CtxItem[]): void {
     window.addEventListener('blur', close);
   }, 0);
   open = { root, close };
-  (root.querySelector('button:not([disabled])') as HTMLButtonElement | null)?.focus({ preventScroll: true });
+  ((root.querySelector('button:not([disabled])') as HTMLButtonElement | null) ?? root).focus({ preventScroll: true });
 }
 
 /**

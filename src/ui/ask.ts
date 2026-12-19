@@ -104,13 +104,15 @@ export async function openAsk(app: App, hooks: AskHooks): Promise<void> {
   let kind: AskKind | 'all' = 'all';
   const input = el('input', { type: 'search', class: 'ask-input', placeholder: 'Type a word you remember', 'aria-label': 'Ask 2Dope', autocomplete: 'off', spellcheck: 'false' });
   const chips = el('div', { class: 'ask-chips', role: 'group', 'aria-label': 'Show only' });
-  const results = el('div', { class: 'ask-results', role: 'list', 'aria-live': 'polite' });
+  const results = el('div', { class: 'ask-results' });
+  // says how many were found; reading every result aloud on each letter would bury it
+  const status = el('p', { class: 'sr-only', role: 'status' });
   const modal = openModal({
     title: 'Ask',
     className: 'ask',
     ariaLabel: 'Ask 2Dope',
     bodyClass: 'ask-body',
-    content: [el('p', { class: 'hint' }, 'Find a tool, effect or help page from a word you remember. Spelling doesn’t have to be perfect.'), input, chips, results],
+    content: [el('p', { class: 'hint' }, 'Find a tool, effect or help page from a word you remember. Spelling doesn’t have to be perfect.'), input, chips, status, results],
     actions: [{ id: 'close', label: 'Close', primary: true }],
     cancelId: 'close',
     ownKeys: true,
@@ -120,13 +122,17 @@ export async function openAsk(app: App, hooks: AskHooks): Promise<void> {
   const draw = () => {
     for (const b of chips.querySelectorAll('button')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.kind === kind));
     results.replaceChildren();
+    results.removeAttribute('role');
+    status.textContent = '';
     const q = input.value.trim();
     if (!q) { results.append(el('p', { class: 'hint ask-empty' }, 'Try a word like wiggle, glow, erase, layer or old tv.')); return; }
     const hits = searchAsk(entries, q, 60).filter((h) => kind === 'all' || h.entry.kind === kind).slice(0, 8);
+    status.textContent = hits.length ? `${hits.length} result${hits.length === 1 ? '' : 's'}. First: ${hits[0]!.entry.name}` : 'No results';
     if (!hits.length) {
       results.append(el('p', { class: 'hint ask-empty' }, 'Nothing yet. Try the thing you want to change (line, colour, layer) or how it should look (glow, broken, old).'));
       return;
     }
+    results.setAttribute('role', 'list');
     for (const h of hits) {
       const e = h.entry, a = action(app, hooks, e);
       const row = el('div', { class: 'ask-row', role: 'listitem' });
