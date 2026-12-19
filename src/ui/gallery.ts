@@ -149,8 +149,24 @@ export class Gallery {
     if (this.folder && !folders.some((f) => f.id === this.folder)) this.folder = null;
     for (const id of [...this.picked]) if (!all.some((p) => p.id === id)) this.picked.delete(id);
     this.revoke();
+    const refocus = this.keepFocus();
     this.root.replaceChildren(this.header(folders), this.grid(all, folders), this.footer());
+    refocus();
     void this.fillStorage();
+  }
+
+  /** Drawing the screen again replaces every button: put the keyboard back where it was. */
+  private keepFocus(): () => void {
+    const at = document.activeElement as HTMLElement | null;
+    if (!at || !this.root.contains(at)) return () => {};
+    const card = at.closest<HTMLElement>('.gcard'), key = card?.dataset.id ?? card?.dataset.drop;
+    const heads = () => [...this.root.querySelectorAll<HTMLElement>('.ghead button, .ghead select')].reverse();
+    const head = heads().indexOf(at);
+    return () => {
+      const same = key ? [...this.root.querySelectorAll<HTMLElement>('.gcard')].find((c) => (c.dataset.id ?? c.dataset.drop) === key) : null;
+      const to = same?.querySelector<HTMLElement>(at.classList.contains('more') ? '.more' : '.gopen') ?? (head >= 0 ? heads()[head] : null) ?? this.root.querySelector<HTMLElement>('.gback');
+      to?.focus({ preventScroll: true });
+    };
   }
 
   private sorted(list: ProjectMeta[]): ProjectMeta[] {
@@ -254,7 +270,7 @@ export class Gallery {
   }
 
   private folderCard(f: FolderRecord, items: ProjectMeta[]): HTMLElement {
-    const card = el('div', { class: 'gcard folder', 'data-drop': f.id, role: 'button', tabindex: '0', 'aria-label': `Folder ${f.name}` });
+    const card = el('div', { class: 'gcard folder', 'data-drop': f.id });
     const box = el('div', { class: 'gthumb collage' });
     for (const p of items.slice(0, 4)) {
       const u = this.url(p.thumb);
@@ -265,18 +281,12 @@ export class Gallery {
     if (!items.length) { const glyph = el('span', { class: 'folderglyph' }); glyph.innerHTML = iconSvg('folder'); box.append(glyph); }
     card.append(box);
     const body = el('div', { class: 'gbody' });
-    body.append(el('strong', {}, f.name), el('span', { class: 'hint' }, `${items.length} project${items.length === 1 ? '' : 's'}`));
+    const enter = this.openButton(f.name, `gcard-folder-${f.id}-size`, 'Folder ');
+    body.append(enter, el('span', { class: 'hint', id: `gcard-folder-${f.id}-size` }, `${items.length} project${items.length === 1 ? '' : 's'}`));
     card.append(body, this.moreButton(f.name, () => this.folderMenu(f, items)));
-    const enter = () => {
+    enter.addEventListener('click', () => {
       this.folder = f.id;
       void this.render();
-    };
-    card.addEventListener('click', (e) => {
-      if (!(e.target as HTMLElement).closest('.more')) enter();
-    });
-    card.addEventListener('keydown', (e) => {
-      // Only the card itself: Enter on its "more" button must open the menu, not the folder.
-      if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); enter(); }
     });
     return card;
   }
@@ -284,14 +294,16 @@ export class Gallery {
   private projectCard(p: ProjectMeta, folders: FolderRecord[]): HTMLElement {
     const open = this.files.current?.id === p.id;
     const sel = this.picked.has(p.id);
-    const card = el('div', { class: `gcard${open ? ' open' : ''}${sel ? ' picked' : ''}`, 'data-id': p.id, role: 'button', tabindex: '0', 'aria-label': p.name });
+    const card = el('div', { class: `gcard${open ? ' open' : ''}${sel ? ' picked' : ''}`, 'data-id': p.id });
     card.append(this.thumbBox(p.thumb));
-    if (this.selecting) card.append(el('span', { class: 'check' }, sel ? '✓' : ''));
+    if (this.selecting) card.append(el('span', { class: 'check', 'aria-hidden': 'true' }, sel ? '✓' : ''));
+    const opener = this.openButton(p.name + (open ? ' · open' : ''), `gcard-${p.id}-size gcard-${p.id}-when`);
+    if (this.selecting) opener.setAttribute('aria-pressed', String(sel));
     const body = el('div', { class: 'gbody' });
     body.append(
-      el('strong', {}, p.name + (open ? ' · open' : '')),
-      el('span', { class: 'hint' }, `${p.frames} frame${p.frames === 1 ? '' : 's'} · ${p.width}×${p.height} · ${p.fps} fps`),
-      el('span', { class: 'hint' }, ago(p.modified)),
+      opener,
+      el('span', { class: 'hint', id: `gcard-${p.id}-size` }, `${p.frames} frame${p.frames === 1 ? '' : 's'} · ${p.width}×${p.height} · ${p.fps} fps`),
+      el('span', { class: 'hint', id: `gcard-${p.id}-when` }, ago(p.modified)),
     );
     card.append(body, this.moreButton(p.name, () => this.projectMenu(p, folders)));
     const act = () => {
@@ -299,25 +311,35 @@ export class Gallery {
         if (this.picked.has(p.id)) this.picked.delete(p.id);
         else this.picked.add(p.id);
         card.classList.toggle('picked', this.picked.has(p.id));
+        opener.setAttribute('aria-pressed', String(this.picked.has(p.id)));
         const chk = card.querySelector('.check');
         if (chk) chk.textContent = this.picked.has(p.id) ? '✓' : '';
         this.updateFooter();
       } else if (open) this.close();
       else void this.files.openProject(p.id);
     };
-    card.addEventListener('keydown', (e) => {
-      // Only the card itself: Enter on its "more" button must open the menu, not the project.
-      if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); }
-    });
-    this.bindDrag(card, p, act);
+    this.bindDrag(card, p, opener, act);
     return card;
   }
 
+  /**
+   * The button that opens a card. The card itself is a plain box: a button may not hold another
+   * (the ⋯ menu). This one is stretched over the whole card in the style sheet, so a tap anywhere
+   * on it works, and it reads out the card's details after the name.
+   */
+  private openButton(name: string, details: string, kind = ''): HTMLButtonElement {
+    const b = el('button', { type: 'button', class: 'gopen', 'aria-describedby': details });
+    if (kind) b.append(el('span', { class: 'sr-only' }, kind));
+    b.append(el('strong', {}, name));
+    return b;
+  }
+
   private moreButton(name: string, items: () => MenuItem[]): HTMLElement {
-    const b = el('button', { type: 'button', class: 'more', 'aria-label': `More for ${name}`, 'aria-haspopup': 'true' }, '⋯');
+    const b = el('button', { type: 'button', class: 'more', 'aria-label': `More for ${name}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, '⋯');
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.showMenu(b, items());
+      if (this.menuFor === b) this.closeMenu(true);
+      else this.showMenu(b, items());
     });
     return b;
   }
@@ -325,9 +347,14 @@ export class Gallery {
   // -------------------------------------------------------------------------------------------
   // Menus
 
-  private closeMenu(): void {
+  private menuFor: HTMLElement | null = null;
+
+  private closeMenu(refocus = false): void {
+    const anchor = this.menuFor;
     this.menu?.remove();
-    this.menu = null;
+    this.menu = this.menuFor = null;
+    anchor?.setAttribute('aria-expanded', 'false');
+    if (refocus) anchor?.focus({ preventScroll: true });
   }
 
   private showMenu(anchor: HTMLElement, items: MenuItem[]): void {
@@ -336,11 +363,21 @@ export class Gallery {
     for (const it of items) {
       const b = el('button', { type: 'button', role: 'menuitem', class: it.danger ? 'danger' : '' }, it.label);
       b.addEventListener('click', async () => {
-        this.closeMenu();
+        // back to ⋯ first, so a dialog this opens returns there
+        this.closeMenu(true);
         await it.run();
       });
       m.append(b);
     }
+    m.setAttribute('aria-label', anchor.getAttribute('aria-label') ?? 'More');
+    m.addEventListener('keydown', (e) => {
+      const all = [...m.querySelectorAll<HTMLButtonElement>('button')], at = all.indexOf(document.activeElement as HTMLButtonElement);
+      const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : null;
+      if (to !== null) all[(to + all.length) % all.length]!.focus();
+      else if (e.key === 'Escape' || e.key === 'Tab') this.closeMenu(true);
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    });
     this.root.append(m);
     const r = anchor.getBoundingClientRect();
     const rr = this.root.getBoundingClientRect();
@@ -348,7 +385,9 @@ export class Gallery {
     m.style.left = `${Math.max(8, Math.min(rr.width - w - 8, r.right - rr.left - w))}px`;
     const below = r.bottom - rr.top + 4;
     m.style.top = `${Math.min(below, Math.max(8, rr.height - 8 - items.length * 44))}px`;
-    this.menu = m;
+    this.menu = m; this.menuFor = anchor;
+    anchor.setAttribute('aria-expanded', 'true');
+    m.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
   }
 
   private projectMenu(p: ProjectMeta, folders: FolderRecord[]): MenuItem[] {
@@ -417,7 +456,7 @@ export class Gallery {
   // -------------------------------------------------------------------------------------------
   // Drag a project onto a folder
 
-  private bindDrag(card: HTMLElement, p: ProjectMeta, tap: () => void): void {
+  private bindDrag(card: HTMLElement, p: ProjectMeta, opener: HTMLButtonElement, tap: () => void): void {
     let timer: number | null = null;
     let start = { x: 0, y: 0 };
     let pointerId = -1;
@@ -430,7 +469,10 @@ export class Gallery {
     const begin = (x: number, y: number) => {
       cancel();
       this.closeMenu();
+      moved = true;
       const ghost = card.cloneNode(true) as HTMLElement;
+      ghost.setAttribute('aria-hidden', 'true');
+      for (const n of ghost.querySelectorAll('[id]')) n.removeAttribute('id');
       ghost.classList.add('ghost');
       ghost.style.width = `${card.offsetWidth}px`;
       this.root.append(ghost);
@@ -501,8 +543,10 @@ export class Gallery {
         return;
       }
       cancel();
-      if (!moved && !(e.target as HTMLElement).closest('.more')) tap();
     });
+    // a real click, so the keyboard and screen readers (which may send no pointer events) open it
+    // too; the one that ends a drag does not count
+    opener.addEventListener('click', (e) => { if (!moved || e.detail === 0) tap(); });
     card.addEventListener('pointercancel', () => void end(false));
     card.addEventListener('contextmenu', (e) => e.preventDefault());
   }

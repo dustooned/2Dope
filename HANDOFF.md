@@ -1,5 +1,17 @@
 # 2Dope maintenance handoff
 
+## Project and folder cards for screen readers (2026-12-18, pushed)
+
+- `gallery.ts`: a card was a `role=button` holding the ⋯ button (axe `nested-interactive`, 4.1.2), and
+  its label hid the details and open state. Now a plain box with two buttons: the name (`.gopen`,
+  stretched over the card in CSS) and ⋯. Details are its description; Select mode uses `aria-pressed`.
+- Opening uses a real click, not pointerup, so assistive tech that sends no pointer events works.
+- The ⋯ menu takes focus, has arrow keys, Home/End and Escape. Redrawing the screen keeps focus.
+
+Checks: new fixture `projectcards` 7, `projectpreview` 7; real mouse click/drag and touch tap/hold-drag
+in headless Chrome; axe 0 on Projects, Select mode and the ⋯ menu; unit tests and build passed. Full
+browser suite not rerun. No screen-reader session or real iPad.
+
 ## Single-key shortcuts switch and student privacy page (2026-12-18, pushed)
 
 - App settings > Keyboard > **Single-key shortcuts** (`2dope.keys.single`, this device, on by default).
@@ -20,8 +32,7 @@ privacy, ADA and ACR pages (dark and light) and the Keyboard settings page. The 
 not rerun after this change.
 
 Gaps: no screen-reader or speech-input session. No in-app "erase my work" button; the privacy page
-gives browser steps, which were not tried in each browser. axe also reports `nested-interactive` (4.1.2) on project cards (`.gcard`):
-a button-like card that contains buttons. Not fixed yet.
+gives browser steps, which were not tried in each browser.
 
 ## Public-repo and accessibility sweep (2026-12-18, pushed)
 
