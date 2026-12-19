@@ -1,0 +1,174 @@
+import { App } from '../app';
+import { Project } from '../core/project';
+import { ShareView } from './share';
+import { SoundBank } from '../io/sound';
+import { exportSpriteSheet, exportSpriteFrames } from '../io/spritesheet';
+import { exportSequence } from '../io/exportseq';
+import { DEFAULT_EXPORT } from '../io/exportplan';
+import { exportApng } from '../io/apng';
+import { readZip } from '../io/zip';
+const app = new App(document.querySelector<HTMLCanvasElement>('#canvas')!, document.querySelector<HTMLElement>('#stage')!);
+const p = new Project(64, 32); app.loadProject(p); p.comp.duration = 2; p.exposures[0]!.length = 2;
+const art = p.drawing(p.exposures[0]!.drawing), g = art.line.getContext('2d')!;
+for (let x = 0; x < 64; x++) { g.fillStyle = x % 2 ? '#0000ff' : '#ff0000'; g.fillRect(x, 0, 1, 16); } art.rev++;
+const share = new ShareView(app, { sounds: new SoundBank(() => false), backup() {}, onOpenChange() {} });
+const assert = (v: unknown, text: string) => { if (!v) throw new Error(text); };
+const wait = () => new Promise(r => setTimeout(r, 120));
+const pixels = async (bytes: Uint8Array | Blob) => { const b = await createImageBitmap(bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart])); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d')!.drawImage(b, 0, 0); b.close(); return { w: c.width, h: c.height, px: c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data }; };
+const field = (label: string, value: string) => { const e = document.querySelector<HTMLInputElement | HTMLSelectElement>(`.share [aria-label="${label}"]`)!; assert(e, `missing ${label}`); e.value = value; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change')); };
+let passed = 0, failed = 0;
+async function check(name: string, run: () => void | Promise<void>) { try { await run(); passed++; document.querySelector('#results')!.append(Object.assign(document.createElement('li'), { textContent: `PASS: ${name}` })); } catch(e) { failed++; document.querySelector('#results')!.append(Object.assign(document.createElement('li'), { textContent: `FAIL: ${name}: ${e}` })); } }
+const sprite = { name: 'scale', range: 'all' as const, start: 0, end: 2, columns: 2, pivot: 'bottom-center' as const, loop: true, output: { width: 32, height: 16 } };
+await check('Sprite cells resample independently; metadata uses output pivots, cells and original source size', async () => {
+  const crisp = await exportSpriteSheet(p, { ...sprite, resampling: 'pixel' }, false, new AbortController().signal, app.residency, () => {});
+  const smooth = await exportSpriteSheet(p, { ...sprite, resampling: 'smooth' }, false, new AbortController().signal, app.residency, () => {});
+  const a = await pixels(crisp.png), b = await pixels(smooth.png);
+  assert(a.w === 64 && a.h === 16 && crisp.manifest.pivot.y === 16 && crisp.manifest.sourceCanvas.width === 64, 'dimensions/pivot/source metadata wrong');
+  assert(a.px[0] === 0 || a.px[0] === 255, 'crisp produced blended pixels'); assert(b.px[0]! > 20 && b.px[0]! < 235, 'smooth did not blend stripes');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 32; x++) for (let ch = 0; ch < 4; ch++) assert(a.px[(y*64+x)*4+ch] === a.px[(y*64+x+32)*4+ch], 'adjacent cell differs or bleeds');
+  assert(a.px[(12*64)*4+3] === 0, 'transparent bottom lost');
+});
+await check('PNG sequences write exact odd dimensions and record actual scaling', async () => {
+  const result = await exportSequence(p, { ...DEFAULT_EXPORT, output: { width: 17, height: 9 }, resampling: 'pixel' }, [], () => {}, undefined, app.residency);
+  const zip = await readZip(result.zip), png = [...zip].find(([name]) => name.endsWith('.png'))![1]; const image = await pixels(png);
+  const meta = JSON.parse(new TextDecoder().decode([...zip].find(([name]) => name.endsWith('export.json'))![1]));
+  assert(image.w === 17 && image.h === 9 && meta.size.width === 17 && meta.scale === 17/64 && meta.scaleY === 9/32, 'sequence dimensions/metadata wrong');
+});
+await check('Animated PNG encodes requested dimensions with crisp sampling', async () => {
+  const blob = await exportApng(p, { size: 0, background: 'transparent', output: { width: 32, height: 16 }, resampling: 'pixel' }, false, new AbortController().signal, app.residency, () => {});
+  const image = await pixels(blob); assert(image.w === 32 && image.h === 16 && (image.px[0] === 0 || image.px[0] === 255), 'APNG size/sampling mismatch');
+});
+await check('UI locks proportions, renders final resolution and matches the downloaded PNG', async () => {
+  share.show('picture'); await wait(); field('Output width', '32'); field('Scaling', 'pixel'); await wait();
+  assert((document.querySelector('[aria-label="Output height"]') as HTMLInputElement).value === '16', 'ratio lock failed');
+  const cv = document.querySelector<HTMLCanvasElement>('.share-canvas')!; assert(cv.width === 32 && cv.height === 16, 'preview is not output resolution');
+  field('Preview', 'actual'); await wait(); assert(Math.abs(cv.getBoundingClientRect().width - 32) < 1, 'actual pixels not 1:1');
+  const expected = cv.getContext('2d')!.getImageData(0, 0, 32, 16).data;
+  document.querySelector<HTMLButtonElement>('.share-go')!.click();
+  for (let i = 0; i < 100 && !document.querySelector('.share-save'); i++) await wait();
+  const save = document.querySelector<HTMLAnchorElement>('.share-save')!; assert(save, 'no PNG result');
+  const image = await pixels(await (await fetch(save.href)).blob()); assert(image.w === 32 && image.h === 16 && image.px.every((v,i) => v === expected[i]), 'preview differs from PNG'); share.close();
+});
+await check('Invalid sizes block Make and recover; unlocked dimensions allow a deliberate aspect change', async () => {
+  share.show('frames'); await wait(); const lock = document.querySelector<HTMLInputElement>('[aria-label="Keep output proportions"]')!; lock.checked = false; lock.dispatchEvent(new Event('change'));
+  field('Output width', '31'); field('Output height', '11'); await wait();
+  assert(document.querySelector<HTMLCanvasElement>('.share-canvas')!.height === 11, 'unlocked height not applied');
+  field('Output width', '99999'); await wait(); assert(document.querySelector<HTMLButtonElement>('.share-go')!.disabled, 'oversized output accepted');
+  field('Output width', '31'); await wait(); assert(!document.querySelector<HTMLButtonElement>('.share-go')!.disabled, 'valid size did not recover'); share.close();
+});
+await check('Sprite zoom changes display size only; light/dark backgrounds preserve pixels and export transparency', async () => {
+  share.show('sprite'); await wait();
+  const cv = document.querySelector<HTMLCanvasElement>('.share-canvas')!;
+  const before = JSON.stringify([...p.comps]);
+  const original = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+  const guide = document.querySelector<HTMLElement>('.sprite-ground-guide')!;
+  const toggle = document.querySelector<HTMLInputElement>('[aria-label="Show ground guide"]')!;
+  assert(guide.hidden && !toggle.checked, 'guide should start off');
+  toggle.click();
+  for (const zoom of ['1', '2', '4']) {
+    field('Preview zoom', zoom); await wait();
+    assert(cv.width === 64 && cv.height === 32, 'zoom resized rendering buffer');
+    assert(Math.abs(cv.getBoundingClientRect().width - 64 * Number(zoom)) < 1 && Math.abs(cv.getBoundingClientRect().height - 32 * Number(zoom)) < 1, 'incorrect displayed zoom');
+    assert(cv.style.imageRendering === 'pixelated', 'zoom blurs output pixels');
+    const rect = cv.getBoundingClientRect(), line = guide.getBoundingClientRect();
+    assert(!guide.hidden && Math.abs(line.top + 1 - rect.bottom) < 1 && Math.abs(line.width - rect.width) < 1, 'bottom guide missed fixed pivot');
+  }
+  field('Fixed pivot', 'center'); await wait();
+  assert(Math.abs(guide.getBoundingClientRect().top + 1 - (cv.getBoundingClientRect().top + cv.getBoundingClientRect().height / 2)) < 1, 'center guide missed pivot');
+  const scrub = document.querySelector<HTMLInputElement>('.share-scrub')!;
+  scrub.value = '1'; scrub.dispatchEvent(new Event('input')); await wait();
+  assert(guide.style.top === '50%' && !guide.hidden, 'scrubbing moved guide');
+  field('Fixed pivot', 'bottom-center');
+  toggle.click(); assert(guide.hidden, 'toggle did not hide guide'); toggle.click();
+  for (const [background, expected] of [['light', 'rgb(244, 244, 247)'], ['dark', 'rgb(32, 32, 36)'], ['checker', '']]) {
+    field('Preview background', background!); await wait();
+    if (background === 'checker') assert(cv.style.background.includes('gradient'), 'checkerboard missing');
+    else assert(getComputedStyle(cv).backgroundColor === expected, 'background not displayed');
+    const current = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+    assert(current.every((v, i) => v === original[i]), 'preview background changed artwork pixels');
+  }
+  field('Preview background', 'dark');
+  document.querySelector<HTMLButtonElement>('.share-go')!.click();
+  for (let i = 0; i < 100 && !document.querySelector('.share-save'); i++) await wait();
+  const save = document.querySelector<HTMLAnchorElement>('.share-save')!; assert(save, 'no sprite ZIP result');
+  const zip = await readZip(new Uint8Array(await (await fetch(save.href)).arrayBuffer()));
+  const image = await pixels([...zip].find(([name]) => name.endsWith('.png'))![1]);
+  const meta = JSON.parse(new TextDecoder().decode([...zip].find(([name]) => name.endsWith('.json'))![1]));
+  assert(meta.grid.cellWidth === 64 && meta.grid.cellHeight === 32, 'preview zoom changed exported cell size');
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) for (let ch = 0; ch < 4; ch++) assert(image.px[(y * image.w + x) * 4 + ch] === original[(y * 64 + x) * 4 + ch], 'export differs from preview artwork');
+  assert(JSON.stringify([...p.comps]) === before, 'preview changed document'); share.close();
+});
+await check('Large fixed-zoom sprites scroll; Fit and other formats retain their own preview controls', async () => {
+  share.show('sprite'); await wait(); field('Output width', '640'); field('Preview zoom', '4'); await wait();
+  const host = document.querySelector<HTMLElement>('.share-stage')!;
+  assert(host.scrollWidth > host.clientWidth && getComputedStyle(host).overflowX === 'auto', 'large sprite cannot scroll');
+  field('Preview zoom', 'fit'); await wait();
+  assert(!host.classList.contains('actual-pixels'), 'Fit still uses fixed sizing');
+  share.close(); share.show('picture'); await wait();
+  assert(!document.querySelector('[aria-label="Preview background"]') && !!document.querySelector('[aria-label="Preview"]'), 'sprite controls leaked to pictures'); share.close();
+  assert(document.querySelector<HTMLElement>('.sprite-ground-guide')!.hidden, 'guide leaked to Picture');
+});
+await check('Square tiles repeat with exact joins, preserve artwork and export the normal grid', async () => {
+  share.show('sprite'); await wait(); field('Output width','32'); field('Output height','32'); field('Scaling','pixel'); field('Preview zoom','1'); await wait();
+  const toggle=document.querySelector<HTMLInputElement>('[aria-label="Repeat tile 3 by 3"]')!;
+  const single=document.querySelector<HTMLCanvasElement>('.share-canvas')!, tiled=document.querySelector<HTMLCanvasElement>('.share-tile-repeat')!;
+  const expected=single.getContext('2d')!.getImageData(0,0,32,32).data, before=JSON.stringify([...p.comps]), undo=app.history.peekUndo();
+  assert(!toggle.disabled,'square tile repeat disabled'); toggle.click(); await wait();
+  assert(single.hidden&&!tiled.hidden&&tiled.width===96&&tiled.height===96&&Math.abs(tiled.getBoundingClientRect().width-96)<1,'wrong repeat dimensions');
+  assert(document.querySelector<HTMLElement>('.sprite-ground-guide')!.hidden,'guide crosses tile seams');
+  const data=tiled.getContext('2d')!.getImageData(0,0,96,96).data;
+  for(let y=0;y<96;y++)for(let x=0;x<96;x++)for(let ch=0;ch<4;ch++)assert(data[(y*96+x)*4+ch]===expected[((y%32)*32+x%32)*4+ch],'repeat has a gap or altered pixel');
+  const exposures=p.exposures, alternate=p.newDrawing(); alternate.line.getContext('2d')!.fillStyle='#0000ff'; alternate.line.getContext('2d')!.fillRect(0,0,p.width,p.height);alternate.rev++;
+  p.exposures=[{drawing:exposures[0]!.drawing,length:1},{drawing:alternate.id,length:1}];
+  app.setFrame(1);await wait();
+  const changed=tiled.getContext('2d')!.getImageData(0,0,96,96).data;
+  assert(changed[0]===0&&changed[2]===255&&changed[(64*96+64)*4+2]===255,'repeat did not follow current animation frame');
+  p.exposures=exposures;app.setFrame(0);await wait();
+  field('Preview background','light'); assert(tiled.style.backgroundColor==='rgb(244, 244, 247)','repeat lost preview background');
+  document.querySelector<HTMLButtonElement>('.share-go')!.click();
+  for(let i=0;i<100&&!document.querySelector('.share-save');i++)await wait();
+  const save=document.querySelector<HTMLAnchorElement>('.share-save')!;assert(save,'no sprite ZIP');
+  const zip=await readZip(new Uint8Array(await(await fetch(save.href)).arrayBuffer()));
+  const meta=JSON.parse(new TextDecoder().decode([...zip].find(([name])=>name.endsWith('.json'))![1]));
+  assert(meta.grid.cellWidth===32&&meta.grid.cellHeight===32&&meta.grid.frameCount===2,'repeat changed exported cells or timing');
+  const image=await pixels([...zip].find(([name])=>name.endsWith('.png'))![1]);
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++)for(let ch=0;ch<4;ch++)assert(image.px[(y*image.w+x)*4+ch]===expected[(y*32+x)*4+ch],'repeat changed exported artwork');
+  assert(JSON.stringify([...p.comps])===before&&app.history.peekUndo()===undo,'repeat edited project');
+  [...document.querySelectorAll<HTMLButtonElement>('.share button')].find(b=>b.textContent==='Make another')!.click();
+  document.querySelector<HTMLInputElement>('[aria-label="Repeat tile 3 by 3"]')!.click();
+  assert(tiled.hidden&&!single.hidden&&tiled.width===0,'single tile did not recover/release buffer');share.close();
+});
+await check('Repeat is bounded for large tiles, disabled for rectangular cells and hidden for other formats',async()=>{
+  share.show('sprite');await wait();field('Output width','640');field('Output height','640');
+  const toggle=document.querySelector<HTMLInputElement>('[aria-label="Repeat tile 3 by 3"]')!;toggle.click();await wait();
+  const tiled=document.querySelector<HTMLCanvasElement>('.share-tile-repeat')!;assert(tiled.width===1536&&tiled.height===1536,'large repeat exceeded bounded buffer');
+  field('Output height','320');assert(toggle.disabled&&!toggle.checked&&tiled.hidden,'rectangular tile repeated');
+  share.close();share.show('picture');await wait();assert(!document.querySelector('[aria-label="Repeat tile 3 by 3"]')&&tiled.hidden,'repeat leaked to Picture');share.close();
+});
+await check('GDevelop clip UI exports selected range, fixed transparent images, FPS and pivot without sheet packing',async()=>{
+  const old=p.exposures, oldDuration=p.comp.duration, blue=p.newDrawing();p.comp.duration=3;blue.line.getContext('2d')!.fillStyle='#0000ff';blue.line.getContext('2d')!.fillRect(0,0,12,12);blue.rev++;
+  p.exposures=[{drawing:old[0]!.drawing,length:2},{drawing:blue.id,length:1}];
+  share.show('sprite');await wait();field('Output width','32');field('Output height','32');field('Sprite output','frames');field('Animation name','Walk');field('Frame range','explicit');field('Start frame','2');field('End frame','3');field('Loop','false');await wait();
+  const before=JSON.stringify([...p.comps]),history=app.history.peekUndo();
+  document.querySelector<HTMLButtonElement>('.share-go')!.click();for(let i=0;i<100&&!document.querySelector('.share-save');i++)await wait();
+  const save=document.querySelector<HTMLAnchorElement>('.share-save')!;assert(save,'no frame ZIP');
+  const files=await readZip(new Uint8Array(await(await fetch(save.href)).arrayBuffer()));
+  const meta=JSON.parse(new TextDecoder().decode(files.get('clip.json')));
+  assert(meta.clip==='Walk'&&meta.sourceRange.start===2&&meta.sourceRange.end===3&&meta.fps===12&&meta.timeBetweenFrames===1/12&&!meta.loop&&meta.pivot.x===16&&meta.pivot.y===32,`clip settings wrong: ${JSON.stringify(meta)}`);
+  assert(files.size===4&&files.has('README.txt')&&meta.frames[0].file==='frames/Walk-00001.png'&&meta.frames[1].file==='frames/Walk-00002.png','frame ordering/files wrong');
+  const first=await pixels(files.get(meta.frames[0].file)!),last=await pixels(files.get(meta.frames[1].file)!);
+  assert(first.w===32&&last.h===32&&last.px[2]===255&&last.px[(31*32+31)*4+3]===0,'frame pixels, order or transparency wrong');
+  assert(before===JSON.stringify([...p.comps])&&history===app.history.peekUndo(),'clip export edited project');share.close();
+  const full=await exportSpriteFrames(p,{...sprite,range:'explicit',start:0,end:3},false,new AbortController().signal,app.residency,()=>{});
+  const held=await readZip(new Uint8Array(await full.blob.arrayBuffer())), names=full.manifest.frames.map(f=>f.file);
+  assert(held.get(names[0]!)!.every((v,i)=>v===held.get(names[1]!)![i]),'hold was dropped or changed');
+  blue.line.getContext('2d')!.fillStyle='#00ff00';blue.line.getContext('2d')!.fillRect(0,0,12,12);blue.rev++;
+  const revised=await exportSpriteFrames(p,{...sprite,range:'explicit',start:0,end:3},false,new AbortController().signal,app.residency,()=>{});
+  assert(JSON.stringify(full.manifest)===JSON.stringify(revised.manifest),'revision changed filenames, timing or pivot');
+  const newer=await readZip(new Uint8Array(await revised.blob.arrayBuffer()));
+  assert(!held.get(names[2]!)!.every((v,i)=>v===newer.get(names[2]!)![i]),'revision did not update frame pixels');
+  const abort=new AbortController();let pins=0,rejected=false;
+  try{await exportSpriteFrames(p,{...sprite,delivery:'frames',range:'explicit',start:0,end:3},false,abort.signal,{pin:async d=>{pins++;await app.residency.pin(d);},unpin:d=>{pins--;app.residency.unpin(d);}},()=>abort.abort());}catch(e){rejected=(e as Error).name==='AbortError';}
+  assert(rejected&&pins===0,'cancellation left a result or pinned drawing');p.exposures=old;p.comp.duration=oldDuration;
+});
+document.querySelector('#summary')!.textContent = `${passed} passed, ${failed} failed`;

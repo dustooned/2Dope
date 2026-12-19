@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Modal panel checks</title>
+<style>#report{position:fixed;z-index:60;right:8px;top:8px;max-width:50%;font-size:11px}</style>
+<body><main><button type="button" id="opener">Share</button><canvas id="fallback" tabindex="0" aria-label="Drawing canvas" width="40" height="20"></canvas></main>
+<div id="already" inert><button type="button">Old</button></div>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dlg" aria-label="Manual"><button type="button">Close manual</button></dialog>
+<div id="panel" role="dialog" aria-label="Share" hidden><button type="button" id="back">Back</button><button type="button">Video</button></div>
+<aside id="report"><strong id="summary">Running…</strong><ol id="results"></ol></aside><script type="module" src="../src/ui/modalpanel.browser.ts"></script></body></html>

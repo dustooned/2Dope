@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auto-hide checks</title>
+<link rel="stylesheet" href="../src/style.css"><style>#report{position:fixed;z-index:60;right:8px;top:66px;max-width:40%;font-size:10px;background:#16161ce8;padding:6px;max-height:60vh;overflow:auto;pointer-events:none}#report ol{padding-left:20px}#canvas{position:absolute;inset:0;width:100%;height:100%}</style>
+<body class="ui-full ws-draw"><button type="button" id="dock" class="dock" aria-label="Menu">Menu</button>
+<header class="topbar"><input type="text" id="tool" aria-label="Project name"></header>
+<main class="workspace"><div class="stage-col"><div id="stage" class="stage"><canvas id="canvas" aria-label="Drawing canvas"></canvas><div id="sidebar" class="sidebar"><button type="button">Undo</button></div></div><section id="strip" class="strip">Frames</section></div></main>
+<aside id="report"><strong id="summary">Running…</strong><ol id="results"></ol></aside><script type="module" src="../src/ui/autohide.browser.ts"></script></body></html>

@@ -1,0 +1,31 @@
+{
+  "name": "2dope",
+  "version": "0.0.2",
+  "private": true,
+  "description": "2Dope: a small, free 2D animation tool for 3D animators. Milestone 0: pen-feel prototype.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:lan": "vite --host --mode lan",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude \".claude/worktrees/**\"",
+    "test:browser": "node scripts/fixtures.mjs",
+    "test:offline": "node scripts/offline-check.mjs",
+    "test:update": "node scripts/update-check.mjs",
+    "package:offline": "node scripts/make-offline-kit.mjs"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.7",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@zip.js/zip.js": "^2.25.0",
+    "fontkit": "2.0.4",
+    "mediabunny": "1.61.4",
+    "opentype.js": "2.0.0",
+    "pdfjs-dist": "6.4.299"
+  }
+}
